@@ -39,8 +39,6 @@ const NOTABLE: Record<string, NotableApp> = {
   'sqm-scripts': { id: 'sqm', label: 'Smart Queue (SQM)', screen: 'qos', hint: 'Bufferbloat control (see QoS).' },
   'ddns-scripts': { id: 'ddns', label: 'Dynamic DNS', screen: 'ddns', hint: 'Keep a hostname pointed at your IP (see Dynamic DNS).' },
   mwan3: { id: 'mwan3', label: 'Dual WAN', screen: 'dualwan', hint: 'Multi-WAN failover/balancing (see Dual WAN).' },
-  'miniupnpd-nftables': { id: 'upnp', label: 'UPnP', screen: 'upnp', hint: 'Automatic port forwarding (see UPnP).' },
-  miniupnpd: { id: 'upnp', label: 'UPnP', screen: 'upnp', hint: 'Automatic port forwarding (see UPnP).' },
   adblock: { id: 'adblock', label: 'Ad/threat blocking', screen: 'aiprotect', hint: 'DNS ad/threat blocking (see Network Protection).' },
   banip: { id: 'banip', label: 'IP blocking', screen: 'aiprotect', hint: 'Threat IP blocking (see Network Protection).' },
   ksmbd: { id: 'ksmbd', label: 'File sharing (SMB)', screen: 'usb', hint: 'Share USB storage over SMB (see USB Storage).' },

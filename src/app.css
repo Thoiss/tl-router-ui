@@ -137,7 +137,9 @@ textarea{height:auto;padding:8px 10px}
 select{padding-right:28px;appearance:none;-webkit-appearance:none;cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23868d96' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 10px center}
-input:hover,select:hover{border-color:var(--muted)}
+input:hover{border-color:var(--muted)}
+/* no hover change or transition: restyling a select can close its open list in some browsers */
+select{transition:none}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
 input::placeholder{color:var(--muted)}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:15px;height:15px}

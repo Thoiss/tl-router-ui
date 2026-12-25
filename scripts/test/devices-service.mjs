@@ -31,11 +31,12 @@ const js = src
   .replace(/for \(let (\w+) in (.+)\) ?(\{)?$/gm, 'for (let $1 of $2) $3');
 
 const PHONE = 'aa:00:00:00:00:01', NAS = 'aa:00:00:00:00:02', TV = 'aa:00:00:00:00:03', PC = 'aa:00:00:00:00:04', ROUTER = 'aa:00:00:00:00:ff';
+const CT = '/proc/net/nf_conntrack';
 const fdb = (mac, port, local = 0) => String.fromCharCode(...mac.split(':').map((h) => parseInt(h, 16)), port, local, 0, 0, 0, 0, 0, 0, 0, 0);
 
 function boot({ wireless = {}, dhcp = {}, firewall = {}, files = {}, dnsmasq = true } = {}) {
   const r = {
-    now: 1_800_000_000, cmds: [], kicks: [], timers: [],
+    neigh: '', now: 1_800_000_000, cmds: [], cut: [], noCt: false, kicks: [], timers: [],
     uci: { wireless, dhcp, firewall },
     stations: { [PHONE.toUpperCase()]: { assoc: true, signal: -50, bytes: { rx: 100, tx: 900 } } },
     stats: { eth1: { rx_bytes: 1000, tx_bytes: 500 }, lan1: { rx_bytes: 10, tx_bytes: 20 }, lan2: { rx_bytes: 30, tx_bytes: 40 } },
@@ -51,8 +52,9 @@ function boot({ wireless = {}, dhcp = {}, firewall = {}, files = {}, dnsmasq = t
   const exist = ['/sys/class/net/br-lan/bridge', '/sys/class/net/phy1-ap0/phy80211'];
   const fs = {
     readfile: (p) => r.files[p] ?? null,
-    writefile: (p, v) => { r.files[p] = v; return v.length; },
+    writefile: (p, v) => { if (p === CT) { r.cut.push(v); return r.noCt ? null : v.length; } r.files[p] = v; return v.length; },
     rename: (a, b) => { r.files[b] = r.files[a]; delete r.files[a]; return true; },
+    popen: (c) => ({ read: () => (c === 'ip neigh show' ? r.neigh : ''), close: () => 0 }),
     lsdir: (p) => dirs[p] ?? null, access: (p) => exist.includes(p) || null
   };
   const ubusCall = (obj, method, args) => {
@@ -154,6 +156,19 @@ console.log('refuse and allow again');
   const back = before(); back.listed.maclist = [NAS, PHONE]; back.deny.maclist = [TV];
   eq('Wi-Fi as it was', w, back);
   eq('address and internet back', [r.uci.dhcp, r.uci.firewall], [{}, {}]);
+}
+console.log('cut open connections');
+{
+  const r = boot();
+  r.neigh = `192.168.1.10 dev br-lan lladdr ${PHONE} REACHABLE\n2001:db8::10 dev br-lan lladdr ${PHONE} STALE\nfe80::1 dev br-lan lladdr ${PHONE} STALE\n192.168.1.11 dev br-lan lladdr ${NAS} REACHABLE\n192.168.1.13 dev br-lan  FAILED\n`;
+  eq('all addresses of this device, IPv4 and IPv6', [r.call('cut', { mac: PHONE.toUpperCase() }), r.cut], [{ cut: true }, ['192.168.1.10\n', '2001:db8::10\n']]);
+  eq('nothing else is touched', [r.cmds, r.kicks, r.committed], [[], [], []]);
+  eq('no address known', r.call('cut', { mac: PC }), { cut: false });
+  r.noCt = true;
+  eq('kernel without the file', r.call('cut', { mac: PHONE }), { cut: false });
+  r.noCt = false; r.cut.length = 0;
+  r.call('remove', { mac: PHONE, refuse: true });
+  eq('a refusal cuts them too', r.cut, ['192.168.1.10\n', '2001:db8::10\n']);
 }
 console.log('safety');
 {

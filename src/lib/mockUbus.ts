@@ -6,7 +6,7 @@
 // so callers and the net.ts normalizers are exercised exactly as in prod.
 //
 // Enabled only when BOTH hold:
-//   • import.meta.env.DEV  (Vite dev; always false in production builds)
+//   • Vite dev, or the demo build (`npm run build:demo`); never a normal build
 //   • VITE_MOCK !== 'false' (so you can opt out with VITE_MOCK=false npm run dev
 //                            to hit a real router through the /ubus proxy)
 // This file is tree-shaken out of production builds since the guard is a
@@ -15,8 +15,10 @@
 // Dev-only: `?wan=10.122.5.9` on the URL simulates a CGNAT/private WAN address.
 const MOCK_WAN_IP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wan')) || '203.0.113.47';
 
+/** A static build that runs on the mock data only, to try the UI without a router. */
+export const DEMO = import.meta.env.MODE === 'demo';
 export const MOCK_ENABLED =
-  import.meta.env.DEV && import.meta.env.VITE_MOCK !== 'false';
+  (import.meta.env.DEV || DEMO) && import.meta.env.VITE_MOCK !== 'false';
 
 // ---- seed: ~31 devices spread realistically across bands -------------------
 // band tags map to net.ts radioBand()/assoclist expectations:
@@ -223,7 +225,7 @@ function tracked() {
   const out: Record<string, object> = {};
   for (const d of present()) {
     const shared = d.port === 'lan4';   // several devices behind one port
-    const live = !d.offline && !shared;
+    const live = !d.offline && !shared && !isBlocked(d.mac);
     out[d.mac.toLowerCase()] = {
       first: now - 30 * 86400, last: d.offline ? now - 7200 * (1 + (hash(d.mac) % 40)) : t,
       net: d.ssid, band: d.band, port: d.port, ip: d.ip, name: d.name, online: !d.offline,
@@ -254,8 +256,23 @@ function removeOrAllow(method: string, macArg: string, refuse: boolean) {
   return { removed: true, disconnected: true };
 }
 
-// A small in-memory UCI for the two configs the Devices screen writes.
-const uci: Record<string, Record<string, Record<string, unknown>>> = { dhcp: {}, firewall: {} };
+// A small in-memory UCI for the configs the Devices and LAN screens write.
+type UciState = Record<string, Record<string, Record<string, unknown>>>;
+let uci: UciState = {
+  network: {
+    lan: { '.type': 'interface', '.name': 'lan', proto: 'static', ipaddr: '10.1.10.1', netmask: '255.255.255.0' },
+    wan: { '.type': 'interface', '.name': 'wan', proto: 'dhcp' }
+  },
+  dhcp: {
+    lan: { '.type': 'dhcp', '.name': 'lan', interface: 'lan', start: '100', limit: '150', leasetime: '12h' },
+    nas: { '.type': 'host', '.name': 'nas', mac: DEVICES[25].mac, ip: DEVICES[25].ip }
+  },
+  firewall: {}
+};
+const copy = (s: UciState): UciState => JSON.parse(JSON.stringify(s));
+let applied = copy(uci), beforeApply = applied;   // what a rollback goes back to
+const isBlocked = (mac: string) =>
+  Object.values(uci.firewall).some((s) => String(s.src_mac).toUpperCase() === mac && s.enabled !== '0');
 let uciId = 1;
 function addSection(config: string, type: string, values: Record<string, unknown>): string {
   const id = `cfg${uciId++}`;
@@ -266,12 +283,16 @@ function dropSections(config: string, hit: (s: Record<string, unknown>) => boole
   for (const [id, s] of Object.entries(uci[config])) if (hit(s)) delete uci[config][id];
 }
 function mockUci(method: string, p: Record<string, any>): unknown {
+  if (method === 'apply') { beforeApply = applied; applied = copy(uci); return {}; }
+  if (method === 'rollback') { uci = copy(beforeApply); applied = beforeApply; return {}; }
   const c = uci[p.config];
   if (!c) return {};
+  if (method === 'get' && p.section) return c[p.section] ? { values: JSON.parse(JSON.stringify(c[p.section])) } : {};
   if (method === 'get') return { values: JSON.parse(JSON.stringify(c)) };
   if (method === 'add') return { section: addSection(p.config, p.type, p.values ?? {}) };
   if (method === 'set' && c[p.section]) Object.assign(c[p.section], p.values);
-  if (method === 'delete') delete c[p.section];
+  if (method === 'delete' && p.option) delete c[p.section]?.[p.option];
+  else if (method === 'delete') delete c[p.section];
   return {};
 }
 
@@ -311,10 +332,14 @@ export function mockCall(object: string, method: string, params: Record<string, 
     case 'untangled.devices.remove':
     case 'untangled.devices.allow':
       return removeOrAllow(method, String(params.mac), !!params.refuse);
+    case 'untangled.devices.cut':
+      return { cut: true };
     case 'uci.get':
     case 'uci.add':
     case 'uci.set':
     case 'uci.delete':
+    case 'uci.apply':
+    case 'uci.rollback':
       return mockUci(method, params);
     case 'iwinfo.assoclist':
       return assoclist(String(params.device ?? ''));

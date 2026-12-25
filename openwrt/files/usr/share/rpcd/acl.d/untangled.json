@@ -133,7 +133,8 @@
         ],
         "untangled.devices": [
           "remove",
-          "allow"
+          "allow",
+          "cut"
         ],
         "untangled.mesh": [
           "set_roaming",
@@ -172,15 +173,6 @@
           "exec"
         ],
         "/etc/init.d/mwan3 restart": [
-          "exec"
-        ],
-        "/etc/init.d/miniupnpd restart": [
-          "exec"
-        ],
-        "/etc/init.d/miniupnpd stop": [
-          "exec"
-        ],
-        "/etc/init.d/miniupnpd enable": [
           "exec"
         ],
         "/etc/init.d/ksmbd restart": [

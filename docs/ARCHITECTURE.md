@@ -90,8 +90,8 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | Wireless, Guest | `uci wireless` (+ `network`, `dhcp`, `firewall` for guest provisioning), `network.wireless status` |
 | Extend Wi-Fi | `iwinfo scan` on every radio; joins as a client (`sta`) on the radio that heard the network, `wwan` (DHCP) added to the `wan` firewall zone (routed/NAT, no relayd bridge); applied with rollback-confirm |
 | Network Protection | `uci adblock`, `uci banip` enable flags; link to AdGuard Home when present |
-| Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp`; WAN protocols dhcp / pppoe / static |
-| Dynamic DNS, QoS, UPnP, Dual WAN | `uci ddns`, `sqm`, `upnpd`, `mwan3` + their init scripts |
+| Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp` (LAN: DNS servers for devices are DHCP option 6 in `dhcp.lan.dhcp_option`); WAN protocols dhcp / pppoe / static |
+| Dynamic DNS, QoS, Dual WAN | `uci ddns`, `sqm`, `mwan3` + their init scripts |
 | Port Forwarding, Firewall, DMZ | `uci firewall` redirects and zones |
 | VPN | `uci network` WireGuard interfaces and peers (paste keys; no key generation), `uci openvpn` + profile written with `file write` |
 | Tailscale | `tailscale status/up/down` via `file.exec` |
@@ -113,6 +113,7 @@ Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the sc
 | `history {minutes}` | WAN throughput, one sample a minute, up to 24 h |
 | `remove {mac, refuse}` | disconnects the device and deletes its lease, `dhcp` host entry and `Block:` rule. With `refuse`: MAC deny list on every access point, `ip ignore` host entry `untangled_refused_<mac>`, and a `Block:` rule |
 | `allow {mac}` | undoes a refusal, restoring allow lists it was taken off |
+| `cut {mac}` | ends the open connections of the device (its addresses are written to `/proc/net/nf_conntrack`). fw4 accepts established traffic before any rule, so "Block internet" calls this after adding its rule |
 
 Wi-Fi clients come from hostapd, wired ones from the bridge forwarding tables. A wired device has byte counters only when it is alone on its LAN port. History is in RAM; known devices are written to `/etc/untangled-devices.json` every 6 h and on shutdown, and survive a sysupgrade. `node scripts/test/devices-service.mjs` runs the service against a simulated router.
 

@@ -109,6 +109,33 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const s6 = dx('uci show dhcp.lan | grep -E "\\.(ra|dhcpv6|ndp|dns)=" | tr "\\n" " "; echo; uci show dhcp.wan6 | grep -cE "\\.(ra|dhcpv6|ndp|master)="');
   ok('ipv6 server: relay leftovers removed', /ra='server'/.test(s6) && !/ndp/.test(s6) && s6.split('\n')[1] === '0', s6);
 
+  // ---- LAN: DNS servers for DHCP clients, other DHCP options left alone
+  dx("uci -q delete dhcp.lan.dhcp_option; uci add_list dhcp.lan.dhcp_option='42,192.168.1.1'; uci commit dhcp");
+  const lan = await L.lan.loadLan();
+  await L.lan.saveLan({ ...lan, routerDns: false, dns: '192.168.1.53, 9.9.9.9' });
+  await L.ubus.uciConfirm();
+  await sleep(2000);
+  const lanDns = dx('uci get dhcp.lan.dhcp_option; cat /var/etc/dnsmasq.conf.* | grep dhcp-option');
+  ok('lan dns: option 6 added next to the existing one', /^6,192\.168\.1\.53,9\.9\.9\.9 42,192\.168\.1\.1\n/.test(lanDns), lanDns);
+  const lan2 = await L.lan.loadLan();
+  await L.lan.saveLan({ ...lan2, routerDns: true });
+  await L.ubus.uciConfirm();
+  await sleep(1500);
+  ok('lan dns: back to the router keeps the other option', lan2.dns === '192.168.1.53 9.9.9.9' && dx('uci get dhcp.lan.dhcp_option') === '42,192.168.1.1');
+
+  // ---- Devices: a taken address is reported, a block sits before the zone rules
+  const [M1, M2] = ['02:00:00:00:00:11', '02:00:00:00:00:12'];
+  await L.devices.reserveIp(M1, '192.168.1.71', 'printer', null);
+  const taken = [await L.devices.ipTakenBy(M2, '192.168.1.71'), await L.devices.ipTakenBy(M1, '192.168.1.71'), await L.devices.ipTakenBy(M2, '192.168.1.72'), await L.devices.ipTakenBy(M2, lan.ipaddr)];
+  ok('devices: address in use is named, own and free ones pass', /fixed IP of printer/.test(taken[0]) && taken[1] === '' && taken[2] === '' && /router itself/.test(taken[3]), taken.join(' / '));
+  await L.devices.setBlocked(M1, 'printer', true, null);
+  await sleep(1500);
+  const chain = dx('nft list chain inet fw4 forward').split('\n');
+  const at = chain.findIndex((l) => /Block: printer/.test(l)), zone = chain.findIndex((l) => /jump forward_/.test(l));
+  await L.devices.setBlocked(M1, 'printer', false, null);
+  await sleep(1500);
+  ok('devices: block rule comes before the zone rules, unblock removes it', at > 0 && (zone < 0 || at < zone) && dx('nft list ruleset | grep -c "Block: printer"') === '0', chain[at]);
+
   // ---- USB / SMB with samba4 as the installed server
   const u = await L.usb.loadUsb();
   ok('usb: detects samba4 and a real mount only', u.smb.installed && u.smb.server === 'samba4' && u.mounts.length === 1 && u.mounts[0].mountpoint === '/mnt/usb', JSON.stringify({ smb: u.smb, mounts: u.mounts.map((m) => m.mountpoint) }));

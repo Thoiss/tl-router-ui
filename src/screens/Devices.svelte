@@ -6,7 +6,7 @@
   import RemoveDevice from '../components/RemoveDevice.svelte';
   import { bandName, bandClass } from '../lib/net';
   import {
-    loadDevices, reserveIp, removeReservation, renameDevice, setBlocked, wake, type DeviceRow
+    loadDevices, ipTakenBy, reserveIp, removeReservation, renameDevice, setBlocked, wake, type DeviceRow
   } from '../lib/devices';
   import { removeDevice, allowDevice, SERVICE_HINT } from '../lib/tracker';
   import { toast } from '../lib/toast';
@@ -19,6 +19,8 @@
   let draftName = '';
   let query = '';
   let removing: DeviceRow | null = null; // asked for in the dialog
+  let menuOpen = '';  // mac whose menu is open
+  let ipError = { mac: '', msg: '' };
   let timer: ReturnType<typeof setInterval> | undefined;
 
   async function load() {
@@ -27,7 +29,7 @@
     finally { loading = false; }
   }
   // Keep the status current, but never replace a row somebody is working on.
-  const inUse = () => !!busy || !!editing || !!removing || rows.some((r) => r.reservedIp && r.draftIp !== r.reservedIp);
+  const inUse = () => !!busy || !!editing || !!removing || !!menuOpen || rows.some((r) => r.reservedIp && r.draftIp !== r.reservedIp);
   async function refresh() {
     if (inUse()) return;
     try {
@@ -42,14 +44,19 @@
 
   async function doReserve(r: DeviceRow) {
     const ip = (r.reservedIp ? r.draftIp : r.ip).trim();
-    if (!IP_RE.test(ip)) { toast('Enter a valid IP address (e.g. 192.168.1.50)'); return; }
+    ipError = { mac: '', msg: '' };
+    if (!IP_RE.test(ip)) { ipError = { mac: r.mac, msg: 'Enter a valid IP address (e.g. 192.168.1.50).' }; return; }
     busy = r.mac;
-    try { await reserveIp(r.mac, ip, r.name, r.reserveId); toast(`Fixed IP ${ip} set for ${r.name}`); await load(); }
-    catch { toast('Could not set the fixed IP'); }
+    try {
+      const taken = await ipTakenBy(r.mac, ip);
+      if (taken) { ipError = { mac: r.mac, msg: `${taken} Choose another address.` }; return; }
+      await reserveIp(r.mac, ip, r.name, r.reserveId); toast(`Fixed IP ${ip} set for ${r.name}`); await load();
+    } catch { toast('Could not set the fixed IP'); }
     finally { busy = ''; }
   }
   async function doUnreserve(r: DeviceRow) {
     if (!r.reserveId) return;
+    ipError = { mac: '', msg: '' };
     busy = r.mac;
     try { await removeReservation(r.reserveId); toast(`Fixed IP removed for ${r.name}`); await load(); }
     catch { toast('Could not remove the fixed IP'); }
@@ -59,10 +66,12 @@
     busy = r.mac;
     const next = !r.blocked;
     try {
-      await setBlocked(r.mac, r.name, next, r.blockId);
-      toast(next ? `${r.name} blocked from the internet` : `${r.name} unblocked`);
+      const cut = await setBlocked(r.mac, r.name, next, r.blockId);
+      toast(!next ? `${r.name} unblocked`
+        : cut || r.online === false ? `${r.name} blocked from the internet`
+        : `${r.name} blocked. What it already has open can keep working for a while.`);
       await load();
-    } catch { toast('Could not change the block setting'); }
+    } catch (e) { toast(`Could not change the block setting: ${(e as Error).message}`); }
     finally { busy = ''; }
   }
   async function doWake(r: DeviceRow) {
@@ -113,6 +122,42 @@
         [r.name, r.ip, r.reservedIp ?? '', r.ssid].some((v) => v.toLowerCase().includes(q)) ||
         r.mac.toLowerCase().includes(q) || (macLike && r.mac.toLowerCase().replace(/:/g, '').includes(qMac)))
     : rows;
+
+  // Without a chosen column the list keeps the order of loadDevices().
+  type SortKey = 'name' | 'network' | 'status' | 'ip' | 'fixed';
+  const columns: { key: SortKey; label: string; help?: string }[] = [
+    { key: 'name', label: 'Device' },
+    { key: 'network', label: 'Last network' },
+    { key: 'status', label: 'Status' },
+    { key: 'ip', label: 'IP address' },
+    { key: 'fixed', label: 'Fixed IP', help: 'Always give this device the same local address. Useful for port forwarding, printers, servers and NAS.' }
+  ];
+  let sortKey: SortKey | null = null;
+  let sortDir: 1 | -1 = 1;
+  function sortBy(key: SortKey) {
+    sortDir = sortKey === key && sortDir === 1 ? -1 : 1;
+    sortKey = key;
+  }
+  // '' means "no value": such rows stay at the bottom in both directions.
+  const ipValue = (ip: string | null) => (ip && IP_RE.test(ip) ? ip.split('.').map((o) => o.padStart(3, '0')).join('.') : '');
+  function sortValue(r: DeviceRow, key: SortKey): string {
+    switch (key) {
+      case 'name': return r.name;
+      case 'network': return r.band === 'wired' ? `Wired ${r.port}` : r.ssid || r.band !== '?' ? `${r.ssid || 'Wi-Fi'} ${bandName[r.band]}` : '';
+      case 'status': return `${r.refused ? 3 : r.online ? 0 : r.online === null ? 1 : 2}${r.blocked ? 1 : 0}`;
+      case 'ip': return ipValue(r.ip);
+      case 'fixed': return r.refused ? '' : ipValue(r.reservedIp);
+    }
+  }
+  function sorted(list: DeviceRow[], key: SortKey | null, dir: 1 | -1): DeviceRow[] {
+    if (!key) return list;
+    return [...list].sort((a, b) => {
+      const x = sortValue(a, key), y = sortValue(b, key);
+      if (!x || !y) return Number(!x) - Number(!y) || a.name.localeCompare(b.name);
+      return dir * x.localeCompare(y, undefined, { numeric: true }) || a.name.localeCompare(b.name);
+    });
+  }
+  $: view = sorted(shown, sortKey, sortDir);
   $: onlineCount = rows.filter((r) => r.online).length;
   $: statusKnown = !rows.some((r) => r.online === null);
 </script>
@@ -135,20 +180,21 @@
       <h2>All devices</h2><span class="sub" style="margin:0 auto 0 0">{q ? `${shown.length} of ${rows.length}` : `${onlineCount} online · ${rows.length} total`}</span>
       <input class="tsearch" type="search" placeholder="Name, MAC, IP or SSID" bind:value={query} aria-label="Search devices by name, MAC, IP or SSID" spellcheck="false" />
     </div>
-    <div style="overflow-x:auto">
+    <div style="overflow-x:auto;position:relative">
       <table class="clients devtable">
         <thead>
           <tr>
-            <th>Device</th>
-            <th>Last network</th>
-            <th>Status</th>
-            <th>IP address</th>
-            <th>Fixed IP<Help text="Always give this device the same local address. Useful for port forwarding, printers, servers and NAS." /></th>
+            {#each columns as c}
+              <th aria-sort={sortKey !== c.key ? 'none' : sortDir === 1 ? 'ascending' : 'descending'}>
+                <button type="button" class="sortbtn" class:on={sortKey === c.key} on:click={() => sortBy(c.key)}
+                  title={`Sort ${sortKey === c.key && sortDir === 1 ? 'descending' : 'ascending'}`}>{c.label}<svg class:desc={sortKey === c.key && sortDir === -1} width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9V1.5M2 4.2l3-3 3 3" /></svg></button>{#if c.help}<Help text={c.help} />{/if}
+              </th>
+            {/each}
             <th><span class="sr">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          {#each shown as r (r.mac)}
+          {#each view as r (r.mac)}
             <tr class:offline={r.online === false}>
               <td>
                 <div class="cname">
@@ -189,15 +235,19 @@
                   <span class="hint">—</span>
                 {:else if r.reservedIp}
                   <div class="fixip">
-                    <input class="ipin" type="text" bind:value={r.draftIp} spellcheck="false" aria-label={`Fixed IP for ${r.name}`} />
+                    <input class="ipin" type="text" class:bad={ipError.mac === r.mac} bind:value={r.draftIp} spellcheck="false" aria-label={`Fixed IP for ${r.name}`}
+                      aria-invalid={ipError.mac === r.mac} on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '' })}
+                      on:keydown={(e) => { if (e.key === 'Enter') doReserve(r); }} />
                     <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac}>Save</button>
                     <button class="btn sm ghost" title="Remove fixed IP" on:click={() => doUnreserve(r)} disabled={busy === r.mac}>✕</button>
                   </div>
                 {:else}
                   <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac || !r.ip} title={r.ip ? `Always give this device ${r.ip}` : 'No address known yet'}>Reserve</button>
                 {/if}
+                {#if ipError.mac === r.mac}<div class="iperr" role="alert">{ipError.msg}</div>{/if}
               </td>
-              <td class="act"><KebabMenu items={menu(r)} label={`Actions for ${r.name}`} disabled={busy === r.mac} /></td>
+              <td class="act"><KebabMenu items={menu(r)} label={`Actions for ${r.name}`} disabled={busy === r.mac}
+                onOpenChange={(o) => (menuOpen = o ? r.mac : menuOpen === r.mac ? '' : menuOpen)} /></td>
             </tr>
           {/each}
           {#if !shown.length}
@@ -212,7 +262,7 @@
   <details class="adv" style="max-width:900px"><summary>Advanced details</summary><div class="advb">
     <b>Status</b> comes from the router: Wi-Fi devices are online while connected, wired ones for up to 5 minutes after their last traffic.
     <b>Fixed IP</b> is a <span class="mono">config host</span> entry in <span class="mono">/etc/config/dhcp</span> (static DHCP lease by MAC).
-    <b>Block internet</b> is a <span class="mono">config rule</span> in <span class="mono">/etc/config/firewall</span> (<span class="mono">src lan → dest wan</span>, <span class="mono">src_mac</span>, target <span class="mono">REJECT</span>), named <span class="mono">Block: …</span>.
+    <b>Block internet</b> is a <span class="mono">config rule</span> in <span class="mono">/etc/config/firewall</span> (<span class="mono">src * → dest wan</span>, <span class="mono">src_mac</span>, target <span class="mono">REJECT</span>), named <span class="mono">Block: …</span>; connections the device has open are ended at the same time.
     <b>Wake</b> runs <span class="mono">etherwake</span> on the router, so that package must be installed.
     <b>Remove from network</b> disconnects the device and deletes its lease, fixed IP, name and block. Kept off, its MAC is also put on the deny list of every Wi-Fi network, ignored by DHCP and blocked from the internet. A wired device with a hand-set address can then still reach your local network; unplug it.
   </div></details>
@@ -230,6 +280,15 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .fixip { display: flex; gap: 6px; align-items: center; }
   .ipin { min-width: 116px; width: 116px; height: 26px; padding: 0 8px; font-size: 12px; }
+  .ipin.bad { border-color: var(--crit); }
+  .iperr { margin-top: 5px; max-width: 260px; color: var(--crit); font-size: 12px; line-height: 1.4; }
+  .sortbtn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .sortbtn svg { opacity: .35; transition: transform .15s; }
+  .sortbtn:hover, .sortbtn.on { color: var(--ink); }
+  .sortbtn:hover svg { opacity: .7; }
+  .sortbtn.on svg { opacity: 1; color: var(--accent); }
+  .sortbtn svg.desc { transform: rotate(180deg); }
+  .sortbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
   .renamebtn { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: 12px; opacity: 0; }
   .cname:hover .renamebtn, .renamebtn:focus-visible { opacity: 1; }
   .renamebox { display: inline-flex; gap: 6px; align-items: center; }

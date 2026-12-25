@@ -28,7 +28,7 @@ non-zero if any check fails and leaves the container running so you can look
 
 | Suite | What it does |
 |---|---|
-| `lib-checks.cjs` | Calls the app's own library code (`src/lib`, bundled for Node via `lib-entry.ts`) against the router's `/ubus`, then reads the result back with `uci`, `fw4`, `mwan3`. Covers Extend Wi-Fi config + rollback, WireGuard client, Dual WAN, IPv6 relay, SMB sharing, input validators. |
+| `lib-checks.cjs` | Calls the app's own library code (`src/lib`, bundled for Node via `lib-entry.ts`) against the router's `/ubus`, then reads the result back with `uci`, `fw4`, `mwan3`. Covers Extend Wi-Fi config + rollback, WireGuard client, Dual WAN, IPv6 relay, LAN DNS, fixed-IP conflicts, device block, SMB sharing, input validators. |
 | `ui-validation.cjs` | Drives the real UI in headless Chromium: LAN, WAN and port-forward forms refuse bad input; the Extend Wi-Fi screen reports a failed scan cleanly. |
 | `ui-checks.cjs` | UI regressions: session restore, scheduled reboot file, time zone, config backup download, failed-save isolation, USB sharing guard, DDNS provider, Network Doctor, logout. Runs last: it removes `dhcp.lan` to force a failed save and restarts rpcd. |
 

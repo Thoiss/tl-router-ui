@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Help from '../components/Help.svelte';
-  import { loadLan, saveLan, type LanCfg } from '../lib/lan';
+  import { loadLan, saveLan, dnsList, type LanCfg } from '../lib/lan';
   import { isIpv4, isNetmask, isIntIn, isLeaseTime } from '../lib/validate';
   import { toast } from '../lib/toast';
   import { startRollbackConfirm } from '../lib/confirm';
@@ -28,6 +28,12 @@
       if (!isIntIn(c.start, 1, 65534)) return 'The first DHCP address must be a number (e.g. 100)';
       if (!isIntIn(c.limit, 1, 65534)) return 'The number of DHCP addresses must be a number (e.g. 150)';
       if (!isLeaseTime(c.leasetime)) return 'Lease time looks like 12h, 30m or 7d';
+      if (!c.routerDns) {
+        const servers = dnsList(c.dns);
+        if (!servers.length) return 'Enter at least one DNS server (e.g. 1.1.1.1)';
+        const bad = servers.find((d) => !isIpv4(d));
+        if (bad) return `"${bad}" is not a valid IPv4 DNS server address`;
+      }
     }
     return '';
   }
@@ -63,6 +69,12 @@
       <div class="form-row"><div class="lbl">First address<Help text="Offset from the router address where the pool starts (e.g. 100 → .100)." /></div><div class="ctl"><input type="text" bind:value={cfg.start} style="min-width:120px" /></div></div>
       <div class="form-row"><div class="lbl">Pool size<Help text="How many addresses can be handed out." /></div><div class="ctl"><input type="text" bind:value={cfg.limit} style="min-width:120px" /></div></div>
       <div class="form-row"><div class="lbl">Lease time<Help text="How long a device keeps its address before renewing (e.g. 12h, 1d)." /></div><div class="ctl"><input type="text" bind:value={cfg.leasetime} style="min-width:120px" /></div></div>
+      <div class="form-row"><div class="lbl">Use the router as DNS server<Help text="On: devices ask the router, which passes the question on to the DNS servers of the internet connection. Off: devices get the DNS servers you enter below, for example your own AdGuard Home or Pi-hole." /></div><div class="ctl"><label class="toggle"><input type="checkbox" bind:checked={cfg.routerDns} /><span class="track"></span><span class="knob"></span></label></div></div>
+      {#if !cfg.routerDns}
+        <div class="form-row"><div class="lbl">DNS servers for devices<Help text="IPv4 addresses separated by a space, the first one first. Devices do not reliably keep to that order, so do not add a public server next to one that blocks ads." /></div>
+          <div class="ctl"><input type="text" bind:value={cfg.dns} placeholder="1.1.1.1 9.9.9.9" spellcheck="false" style="min-width:240px" /></div></div>
+        <p class="hint" style="margin:2px 0 0">Devices switch when they renew their address or reconnect. DNS over IPv6 is set on the <a href="#ipv6">IPv6</a> page.</p>
+      {/if}
     {/if}
     <div class="form-actions"><button class="btn primary" on:click={apply} disabled={!dirty || busy}>{busy ? 'Applying…' : 'Apply'}</button></div>
   </div></div>

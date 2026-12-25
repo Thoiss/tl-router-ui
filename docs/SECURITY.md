@@ -39,7 +39,7 @@ account. Give it only to people you would give the root password.
 - **cgi-io**: `upload` (firmware image / backup restore to fixed `/tmp`
   paths) and `download` (the backup archive) only.
 - **`untangled.devices`**: `remove` and `allow` take a device off the network or let
-  it back (Wi-Fi deny list, DHCP, firewall). The only input is a MAC address, which
+  it back (Wi-Fi deny list, DHCP, firewall); `cut` ends its open connections. The only input is a MAC address, which
   the service validates. The service runs as root and is part of the core package.
 - **Other ubus writes**: `luci setPassword` (router password), `network
   reload/restart`, `network.interface.* up/down`, `network.wireless up/down`,

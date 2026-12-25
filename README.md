@@ -139,7 +139,7 @@ package is `PKGARCH:=all`), with room for its dependencies: `uhttpd`,
 | Feature | Needs |
 |---|---|
 | Wi-Fi scan / signal, HTTPS, firmware upgrade, Wake-on-LAN | `untangled-full` (pulls `rpcd-mod-iwinfo`, `cgi-io`, a TLS stack + `px5g`, `etherwake`) |
-| QoS · Dynamic DNS · UPnP · Dual-WAN · USB sharing · Usage history | `sqm-scripts` · `ddns-scripts` · `miniupnpd-nftables` · `mwan3` · `ksmbd`/`minidlna` · `vnstat` + `nlbwmon` |
+| QoS · Dynamic DNS · Dual-WAN · USB sharing · Usage history | `sqm-scripts` · `ddns-scripts` · `mwan3` · `ksmbd`/`minidlna` · `vnstat` + `nlbwmon` |
 | Mesh Wi-Fi · Tailscale | `untangled-mesh` · `tailscale` |
 
 > **Beta.** Verified on OpenWRT 23.05, 25.12 and snapshot container images (install, serving, signed feed, the full check suite on 23.05 and 25.12), with a field report on the 25.12 line (JioRouter AX6000 / JIDU6101 on OpenWrt 25.12 — UI + device detection; see [`docs/HARDWARE_MATRIX.md`](docs/HARDWARE_MATRIX.md)). **Not yet validated across physical routers** for roaming/mesh — behaviour that depends on live radios, clients and vendor Wi-Fi drivers may vary by device. Mesh is OpenWRT-to-OpenWRT only and is **not** certified Multi-AP/prplMesh. Please [open an issue](https://github.com/bidhata/untangled/issues) with your model if something looks off.
@@ -180,7 +180,7 @@ package is `PKGARCH:=all`), with room for its dependencies: `uhttpd`,
   </tr>
 </table>
 
-**Everything in the box:** Network Map · Devices (fixed IP / block / Wake-on-LAN / remove) · Mesh Wi-Fi · Guest Network · Traffic Monitor (per device and interface) · Usage History · Extend Wi-Fi (repeater) · Network Protection (ad/threat blocking) · Wireless (+ advanced radio tab) · Internet/WAN · Dynamic DNS · QoS / Smart Queue · Dual WAN · UPnP · Port Forwarding · VPN (WireGuard + OpenVPN, server + client) · Tailscale · LAN · IPv6 (server / relay + announced DNS) · Firewall (zones) · DMZ · Administration (hostname, time, password, scheduled reboot, make UnTangled the default page) · System Log · Network Doctor (read-only health check) · USB Storage (SMB + DLNA) · Firmware (upgrade, backup/restore) · Software (installed packages).
+**Everything in the box:** Network Map · Devices (fixed IP / block / Wake-on-LAN / remove) · Mesh Wi-Fi · Guest Network · Traffic Monitor (per device and interface) · Usage History · Extend Wi-Fi (repeater) · Network Protection (ad/threat blocking) · Wireless (+ advanced radio tab) · Internet/WAN · Dynamic DNS · QoS / Smart Queue · Dual WAN · Port Forwarding · VPN (WireGuard + OpenVPN, server + client) · Tailscale · LAN · IPv6 (server / relay + announced DNS) · Firewall (zones) · DMZ · Administration (hostname, time, password, scheduled reboot, make UnTangled the default page) · System Log · Network Doctor (read-only health check) · USB Storage (SMB + DLNA) · Firmware (upgrade, backup/restore) · Software (installed packages).
 
 Many advanced features light up only when their OpenWRT package is present and **degrade gracefully**: each shows an "install *package*" hint instead of an error when it isn't.
 

@@ -5,6 +5,8 @@
 // the router-side service, see tracker.ts.
 import { call, uciGet, uciAdd, uciSet, uciDelete, uciApply, firewallApply } from './ubus';
 import { getAllClients, type Client, type Band, type DeviceKind } from './net';
+import { cutConnections } from './tracker';
+import { loadLan } from './lan';
 
 const BLOCK_PREFIX = 'Block:';
 
@@ -117,6 +119,29 @@ export async function loadDevices(): Promise<DeviceRow[]> {
   );
 }
 
+/** Why `ip` cannot become the fixed IP of `mac`: who has it now ('' when free).
+ *  Asks the router afresh, as the list on screen can be seconds old. An address
+ *  an offline device merely had once does not count; a running lease does,
+ *  because dnsmasq will not give a leased address to another device. */
+export async function ipTakenBy(mac: string, ip: string): Promise<string> {
+  const [rows, reservations, leases, lan] = await Promise.all([
+    loadDevices(),
+    loadReservations(),
+    call<any>('luci-rpc', 'getDHCPLeases').catch(() => null),
+    loadLan()
+  ]);
+  const me = mac.toUpperCase();
+  const nameOf = (m: string) => rows.find((r) => r.mac === m)?.name || m;
+  if (ip === lan.ipaddr) return `${ip} is the address of the router itself.`;
+  const fixed = reservations.find((r) => r.ip === ip && r.mac !== me);
+  if (fixed) return `${ip} is already the fixed IP of ${nameOf(fixed.mac)}.`;
+  const live = rows.find((r) => r.ip === ip && r.mac !== me && r.online !== false);
+  if (live) return `${ip} is already in use by ${live.name}.`;
+  const lease = (leases?.dhcp_leases ?? []).find((l: any) => l?.ipaddr === ip && text(l.macaddr).toUpperCase() !== me);
+  if (lease) return `${ip} is still handed out to ${nameOf(text(lease.macaddr).toUpperCase())}.`;
+  return '';
+}
+
 /** Reserve (or update) a fixed IP for a device via a dhcp `host` entry. */
 export async function reserveIp(mac: string, ip: string, name: string, existingId: string | null): Promise<void> {
   const v: Record<string, unknown> = { mac: mac.toUpperCase(), ip };
@@ -142,19 +167,23 @@ export async function renameDevice(mac: string, name: string, existingId: string
   await uciApply();
 }
 
-/** Block or unblock a device's internet access with an fw4 rule (by MAC). */
-export async function setBlocked(mac: string, name: string, blocked: boolean, existingId: string | null): Promise<void> {
+/** Block or unblock a device's internet access with an fw4 rule (by MAC). `src *`
+ *  holds in every network (also Guest) and comes before the rules of a zone.
+ *  The firewall lets open connections run on whatever the rules say, so those
+ *  are ended too; answers false when the router could not do that. */
+export async function setBlocked(mac: string, name: string, blocked: boolean, existingId: string | null): Promise<boolean> {
   if (blocked) {
     const v = {
-      name: `${BLOCK_PREFIX} ${name}`, src: 'lan', dest: 'wan',
+      name: `${BLOCK_PREFIX} ${name}`, src: '*', dest: 'wan',
       src_mac: mac.toUpperCase(), proto: 'all', target: 'REJECT', enabled: '1'
     };
     if (existingId) await uciSet('firewall', existingId, v);
     else await uciAdd('firewall', 'rule', undefined, v);
-  } else if (existingId) {
-    await uciDelete('firewall', existingId);
+  } else {
+    for (const b of await loadBlocks()) if (b.mac === mac.toUpperCase()) await uciDelete('firewall', b.id);
   }
   await firewallApply();
+  return blocked ? cutConnections(mac) : true;
 }
 
 async function execOnce(command: string, params: string[]): Promise<void> {

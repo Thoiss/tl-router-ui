@@ -26,16 +26,15 @@ export const nav: NavGroup[] = [
   {
     label: 'Network',
     items: [
+      { id: 'lan', label: 'LAN', icon: 'i-lan' },
       { id: 'wireless', label: 'Wireless', icon: 'i-wifi' },
       { id: 'wan', label: 'Internet (WAN)', icon: 'i-wan' },
       { id: 'ddns', label: 'Dynamic DNS', icon: 'i-wan' },
       { id: 'qos', label: 'QoS (Smart Queue)', icon: 'i-qos' },
       { id: 'dualwan', label: 'Dual WAN', icon: 'i-wan' },
-      { id: 'upnp', label: 'UPnP', icon: 'i-port' },
       { id: 'portfwd', label: 'Port Forwarding', icon: 'i-port' },
       { id: 'vpn', label: 'VPN', icon: 'i-vpn' },
       { id: 'tailscale', label: 'Tailscale', icon: 'i-vpn' },
-      { id: 'lan', label: 'LAN', icon: 'i-lan' },
       { id: 'ipv6', label: 'IPv6', icon: 'i-ipv6' },
       { id: 'firewall', label: 'Firewall', icon: 'i-fire' },
       { id: 'dmz', label: 'DMZ', icon: 'i-port' }

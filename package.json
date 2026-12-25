@@ -12,6 +12,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:gz": "vite build && node scripts/gzip-dist.mjs",
+    "build:demo": "vite build --mode demo --outDir dist-demo",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },

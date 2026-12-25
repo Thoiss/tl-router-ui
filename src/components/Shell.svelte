@@ -21,7 +21,6 @@
   import Ddns from '../screens/Ddns.svelte';
   import Qos from '../screens/Qos.svelte';
   import DualWan from '../screens/DualWan.svelte';
-  import Upnp from '../screens/Upnp.svelte';
   import UsbApps from '../screens/UsbApps.svelte';
   import Firmware from '../screens/Firmware.svelte';
   import Lan from '../screens/Lan.svelte';
@@ -60,7 +59,6 @@
     ddns: Ddns,
     qos: Qos,
     dualwan: DualWan,
-    upnp: Upnp,
     usb: UsbApps,
     firmware: Firmware,
     lan: Lan,

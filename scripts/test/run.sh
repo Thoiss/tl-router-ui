@@ -23,7 +23,7 @@ node -e "require.resolve('playwright-core')" 2>/dev/null || {
 npm run build >/dev/null || exit 1
 # The same library modules the screens use, bundled for Node (mock backend off).
 node_modules/.bin/esbuild "$HERE/lib-entry.ts" --bundle --platform=node --format=cjs \
-  --define:import.meta.env.DEV=false --define:import.meta.env.VITE_MOCK='"false"' \
+  --define:import.meta.env.DEV=false --define:import.meta.env.MODE='"production"' --define:import.meta.env.VITE_MOCK='"false"' \
   --outfile="$OUT/lib-bundle.cjs" --log-level=warning || exit 1
 
 sh "$HERE/router-boot.sh" "$N" "$P" "$IMG" || exit 1

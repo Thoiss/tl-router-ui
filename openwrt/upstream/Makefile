@@ -93,7 +93,7 @@ define Package/untangled-full/description
 
   Optional feature screens install their backing package on demand (each
   degrades to an "install X" prompt when absent): QoS -> sqm-scripts,
-  Dynamic DNS -> ddns-scripts, UPnP -> miniupnpd-nftables, Dual WAN -> mwan3,
+  Dynamic DNS -> ddns-scripts, Dual WAN -> mwan3,
   USB file sharing -> ksmbd (or samba4), media server -> minidlna,
   ad/threat blocking -> adblock/banip, usage history -> vnstat + nlbwmon,
   Tailscale -> tailscale. Mesh Wi-Fi -> the separate 'untangled-mesh' package.

@@ -8,7 +8,7 @@ const NULL_SESSION = '00000000000000000000000000000000';
 
 // Dev-only mock backend (tree-shaken from production builds). When enabled,
 // every call() is served from in-memory fixtures instead of POST /ubus.
-import { MOCK_ENABLED, mockCall } from './mockUbus';
+import { DEMO, MOCK_ENABLED, mockCall } from './mockUbus';
 import { session } from './stores';
 
 // The ubus session token. Persisted to sessionStorage so an in-tab reload or
@@ -47,6 +47,7 @@ export function getSession() {
  * falls back to the login screen cleanly instead of a half-broken UI.
  */
 export async function restoreSession(): Promise<string | null> {
+  if (DEMO) return 'demo';   // nothing to sign in to
   if (MOCK_ENABLED || sessionId === NULL_SESSION) return null;
   try {
     // `session access` (ACL-granted, no object) succeeds for any live session.

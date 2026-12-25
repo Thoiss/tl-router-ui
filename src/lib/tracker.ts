@@ -55,14 +55,20 @@ export async function getThroughput(minutes: number): Promise<Throughput | null>
   return { now: count(r.now) ?? 0, down: series(r.rx), up: series(r.tx) };
 }
 
-async function act(method: string, args: Record<string, unknown>): Promise<void> {
+async function act(method: string, args: Record<string, unknown>): Promise<any> {
   const r = await call<any>('untangled.devices', method, args);
   if (r?.error) throw new Error(String(r.error));
+  return r;
 }
 
 /** Disconnect a device and forget its lease, fixed IP, name and internet block.
  *  With `refuse` it is also denied Wi-Fi, an address and internet from now on. */
 export const removeDevice = (mac: string, refuse: boolean) => act('remove', { mac, refuse });
+
+/** End a device's open connections, which the firewall would otherwise let run
+ *  on after a block. False when the router could not (service missing or old). */
+export const cutConnections = (mac: string): Promise<boolean> =>
+  act('cut', { mac }).then((r) => r?.cut === true, () => false);
 
 /** Let a refused device back on the network. */
 export const allowDevice = (mac: string) => act('allow', { mac });

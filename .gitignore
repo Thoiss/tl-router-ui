@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+dist-demo/
 *.tsbuildinfo
 # Local copy of the SDK feed the release workflow assembles (CI recreates it)
 feed/
