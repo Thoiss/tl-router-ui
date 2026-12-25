@@ -41,7 +41,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>USB Storage</h1><p>Share a USB drive with your devices and stream media from it.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">System</div><h1>USB Storage</h1><p>Share a USB drive with your devices and stream media from it.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>

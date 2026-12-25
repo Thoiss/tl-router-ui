@@ -33,7 +33,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Dual WAN</h1><p>Use a second internet connection for automatic backup, or share the load across both.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Network</div><h1>Dual WAN</h1><p>Use a second internet connection for automatic backup, or share the load across both.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>

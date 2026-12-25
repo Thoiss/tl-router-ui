@@ -56,7 +56,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Advanced Settings</div><h1>DMZ</h1><p>Expose a single device directly to the internet. Use only when you understand the risk.</p></div>
+  <div><div class="breadcrumb">Network</div><h1>DMZ</h1><p>Expose a single device directly to the internet. Use only when you understand the risk.</p></div>
 </div>
 
 {#if loading}

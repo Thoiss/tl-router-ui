@@ -46,7 +46,7 @@
 </script>
 
 <div class="page-head"><div>
-  <div class="breadcrumb">Advanced Settings</div>
+  <div class="breadcrumb">Network</div>
   <h1>Tailscale</h1>
   <p>A private mesh VPN. Reach the devices on this network from your phone or laptop anywhere, with no port forwarding.</p>
 </div></div>
@@ -109,12 +109,9 @@
 {/if}
 
 <style>
-  .statechip { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-  .statechip.ok { background: rgba(23,178,106,.15); color: #0f7a4a; }
-  .statechip.warn { background: rgba(247,144,9,.16); color: #b45309; }
+  .statechip.ok { background: var(--good-soft); color: var(--good); }
+  .statechip.warn { background: var(--warn-soft); color: #a86400; }
   .statechip.off { background: var(--panel-2); color: var(--muted); }
-  .appbadge { margin-left: 7px; font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--accent-deep); background: rgba(15,181,196,.14); padding: 2px 7px; border-radius: 999px; }
-  :root[data-theme="dark"] .statechip.ok { color: #36d67a; }
-  :root[data-theme="dark"] .statechip.warn { color: #ffb02e; }
-  .btn.sm { padding: 6px 10px; font-size: 12px; }
+  .appbadge { margin-left: 7px; font-size: 11px; font-weight: 500; line-height: 18px; color: var(--accent); background: var(--accent-soft); padding: 0 6px; border-radius: var(--r-ctl); vertical-align: middle; }
+  :root[data-theme="dark"] .statechip.warn { color: var(--warn); }
 </style>

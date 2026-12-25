@@ -168,20 +168,19 @@ package is `PKGARCH:=all`), with room for its dependencies: `uhttpd`,
     <td width="50%"><img src="docs/screenshots/usage-history.png" alt="Usage History"><br><b>Usage History.</b> Daily and monthly internet use, plus per-device totals.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/parental.png" alt="Parental Controls"><br><b>Parental Controls.</b> Per-device internet schedules by the week.</td>
     <td width="50%"><img src="docs/screenshots/qos.png" alt="QoS"><br><b>QoS (Smart Queue).</b> Kill bufferbloat and keep calls and gaming smooth.</td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/screenshots/vpn.png" alt="VPN"><br><b>VPN.</b> WireGuard and OpenVPN, server <em>and</em> client (dark theme).</td>
-    <td width="50%"><img src="docs/screenshots/firewall.png" alt="Firewall"><br><b>Firewall.</b> Zone policies in plain terms, fw4/nftables under the hood (dark theme).</td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/firewall.png" alt="Firewall"><br><b>Firewall.</b> Zone policies in plain terms, fw4/nftables under the hood (dark theme).</td>
     <td width="50%"><img src="docs/screenshots/command-palette.png" alt="Command palette"><br><b>⌘K command palette.</b> Jump to any page, device or action in a keystroke.</td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/screenshots/firmware.png" alt="Firmware"><br><b>Firmware.</b> Upload, verify, and flash a sysupgrade image, keeping your settings.</td>
   </tr>
 </table>
 
-**Everything in the box:** Network Map · Devices (fixed IP / block / Wake-on-LAN) · Mesh Wi-Fi · Guest Network · Traffic Monitor · Usage History · Parental Controls · Extend Wi-Fi (repeater) · Network Protection (ad/threat blocking) · Wireless (+ advanced radio tab) · Internet/WAN · Dynamic DNS · QoS / Smart Queue · Dual WAN · UPnP · Port Forwarding · VPN (WireGuard + OpenVPN, server + client) · Tailscale · LAN · IPv6 (server / relay + announced DNS) · Firewall (zones) · DMZ · Administration (hostname, time, password, scheduled reboot, make UnTangled the default page) · System Log · Network Doctor (read-only health check) · USB Storage (SMB + DLNA) · Firmware (upgrade, backup/restore) · Software (installed packages).
+**Everything in the box:** Network Map · Devices (fixed IP / block / Wake-on-LAN / remove) · Mesh Wi-Fi · Guest Network · Traffic Monitor (per device and interface) · Usage History · Extend Wi-Fi (repeater) · Network Protection (ad/threat blocking) · Wireless (+ advanced radio tab) · Internet/WAN · Dynamic DNS · QoS / Smart Queue · Dual WAN · UPnP · Port Forwarding · VPN (WireGuard + OpenVPN, server + client) · Tailscale · LAN · IPv6 (server / relay + announced DNS) · Firewall (zones) · DMZ · Administration (hostname, time, password, scheduled reboot, make UnTangled the default page) · System Log · Network Doctor (read-only health check) · USB Storage (SMB + DLNA) · Firmware (upgrade, backup/restore) · Software (installed packages).
 
 Many advanced features light up only when their OpenWRT package is present and **degrade gracefully**: each shows an "install *package*" hint instead of an error when it isn't.
 
@@ -248,6 +247,9 @@ Next up: hardware validation reports, VPN policy routing (per-device VPN, à la 
 
 Developed by **Krish Paul** · <me@krishnendu.com> · Licensed **GPL-2.0-or-later**<br>
 Website: <https://bidhata.github.io/untangled/> · Source: <https://github.com/bidhata/untangled>
+
+The UniFi-style look of this fork is based on
+**[openwrt-ap-ui](https://github.com/matuszelenak/openwrt-ap-ui)** by Matus Zelenak (GPL-2.0-or-later).
 
 Thanks to **[@spdixit](https://github.com/spdixit)** for field testing and bug reports
 (device band/connection detection, applied-item ordering, installed-app visibility, and

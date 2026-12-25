@@ -48,7 +48,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Internet (WAN)</h1><p>How the router connects to your internet provider.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Network</div><h1>Internet (WAN)</h1><p>How the router connects to your internet provider.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>

@@ -69,7 +69,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>VPN</h1><p>Let devices reach home (server), or route this router out through a provider (client).</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Network</div><h1>VPN</h1><p>Let devices reach home (server), or route this router out through a provider (client).</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>

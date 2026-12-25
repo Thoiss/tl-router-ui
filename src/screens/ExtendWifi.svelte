@@ -79,4 +79,4 @@
 
 <details class="adv" style="max-width:660px"><summary>Advanced details</summary><div class="advb">This adds a client (<span class="mono">mode 'sta'</span>) Wi-Fi interface on the radio that heard the network, attached to a <span class="mono">wwan</span> network (DHCP) that is added to the <span class="mono">wan</span> firewall zone, so the LAN reaches it through NAT. Applied with a rollback timer: if you can't confirm, the previous settings come back. A same-subnet bridge (<span class="mono">relayd</span>) is not set up here.</div></details>
 
-<style>.big-ic{width:70px;height:70px;border-radius:50%;background:rgba(23,178,106,.14);display:grid;place-items:center}</style>
+<style>.big-ic{width:70px;height:70px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center}</style>

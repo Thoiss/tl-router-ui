@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 
-// ---- Theme (light default, dark = Merlin look) -----------------------------
+// ---- Theme (light default) -----------------------------
 export type Theme = 'light' | 'dark';
 
 function readTheme(): Theme {
@@ -39,3 +39,12 @@ export function go(id: string) {
 
 // ---- Command palette -------------------------------------------------------
 export const paletteOpen = writable(false);
+
+// ---- Sidebar: full width with labels, or collapsed to an icon rail ---------
+function readNav(): boolean {
+  try { return localStorage.getItem('untangled-nav') === 'collapsed'; } catch { return false; }
+}
+export const navCollapsed = writable<boolean>(readNav());
+navCollapsed.subscribe((c) => {
+  try { localStorage.setItem('untangled-nav', c ? 'collapsed' : 'full'); } catch { /* ignore */ }
+});

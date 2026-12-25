@@ -82,7 +82,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Firmware</h1><p>Install a new OpenWRT image on your router.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">System</div><h1>Firmware</h1><p>Install a new OpenWRT image on your router.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading firmware information…</div></div>

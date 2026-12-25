@@ -53,6 +53,10 @@
         ],
         "hostapd.*": [
           "get_clients"
+        ],
+        "untangled.devices": [
+          "list",
+          "history"
         ]
       },
       "uci": [
@@ -126,6 +130,10 @@
         ],
         "session": [
           "destroy"
+        ],
+        "untangled.devices": [
+          "remove",
+          "allow"
         ],
         "untangled.mesh": [
           "set_roaming",
@@ -345,6 +353,10 @@
         ],
         "hostapd.*": [
           "get_clients"
+        ],
+        "untangled.devices": [
+          "list",
+          "history"
         ]
       },
       "uci": [

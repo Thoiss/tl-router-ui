@@ -13,7 +13,6 @@
   import Firewall from '../screens/Firewall.svelte';
   import Dmz from '../screens/Dmz.svelte';
   import PortForwarding from '../screens/PortForwarding.svelte';
-  import ParentalControls from '../screens/ParentalControls.svelte';
   import ExtendWifi from '../screens/ExtendWifi.svelte';
   import NetworkProtection from '../screens/NetworkProtection.svelte';
   import Vpn from '../screens/Vpn.svelte';
@@ -34,7 +33,7 @@
   import ConfirmApply from './ConfirmApply.svelte';
   import PluginHost from './PluginHost.svelte';
   import { onMount } from 'svelte';
-  import { route } from '../lib/stores';
+  import { route, navCollapsed } from '../lib/stores';
   import { titles } from '../lib/nav';
   import { plugins, loadPlugins } from '../lib/plugins';
 
@@ -53,7 +52,6 @@
     firewall: Firewall,
     dmz: Dmz,
     portfwd: PortForwarding,
-    parental: ParentalControls,
     extend: ExtendWifi,
     aiprotect: NetworkProtection,
     vpn: Vpn,
@@ -75,14 +73,10 @@
   $: activePlugin = $plugins.find((p) => p.id === $route) || null;
 </script>
 
-<div class="app">
-  <div class="brandbar">
-    <div class="logo"><svg width="18" height="18" aria-hidden="true"><use href="#i-wifi" /></svg></div>
-    <div class="brand-txt"><b>UnTangled</b><span>Router&nbsp;UI</span></div>
-  </div>
-
+<div class="app" class:nav-collapsed={$navCollapsed}>
   <Topbar onMenu={() => (sidebarOpen = !sidebarOpen)} />
   <Sidebar open={sidebarOpen} onNavigate={() => (sidebarOpen = false)} />
+  {#if sidebarOpen}<button class="scrim" aria-label="Close menu" on:click={() => (sidebarOpen = false)}></button>{/if}
 
   <main class="main">
     {#if Current}

@@ -99,6 +99,6 @@
   .chart { display: flex; align-items: flex-end; gap: 4px; height: 160px; padding: 8px 2px 0; overflow-x: auto; }
   .bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 20px; flex: 1; }
   .bar { width: 100%; height: 130px; display: flex; align-items: flex-end; }
-  .bar i { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, var(--accent), var(--accent-deep)); transition: height .3s; display: block; }
+  .bar i { width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); transition: height .3s; display: block; }
   .bl { font-size: 10px; color: var(--muted); white-space: nowrap; transform: rotate(-35deg); transform-origin: center; height: 14px; }
 </style>

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
   import Icon from '../components/Icon.svelte';
+  import ThroughputPanel from '../components/ThroughputPanel.svelte';
+  import InterfaceStatus from '../components/InterfaceStatus.svelte';
   import {
     getBoard, getSysInfo, getWan, getClients, formatUptime, isPrivateIp, getPublicIp, wifiDiag,
     bandName, bandStroke, bandClass,
@@ -17,13 +19,12 @@
   let diag = ''; // why Wi-Fi classification failed, if it did
   let selected: string = 'router'; // 'router' | 'internet' | client id
   let expandedBand: Band | null = null; // which band hub is expanded on the map
-  let query = ''; // table search filter
   let timer: ReturnType<typeof setInterval> | undefined;
 
   async function loadAll() {
     try {
       const [b, s, w, c] = await Promise.all([getBoard(), getSysInfo(), getWan(), getClients()]);
-      board = b; sys = s; wan = w; clients = c; diag = wifiDiag;
+      board = b; sys = s; wan = w; clients = c.filter((d) => d.online !== false); diag = wifiDiag;
       error = '';
       if (isPrivateIp(w.ipv4)) publicIp = await getPublicIp();
     } catch (e) {
@@ -35,7 +36,7 @@
   async function refreshLight() {
     try {
       const [s, w, c] = await Promise.all([getSysInfo(), getWan(), getClients()]);
-      sys = s; wan = w; clients = c; diag = wifiDiag;
+      sys = s; wan = w; clients = c.filter((d) => d.online !== false); diag = wifiDiag;
     } catch { /* keep last good values */ }
   }
 
@@ -90,25 +91,13 @@
     return [1, 2, 3, 4].map((n) => n <= sig);
   }
   const selectedClient = () => clients.find((c) => c.id === selected) || null;
-
-  // ---- table search ----
-  $: filtered = query.trim()
-    ? clients.filter((c) => {
-        const q = query.toLowerCase();
-        return (
-          c.name.toLowerCase().includes(q) ||
-          c.ip.toLowerCase().includes(q) ||
-          c.mac.toLowerCase().includes(q)
-        );
-      })
-    : clients;
 </script>
 
 <div class="page-head">
   <div>
     <div class="breadcrumb">General</div>
     <h1>Network Map</h1>
-    <p>Live view of your router, the internet connection, and every connected device.</p>
+    <p>Live view of your router, the internet connection, connected devices and every interface.</p>
   </div>
 </div>
 
@@ -195,7 +184,7 @@
                on:click={() => toggleBand(g.band)}
                on:keydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleBand(g.band); } }}>
               <circle class="nbg hub" cx={hubX(i, groups.length)} cy={Y} r="30" style="--band:{bandStroke[g.band]}" />
-              <text x={hubX(i, groups.length)} y={Y + 6} text-anchor="middle" font-size="18" font-weight="700" fill={bandStroke[g.band]}>{g.items.length}</text>
+              <text class="hubn" style="--band:{bandStroke[g.band]}" x={hubX(i, groups.length)} y={Y + 6} text-anchor="middle" font-size="18" font-weight="700">{g.items.length}</text>
               <text class="nlabel" x={hubX(i, groups.length)} y={Y + 50} text-anchor="middle" font-size="11">{bandName[g.band]}</text>
             </g>
           {/each}
@@ -210,16 +199,17 @@
           {/each}
         </svg>
         <div class="legend">
-          <span><i class="lg" style="background:var(--band5,#0fb5c4)"></i> 5 GHz</span>
-          <span><i class="lg" style="background:#f79009"></i> 2.4 GHz</span>
-          <span><i class="lg" style="background:#17b26a"></i> Wired</span>
+          <span><i class="lg" style="background:var(--band-5)"></i> 5 GHz</span>
+          <span><i class="lg" style="background:var(--band-24)"></i> 2.4 GHz</span>
+          <span><i class="lg" style="background:var(--band-wired)"></i> Wired</span>
           <span style="opacity:.8">{expandedBand ? 'Tap a hub to collapse' : 'Tap a hub to expand'}</span>
         </div>
       </div>
     </div>
 
+    <div class="side">
     <div class="panel detail">
-      <div class="panel-h"><h2>{selected === 'router' ? 'This Router' : selected === 'internet' ? 'Internet' : 'Device'}</h2></div>
+      <div class="panel-h"><h2>{selected === 'router' ? 'This router' : selected === 'internet' ? 'Internet' : 'Device'}</h2></div>
       <div class="panel-b">
         {#if selected === 'router'}
           <div class="big"><div class="devicon"><Icon name="d-router" size={24} /></div><div><b>{board?.model}</b><div class="m">{board?.hostname}</div></div></div>
@@ -244,6 +234,7 @@
           {@const c = selectedClient()}
           <div class="big"><div class="devicon"><Icon name={c!.kind} size={24} /></div><div><b>{c!.name}</b><div class="m mono">{c!.mac}</div></div></div>
           <div class="kv"><span class="l">Connection</span><span class="r"><span class="bandchip {bandClass[c!.band]}">{bandName[c!.band]}</span></span></div>
+          {#if c!.ssid}<div class="kv"><span class="l">Network</span><span class="r">{c!.ssid}</span></div>{/if}
           <div class="kv"><span class="l">IP address</span><span class="r">{c!.ip}</span></div>
           <div class="kv"><span class="l">Signal</span><span class="r"><span class="sig">{#each bars(c!.signal) as on, bi}<i class:on style="height:{(bi + 1) * 3 + 2}px"></i>{/each}</span></span></div>
         {:else}
@@ -251,38 +242,13 @@
         {/if}
       </div>
     </div>
+    <ThroughputPanel />
+    </div>
   </div>
 
-  <div class="panel" style="margin-top:18px">
-    <div class="panel-h">
-      <h2>Connected Clients</h2>
-      <input
-        class="tsearch"
-        type="search"
-        placeholder="Search name, IP, or MAC…"
-        bind:value={query}
-        aria-label="Search connected clients" />
-      <span class="sub">{filtered.length} of {clients.length} devices</span>
-    </div>
-    <div style="overflow-x:auto">
-      <table class="clients">
-        <thead><tr><th>Device</th><th>IP Address</th><th>Connection</th><th>Signal</th></tr></thead>
-        <tbody>
-          {#each filtered as c}
-            <tr class:sel={selected === c.id} on:click={() => (selected = c.id)}>
-              <td><div class="cname"><span class="mi"><Icon name={c.kind} size={17} /></span><span><b>{c.name}</b><small>{c.mac}</small></span></div></td>
-              <td class="mono">{c.ip}</td>
-              <td><span class="bandchip {bandClass[c.band]}">{bandName[c.band]}</span></td>
-              <td><span class="sig">{#each bars(c.signal) as on, bi}<i class:on style="height:{(bi + 1) * 3 + 2}px"></i>{/each}</span></td>
-            </tr>
-          {/each}
-          {#if !clients.length}
-            <tr><td colspan="4" style="color:var(--muted);padding:22px">No clients seen yet.</td></tr>
-          {:else if !filtered.length}
-            <tr><td colspan="4" style="color:var(--muted);padding:22px">No devices match “{query}”.</td></tr>
-          {/if}
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <InterfaceStatus />
 {/if}
+
+<style>
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+</style>

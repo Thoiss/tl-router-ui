@@ -32,6 +32,7 @@ cp -r dist/* openwrt/files/www/untangled/     # plain assets; skip *.gz for apk/
 `openwrt/files/` also contains:
 - `usr/share/rpcd/acl.d/untangled.json` — ACL groups `untangled` (full) and `untangled-readonly`.
 - `etc/uci-defaults/90-untangled` — sets uhttpd's `/ubus` prefix on first boot.
+- `usr/sbin/untangled-devices` + `etc/init.d/untangled-devices` — the service behind device status, throughput history and removing a device; `lib/upgrade/keep.d/untangled` keeps its device list across a sysupgrade.
 - `www/untangled-home.html` — the optional landing page used by the "default page" toggle.
 
 Sibling payload directories: `openwrt/files-full/` (`91-untangled-https`, the HTTPS redirect for `untangled-full`) and `openwrt/files-mesh/` (the `untangled.mesh` rpcd helper + `92-untangled-mesh`).

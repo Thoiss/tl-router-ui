@@ -25,7 +25,7 @@ export default {
             <button class="btn primary pg-run" type="button">Ping</button>
           </div>
         </div>
-        <pre class="pg-out mono" style="white-space:pre-wrap;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:14px;margin:8px 0 0;min-height:64px;font-size:12.5px;color:var(--ink)"></pre>
+        <pre class="pg-out mono" style="white-space:pre-wrap;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;margin:8px 0 0;min-height:64px;font-size:12.5px;color:var(--ink)"></pre>
       </div></div>
       <details class="adv" style="max-width:720px"><summary>About this plugin</summary><div class="advb">Loaded at runtime from <span class="mono">plugins/ping/ping.js</span>. It uses the host API (<span class="mono">api.ubus.call('file','exec', …)</span>) and the core styles — UnTangled itself was not rebuilt to add it.</div></details>
     `;

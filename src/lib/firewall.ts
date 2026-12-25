@@ -181,7 +181,8 @@ export async function deletePortForward(id: string): Promise<void> {
 }
 
 // ---- Traffic rules (generic `config rule`) ---------------------------------
-// Excludes rules owned by other screens (Devices "Block:", Parental "Parental:").
+// Excludes rules owned by the Devices screen ("Block:"). "Parental:" rules, made
+// by versions that still had that screen, are listed so they can be deleted.
 export interface FwRule {
   id: string; name: string; src: string; dest: string;
   proto: string; destPort: string; target: Policy; enabled: boolean;
@@ -189,7 +190,7 @@ export interface FwRule {
 }
 
 function ownedElsewhere(name: string): boolean {
-  return name.startsWith('Block:') || name.startsWith('Parental:');
+  return name.startsWith('Block:');
 }
 
 export async function loadRules(): Promise<FwRule[]> {

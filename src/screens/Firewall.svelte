@@ -83,7 +83,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Advanced Settings</div><h1>Firewall</h1><p>Control how traffic is allowed between your networks and the internet.</p></div>
+  <div><div class="breadcrumb">Network</div><h1>Firewall</h1><p>Control how traffic is allowed between your networks and the internet.</p></div>
 </div>
 
 {#if loading}
@@ -169,7 +169,7 @@
             </tr>
           {/each}
           {#if !rules.length && !draft}
-            <tr><td colspan="5" style="color:var(--muted);padding:18px">No custom rules yet. Device blocks and parental schedules are managed on their own screens.</td></tr>
+            <tr><td colspan="5" style="color:var(--muted);padding:18px">No custom rules yet. Blocked devices are managed on the Devices page.</td></tr>
           {/if}
         </tbody>
       </table></div>
@@ -188,8 +188,6 @@
 {/if}
 
 <style>
-  .btn.sm { padding: 6px 10px; font-size: 12px; }
-  .btn.sm.ghost { color: var(--muted); }
   tr.offline b { color: var(--muted); }
   tr.srcrow td { border-top: 0; padding-top: 0; }
   tr.srcrow input { margin-right: 6px; }

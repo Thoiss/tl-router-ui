@@ -31,27 +31,6 @@
 </script>
 
 <div class="auth">
-  <!-- Brand / value panel (hidden on small screens) -->
-  <aside class="auth-hero" aria-hidden="true">
-    <div class="auth-hero-glow"></div>
-    <div class="auth-hero-body">
-      <div class="auth-brand">
-        <span class="logo"><Icon name="i-wifi" size={22} /></span>
-        <span class="auth-brand-txt">
-          <b>UnTangled</b>
-          <small>Router UI</small>
-        </span>
-      </div>
-      <h2>Your router,<br />untangled.</h2>
-      <p>All the power of your OpenWRT router, in an interface the whole household can use.</p>
-      <ul class="auth-points">
-        <li><Icon name="i-shield" size={17} /> Signs in with your existing router account</li>
-        <li><Icon name="i-lock" size={17} /> Runs entirely on your router — nothing leaves your network</li>
-        <li><Icon name="i-check" size={17} /> LuCI keeps working, untouched</li>
-      </ul>
-    </div>
-  </aside>
-
   <!-- Sign-in form -->
   <main class="auth-main">
     <button
@@ -66,7 +45,7 @@
     <form class="auth-card" on:submit={submit} novalidate>
       <div class="auth-card-head">
         <span class="logo logo-lg"><Icon name="i-wifi" size={26} /></span>
-        <h1>Sign in</h1>
+        <h1>Sign in to UnTangled</h1>
         <p>Use your router's admin credentials to continue.</p>
       </div>
 

@@ -84,12 +84,11 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 
 | Screen | ubus / source |
 |---|---|
-| Network Map, Devices | `system board/info`, CPU usage from `/proc/stat`, `network.interface dump`, `network.device status`, `luci-rpc getHostHints` + `getDHCPLeases`; Wi-Fi band and signal from `hostapd.<ifname> get_clients`, falling back to `iwinfo assoclist`; reservations and blocks in `uci dhcp`/`firewall`; Wake-on-LAN via `etherwake` |
-| Traffic Monitor | `network.device status` counters polled at 1 s |
+| Network Map, Devices | `system board/info`, CPU usage from `/proc/stat`, `network.interface dump`, `network.device status`, `luci-rpc getHostHints` + `getDHCPLeases`; Wi-Fi band and signal from `hostapd.<ifname> get_clients`, falling back to `iwinfo assoclist`; reservations and blocks in `uci dhcp`/`firewall`; Wake-on-LAN via `etherwake`; online state, last network, throughput history and device removal from the `untangled.devices` service (5.4) |
+| Traffic Monitor | `network.device status` counters polled at 1 s; per device `untangled.devices list` every 2 s |
 | Usage History | `vnstat --json`, `nlbw` (each degrades independently) |
 | Wireless, Guest | `uci wireless` (+ `network`, `dhcp`, `firewall` for guest provisioning), `network.wireless status` |
 | Extend Wi-Fi | `iwinfo scan` on every radio; joins as a client (`sta`) on the radio that heard the network, `wwan` (DHCP) added to the `wan` firewall zone (routed/NAT, no relayd bridge); applied with rollback-confirm |
-| Parental Controls | fw4 time rules by MAC in `uci firewall` |
 | Network Protection | `uci adblock`, `uci banip` enable flags; link to AdGuard Home when present |
 | Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp`; WAN protocols dhcp / pppoe / static |
 | Dynamic DNS, QoS, UPnP, Dual WAN | `uci ddns`, `sqm`, `upnpd`, `mwan3` + their init scripts |
@@ -103,7 +102,21 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | System Log | `log read` |
 | Mesh Wi-Fi (plugin) | `untangled.mesh` rpcd helper from the `untangled-mesh` package |
 
-Polling: Network Map 5 s, Traffic Monitor 1 s, stopped when the screen unmounts.
+Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the screen unmounts.
+
+### 5.4 The `untangled.devices` service
+`/usr/sbin/untangled-devices` is a small ucode daemon in the core package (started by procd). It exists because rpcd only knows the present. Once a minute it notes who is online and the internet throughput; it also removes devices.
+
+| Method | Does |
+|---|---|
+| `list` | every device seen: online, last network (SSID and band, or LAN port), last seen, IP, byte counters |
+| `history {minutes}` | WAN throughput, one sample a minute, up to 24 h |
+| `remove {mac, refuse}` | disconnects the device and deletes its lease, `dhcp` host entry and `Block:` rule. With `refuse`: MAC deny list on every access point, `ip ignore` host entry `untangled_refused_<mac>`, and a `Block:` rule |
+| `allow {mac}` | undoes a refusal, restoring allow lists it was taken off |
+
+Wi-Fi clients come from hostapd, wired ones from the bridge forwarding tables. A wired device has byte counters only when it is alone on its LAN port. History is in RAM; known devices are written to `/etc/untangled-devices.json` every 6 h and on shutdown, and survive a sysupgrade. `node scripts/test/devices-service.mjs` runs the service against a simulated router.
+
+Without the service the screens still work: status reads Unknown, and history, per-device traffic and removal say what is missing.
 
 ---
 

@@ -23,7 +23,8 @@ define Package/untangled
   TITLE:=UnTangled web interface (core)
   URL:=https://github.com/bidhata/untangled
   # Minimal: serve static files + /ubus, with session auth and file ops.
-  DEPENDS:=+uhttpd +uhttpd-mod-ubus +rpcd +rpcd-mod-file +rpcd-mod-luci
+  DEPENDS:=+uhttpd +uhttpd-mod-ubus +rpcd +rpcd-mod-file +rpcd-mod-luci \
+	+ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-uloop
   PKGARCH:=all
 endef
 
@@ -104,6 +105,13 @@ define Package/untangled/install
 	$(INSTALL_DATA) ./files/usr/share/rpcd/acl.d/untangled.json $(1)/usr/share/rpcd/acl.d/untangled.json
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
 	$(INSTALL_BIN) ./files/etc/uci-defaults/90-untangled $(1)/etc/uci-defaults/90-untangled
+	# Service behind Devices, the throughput history and per-device traffic.
+	$(INSTALL_DIR) $(1)/usr/sbin
+	$(INSTALL_BIN) ./files/usr/sbin/untangled-devices $(1)/usr/sbin/untangled-devices
+	$(INSTALL_DIR) $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/etc/init.d/untangled-devices $(1)/etc/init.d/untangled-devices
+	$(INSTALL_DIR) $(1)/lib/upgrade/keep.d
+	$(INSTALL_DATA) ./files/lib/upgrade/keep.d/untangled $(1)/lib/upgrade/keep.d/untangled
 endef
 
 # Meta-package: no files, just dependencies.

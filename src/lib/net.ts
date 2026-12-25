@@ -1,6 +1,7 @@
 // Network data layer: fetch from ubus/luci-rpc and normalize into UI shapes.
 // Field shapes follow OpenWRT 23.05 / 24.10; adjust if your build differs.
 import { call, listObjects } from './ubus';
+import { getTracked } from './tracker';
 
 export type DeviceKind =
   | 'd-phone' | 'd-laptop' | 'd-desktop' | 'd-tv' | 'd-game'
@@ -17,6 +18,9 @@ export interface WanStatus {
 export interface Client {
   id: string; name: string; mac: string; ip: string;
   kind: DeviceKind; band: Band; signal: number;
+  online: boolean | null;   // null: the router cannot tell (no untangled-devices service)
+  ssid: string;             // Wi-Fi network it is on, or was last on; '' for a cable or unknown
+  port: string;             // LAN port or Wi-Fi interface, when known
 }
 
 const num = (x: unknown): number => (typeof x === 'number' ? x : 0);
@@ -101,20 +105,25 @@ export async function getPublicIp(): Promise<string | null> {
   return ip;
 }
 
-export async function getWan(): Promise<WanStatus> {
-  const dump = await call<any>('network.interface', 'dump');
-  const list: any[] = dump?.interface ?? [];
+/** The entry of `network.interface dump` that is the internet connection. */
+function pickWan(list: any[]): any {
   // Prefer the literal `wan` only while it is up: on a travel router the live
   // uplink is often a Wi-Fi client iface (trm_wwan/wwan) or USB tether while
   // the wired wan sits dark — the uplink is whoever holds the default route.
   const byName = list.find((i) => i.interface === 'wan');
-  const w =
+  return (
     (byName?.up ? byName : null) ||
     list.find((i) => i.up && Array.isArray(i.route) && i.route.some((r: any) => r.target === '0.0.0.0' || r.target === '::')) ||
     // A down `wan` still beats "any up iface": otherwise an unplugged wan
     // falls through to `lan` and reads as online (and QoS would shape br-lan).
     byName ||
-    list.find((i) => i.interface !== 'loopback' && i.up);
+    list.find((i) => i.interface !== 'loopback' && i.up)
+  );
+}
+
+export async function getWan(): Promise<WanStatus> {
+  const dump = await call<any>('network.interface', 'dump');
+  const w = pickWan(dump?.interface ?? []);
   if (!w) return { up: false, proto: '?', device: '', ipv4: null, gateway: null, dns: [], uptimeSec: 0 };
   return {
     up: !!w.up,
@@ -197,7 +206,9 @@ function bandFromFreq(mhz: number): Band {
   return '?';
 }
 
-// Returns a map of client MAC -> {band, signal}, plus whether the wireless
+interface Assoc { band: Band; signal: number; ssid: string; ifname: string; }
+
+// Returns a map of client MAC -> {band, signal, ssid}, plus whether the wireless
 // subsystem actually answered. `ok=false` means we could not read any radio,
 // so callers must NOT assume unlisted devices are wired.
 //
@@ -208,11 +219,11 @@ function bandFromFreq(mhz: number): Band {
 // Interface names come from `network.wireless status`; if that fails we fall
 // back to listing the hostapd.* ubus objects directly.
 async function getWirelessAssoc(): Promise<{
-  map: Record<string, { band: Band; signal: number }>;
+  map: Record<string, Assoc>;
   ok: boolean;
 }> {
-  const map: Record<string, { band: Band; signal: number }> = {};
-  const ifaces: { ifname: string; band: Band }[] = [];
+  const map: Record<string, Assoc> = {};
+  const ifaces: { ifname: string; band: Band; ssid: string }[] = [];
   const problems: string[] = [];
 
   try {
@@ -228,7 +239,7 @@ async function getWirelessAssoc(): Promise<{
         aps++;
         // ifname sits directly on the interface or under its config, by build.
         const ifname = iface?.ifname || iface?.config?.ifname || iface?.iface;
-        if (ifname) ifaces.push({ ifname: String(ifname), band });
+        if (ifname) ifaces.push({ ifname: String(ifname), band, ssid: String(iface?.config?.ssid ?? '') });
       }
     }
     // Radios present but no access point configured (e.g. a wireless bridge):
@@ -241,7 +252,7 @@ async function getWirelessAssoc(): Promise<{
   if (!ifaces.length) {
     try {
       for (const name of Object.keys(await listObjects('hostapd.*'))) {
-        ifaces.push({ ifname: name.slice('hostapd.'.length), band: '?' });
+        ifaces.push({ ifname: name.slice('hostapd.'.length), band: '?', ssid: '' });
       }
     } catch (e) {
       problems.push(`ubus list hostapd.*: ${(e as Error).message}`);
@@ -249,14 +260,14 @@ async function getWirelessAssoc(): Promise<{
   }
 
   let answered = 0;
-  await Promise.all(ifaces.map(async ({ ifname, band }) => {
+  await Promise.all(ifaces.map(async ({ ifname, band, ssid }) => {
     try {
       const r = await call<any>('hostapd.' + ifname, 'get_clients');
       if (!r || typeof r.clients !== 'object') throw new Error('no clients field');
       const b: Band = band !== '?' ? band : bandFromFreq(num(r?.freq));
       for (const [mac, c] of Object.entries<any>(r?.clients ?? {})) {
         if (c?.assoc === false) continue;
-        map[mac.toUpperCase()] = { band: b, signal: c?.signal != null ? dbmToBars(num(c.signal)) : 3 };
+        map[mac.toUpperCase()] = { band: b, signal: c?.signal != null ? dbmToBars(num(c.signal)) : 3, ssid, ifname };
       }
       answered++;
       return;
@@ -266,7 +277,7 @@ async function getWirelessAssoc(): Promise<{
     try {
       const al = await call<any>('iwinfo', 'assoclist', { device: ifname });
       for (const r of al?.results ?? []) {
-        if (r?.mac) map[String(r.mac).toUpperCase()] = { band, signal: dbmToBars(num(r.signal)) };
+        if (r?.mac) map[String(r.mac).toUpperCase()] = { band, signal: dbmToBars(num(r.signal)), ssid, ifname };
       }
       answered++;
     } catch (e) {
@@ -281,13 +292,20 @@ async function getWirelessAssoc(): Promise<{
 
 const MAC_RE = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i;
 
+/** Every device with an address, online or not (see Client.online). */
 export async function getClients(): Promise<Client[]> {
-  const [hints, leases, wifi] = await Promise.all([
+  return (await getAllClients()).filter((c) => c.ip);
+}
+
+/** As getClients, plus remembered devices whose address is not known. */
+export async function getAllClients(): Promise<Client[]> {
+  const [hints, leases, wifi, tracked] = await Promise.all([
     call<any>('luci-rpc', 'getHostHints').catch(() => ({})),
     call<any>('luci-rpc', 'getDHCPLeases').catch(() => ({ dhcp_leases: [] })),
     getWirelessAssoc().catch(
-      () => ({ map: {} as Record<string, { band: Band; signal: number }>, ok: false })
-    )
+      () => ({ map: {} as Record<string, Assoc>, ok: false })
+    ),
+    getTracked()
   ]);
   const assoc = wifi.map;
   const wifiOk = wifi.ok;
@@ -298,7 +316,7 @@ export async function getClients(): Promise<Client[]> {
     const m = mac.toUpperCase();
     const cur =
       byMac.get(m) ??
-      ({ id: m.replace(/:/g, ''), name: '', mac: m, ip: '', kind: 'd-generic', band: '?', signal: 0 } as Client);
+      ({ id: m.replace(/:/g, ''), name: '', mac: m, ip: '', kind: 'd-generic', band: '?', signal: 0, online: null, ssid: '', port: '' } as Client);
     byMac.set(m, {
       ...cur,
       ...patch,
@@ -307,6 +325,8 @@ export async function getClients(): Promise<Client[]> {
     });
   };
 
+  // Weakest source first: later ones win.
+  for (const [mac, t] of tracked ?? []) put(mac, { name: t.name, ip: t.ip });
   for (const [mac, h] of Object.entries<any>(hints ?? {})) {
     put(mac, { name: h?.name || h?.host || '', ip: h?.ipv4 || h?.ipaddrs?.[0] || '' });
   }
@@ -321,11 +341,18 @@ export async function getClients(): Promise<Client[]> {
     // A device is wireless if it's in an assoclist. Otherwise it's wired —
     // but only claim "wired" when the wireless subsystem actually answered;
     // if it didn't, we genuinely don't know, so report Unknown.
-    const band: Band = a ? a.band : wifiOk ? 'wired' : '?';
-    const signal = a ? a.signal : band === 'wired' ? 4 : 0;
-    out.push({ ...c, name, kind: guessKind(name), band, signal });
+    // With the service we do know: it sees who is on a cable right now, and
+    // remembers how an absent device was last connected.
+    const t = tracked?.get(c.mac);
+    const band: Band = a ? a.band : tracked ? (t?.band ?? '?') : wifiOk ? 'wired' : '?';
+    const online = a ? true : tracked ? !!t?.online && (t.band === 'wired' || !wifiOk) : null;
+    const signal = a ? a.signal : band === 'wired' && online !== false ? 4 : 0;
+    out.push({
+      ...c, name, kind: guessKind(name), band, signal, online,
+      ssid: a ? a.ssid : (t?.net ?? ''), port: a ? a.ifname : (t?.port ?? '')
+    });
   }
-  return out.filter((c) => c.ip).sort((a, b) => a.name.localeCompare(b.name));
+  return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function formatUptime(sec: number): string {
@@ -337,7 +364,7 @@ export function formatUptime(sec: number): string {
 }
 
 export const bandName: Record<Band, string> = { '5': '5 GHz', '24': '2.4 GHz', '6': '6 GHz', wired: 'Wired', '?': 'Unknown' };
-export const bandStroke: Record<Band, string> = { '5': '#0fb5c4', '24': '#f79009', '6': '#7a5af8', wired: '#17b26a', '?': '#7c8d97' };
+export const bandStroke: Record<Band, string> = { '5': 'var(--band-5)', '24': 'var(--band-24)', '6': 'var(--band-6)', wired: 'var(--band-wired)', '?': 'var(--band-unk)' };
 export const bandClass: Record<Band, string> = { '5': 'b5', '24': 'b24', '6': 'b6', wired: 'bwired', '?': 'bunk' };
 
 // ---- Traffic (per-device byte counters from network.device status) ---------
@@ -353,6 +380,84 @@ export async function getDevices(): Promise<DevStat[]> {
     out.push({ name, up: !!d?.up, rxBytes: num(s.rx_bytes), txBytes: num(s.tx_bytes) });
   }
   return out;
+}
+
+// ---- Interface status (Network Map) ----------------------------------------
+export type IfaceState = 'connected' | 'nolink' | 'disabled';
+export interface IfaceStatus {
+  name: string;
+  kind: 'Internet' | 'LAN port' | 'Wi-Fi' | 'Bridge' | 'VPN' | 'Other';
+  detail: string;        // SSID, bridge members, or the networks it carries
+  band: Band | null;     // Wi-Fi only
+  state: IfaceState;
+  speed: string;         // link speed of a port, '' when not applicable
+  rxBytes: number; txBytes: number;
+}
+
+// netifd reports "2500F" / "100H" (Mbit/s + duplex), and "-1F" without a link.
+export function linkSpeed(raw: unknown): string {
+  const m = /^(\d+)([FH])$/.exec(String(raw ?? ''));
+  if (!m || !+m[1]) return '';
+  const mbit = +m[1];
+  return `${mbit >= 1000 ? `${mbit / 1000} Gbps` : `${mbit} Mbps`}${m[2] === 'H' ? ' half duplex' : ''}`;
+}
+
+const IFACE_ORDER: IfaceStatus['kind'][] = ['Internet', 'LAN port', 'Wi-Fi', 'VPN', 'Bridge', 'Other'];
+
+/** Every network interface of the router and whether it is working. */
+export async function getInterfaces(): Promise<IfaceStatus[]> {
+  const [devs, dump, radios] = await Promise.all([
+    call<any>('network.device', 'status'),
+    call<any>('network.interface', 'dump').catch(() => ({})),
+    wirelessStatus().catch(() => ({}) as Record<string, any>)
+  ]);
+  const wan = pickWan(dump?.interface ?? []);
+  const wanDevs = new Set([wan?.l3_device, wan?.device].filter(Boolean));
+  const logical = new Map<string, string[]>();
+  for (const i of dump?.interface ?? []) {
+    const dev = i?.l3_device || i?.device;
+    if (dev) logical.set(dev, [...(logical.get(dev) ?? []), i.interface]);
+  }
+  const bridged = new Map<string, string>();   // port -> the bridge it is in
+  for (const [br, d] of Object.entries<any>(devs ?? {})) for (const m of d?.['bridge-members'] ?? []) bridged.set(m, br);
+
+  const out: IfaceStatus[] = [];
+  const wifi = new Set<string>();
+  const add = (name: string, d: any, kind: IfaceStatus['kind'], detail: string, band: Band | null, state: IfaceState) => {
+    const s = d?.statistics ?? {};
+    out.push({
+      name, kind, detail, band, state,
+      speed: state === 'connected' && kind !== 'Wi-Fi' && kind !== 'Bridge' ? linkSpeed(d?.speed) : '',
+      rxBytes: num(s.rx_bytes), txBytes: num(s.tx_bytes)
+    });
+  };
+
+  for (const [radioName, radio] of Object.entries<any>(radios ?? {})) {
+    for (const i of radio?.interfaces ?? []) {
+      const ifname = i?.ifname || i?.config?.ifname || '';
+      const d = ifname ? devs?.[ifname] : null;
+      if (ifname) wifi.add(ifname);
+      const off = !!radio?.disabled || !ifname;
+      const linked = d ? !!d.up && d.carrier !== false : radio?.up !== false;
+      add(ifname || i?.section || radioName, d, 'Wi-Fi', String(i?.config?.ssid ?? ''), radioBand(radio),
+        off ? 'disabled' : linked ? 'connected' : 'nolink');
+    }
+  }
+  for (const [name, d] of Object.entries<any>(devs ?? {})) {
+    if (name === 'lo' || wifi.has(name)) continue;
+    const members: string[] = d?.['bridge-members'] ?? [];
+    const nets = (logical.get(name) ?? logical.get(bridged.get(name) ?? '') ?? []).join(', ');
+    const kind: IfaceStatus['kind'] =
+      wanDevs.has(name) ? 'Internet'
+      : d?.type === 'bridge' || members.length ? 'Bridge'
+      : /^(wg|tun|tap|tailscale|zt|ppp)/.test(name) || d?.devtype === 'wireguard' ? 'VPN'
+      : d?.devtype === 'dsa' || bridged.has(name) ? 'LAN port'
+      : 'Other';
+    add(name, d, kind, members.length ? members.join(', ') : nets, null,
+      !d?.up ? 'disabled' : d?.carrier === false ? 'nolink' : 'connected');
+  }
+  return out.sort((a, b) =>
+    IFACE_ORDER.indexOf(a.kind) - IFACE_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
 export function formatBytes(b: number): string {

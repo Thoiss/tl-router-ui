@@ -83,7 +83,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Advanced Settings</div><h1>Open access to a device</h1><p>Let people on the internet reach something in your home, like a game console, camera or server.</p></div>
+  <div><div class="breadcrumb">Network</div><h1>Open access to a device</h1><p>Let people on the internet reach something in your home, like a game console, camera or server.</p></div>
   <button class="btn primary" on:click={() => (adding = !adding)}>+ Open access</button>
 </div>
 
@@ -125,7 +125,7 @@
           <span class="ic"><Icon name="i-port" size={20} /></span>
           <span class="dn"><b>{r.name || deviceName(r.destIp)}</b><small>reachable at {wanIp || 'your-wan-ip'}:{r.port} · {protoLabel(r.proto)} → {deviceName(r.destIp)}</small></span>
           <label class="toggle"><input type="checkbox" checked={r.enabled} on:change={() => toggle(r)} /><span class="track"></span><span class="knob"></span></label>
-          <button class="btn" style="padding:6px 12px;margin-left:8px" on:click={() => remove(r)} disabled={busy}>Remove</button>
+          <button class="btn sm" style="margin-left:8px" on:click={() => remove(r)} disabled={busy}>Remove</button>
         </div>
       {/each}
       {#if !rules.length}

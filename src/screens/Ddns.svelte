@@ -52,7 +52,7 @@
   const providerLabel = (v: string) => DDNS_PROVIDERS.find((p) => p.value === v)?.label || v;
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Dynamic DNS</h1><p>Reach your router by name even when your internet provider changes its IP address.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Network</div><h1>Dynamic DNS</h1><p>Reach your router by name even when your internet provider changes its IP address.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>

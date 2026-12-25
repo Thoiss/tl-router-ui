@@ -1,9 +1,10 @@
 // Device management: fixed IP (static DHCP lease), block internet (fw4 rule),
 // and Wake-on-LAN. Reservations and blocks are plain UCI, so they work on a
 // stock router. WoL uses file.exec and needs the `etherwake` package; it fails
-// gracefully (a toast) when that isn't installed.
+// gracefully (a toast) when that isn't installed. Removing a device is done by
+// the router-side service, see tracker.ts.
 import { call, uciGet, uciAdd, uciSet, uciDelete, uciApply, firewallApply } from './ubus';
-import { getClients, type Client, type Band, type DeviceKind } from './net';
+import { getAllClients, type Client, type Band, type DeviceKind } from './net';
 
 const BLOCK_PREFIX = 'Block:';
 
@@ -11,7 +12,9 @@ export interface DeviceRow {
   mac: string;
   name: string;
   ip: string;            // current or reserved address
-  online: boolean;
+  online: boolean | null;      // null: unknown (service not running)
+  ssid: string;                // current or last Wi-Fi network
+  port: string;                // LAN port or Wi-Fi interface, when known
   band: Band;
   signal: number;
   kind: DeviceKind;
@@ -20,7 +23,10 @@ export interface DeviceRow {
   draftIp: string;             // editable value bound in the UI
   blocked: boolean;
   blockId: string | null;      // firewall rule id
+  refused: boolean;            // removed and kept off the network
 }
+
+const blank = { reservedIp: null, reserveId: null, blocked: false, blockId: null, refused: false };
 
 const text = (v: unknown): string => (v == null ? '' : String(Array.isArray(v) ? v[0] : v));
 
@@ -57,7 +63,7 @@ async function loadBlocks(): Promise<{ id: string; mac: string; enabled: boolean
  *  reserved/blocked devices still appear and can be managed/woken). */
 export async function loadDevices(): Promise<DeviceRow[]> {
   const [clients, reservations, blocks] = await Promise.all([
-    getClients().catch(() => [] as Client[]),
+    getAllClients().catch(() => [] as Client[]),
     loadReservations().catch(() => []),
     loadBlocks().catch(() => [])
   ]);
@@ -65,17 +71,16 @@ export async function loadDevices(): Promise<DeviceRow[]> {
   const byMac = new Map<string, DeviceRow>();
   for (const c of clients) {
     byMac.set(c.mac, {
-      mac: c.mac, name: c.name, ip: c.ip, online: true,
-      band: c.band, signal: c.signal, kind: c.kind,
-      reservedIp: null, reserveId: null, draftIp: c.ip, blocked: false, blockId: null
+      mac: c.mac, name: c.name, ip: c.ip, online: c.online, ssid: c.ssid, port: c.port,
+      band: c.band, signal: c.signal, kind: c.kind, draftIp: c.ip, ...blank
     });
   }
   const ensure = (mac: string): DeviceRow => {
     let row = byMac.get(mac);
     if (!row) {
       row = {
-        mac, name: mac, ip: '', online: false, band: '?', signal: 0, kind: 'd-generic',
-        reservedIp: null, reserveId: null, draftIp: '', blocked: false, blockId: null
+        mac, name: mac, ip: '', online: false, ssid: '', port: '',
+        band: '?', signal: 0, kind: 'd-generic', draftIp: '', ...blank
       };
       byMac.set(mac, row);
     }
@@ -84,6 +89,12 @@ export async function loadDevices(): Promise<DeviceRow[]> {
 
   for (const r of reservations) {
     const row = ensure(r.mac);
+    if (r.ip === 'ignore') {
+      // "Never answer this device": how a refused device is recorded.
+      row.refused = true; row.online = false;
+      if (r.name) row.name = r.name;
+      continue;
+    }
     row.reservedIp = r.ip; row.reserveId = r.id;
     if (!row.ip) row.ip = r.ip;
     row.draftIp = r.ip || row.draftIp;

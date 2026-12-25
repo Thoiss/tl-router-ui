@@ -61,7 +61,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Advanced Settings</div><h1>Wireless</h1><p>Configure your Wi-Fi networks. Changes apply when you press Apply.</p></div>
+  <div><div class="breadcrumb">Network</div><h1>Wireless</h1><p>Configure your Wi-Fi networks. Changes apply when you press Apply.</p></div>
 </div>
 
 {#if loading}

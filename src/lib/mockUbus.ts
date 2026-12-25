@@ -22,7 +22,7 @@ export const MOCK_ENABLED =
 // band tags map to net.ts radioBand()/assoclist expectations:
 //   5 GHz / 2.4 GHz come from iwinfo assoclist (with a signal in dBm),
 //   wired devices are simply absent from every assoclist.
-type Seed = { name: string; kind: string; band: '5' | '24' | 'wired'; dbm?: number };
+type Seed = { name: string; kind: string; band: '5' | '24' | 'wired'; dbm?: number; offline?: boolean };
 
 const SEED: Seed[] = [
   // 5 GHz (12)
@@ -36,7 +36,7 @@ const SEED: Seed[] = [
   { name: "Sam's Pixel 8", kind: 'phone', band: '5', dbm: -59 },
   { name: 'Studio Mac mini', kind: 'desktop', band: '5', dbm: -50 },
   { name: 'Galaxy Tab S9', kind: 'tablet', band: '5', dbm: -63 },
-  { name: 'Nintendo Switch', kind: 'game', band: '5', dbm: -70 },
+  { name: 'Nintendo Switch', kind: 'game', band: '5', dbm: -70, offline: true },
   { name: "Work ThinkPad", kind: 'laptop', band: '5', dbm: -54 },
   // 2.4 GHz (13) — IoT-heavy, weaker signals
   { name: 'Kitchen Echo Dot', kind: 'speaker', band: '24', dbm: -68 },
@@ -50,14 +50,14 @@ const SEED: Seed[] = [
   { name: 'Smart Plug Lamp', kind: 'generic', band: '24', dbm: -73 },
   { name: 'Robot Vacuum', kind: 'generic', band: '24', dbm: -76 },
   { name: 'Bathroom Scale', kind: 'generic', band: '24', dbm: -83 },
-  { name: 'Old Android Phone', kind: 'phone', band: '24', dbm: -70 },
+  { name: 'Old Android Phone', kind: 'phone', band: '24', dbm: -70, offline: true },
   { name: 'Kids Fire Tablet', kind: 'tablet', band: '24', dbm: -75 },
   // Wired (6)
   { name: 'Home Server (NAS)', kind: 'desktop', band: 'wired' },
   { name: 'Living Room TV', kind: 'tv', band: 'wired' },
   { name: 'Office Printer', kind: 'printer', band: 'wired' },
   { name: 'Desktop PC', kind: 'desktop', band: 'wired' },
-  { name: 'Xbox Series X', kind: 'game', band: 'wired' },
+  { name: 'Xbox Series X', kind: 'game', band: 'wired', offline: true },
   { name: 'Mesh Node (Study)', kind: 'generic', band: 'wired' }
 ];
 
@@ -71,7 +71,15 @@ function ip(i: number): string {
 
 // Precompute the device table once so IDs/IPs/MACs stay stable across the
 // 5-second polling refresh (otherwise the map would reshuffle every tick).
-const DEVICES = SEED.map((s, i) => ({ ...s, mac: mac(i + 1), ip: ip(i + 1) }));
+// lan1 to lan3 have one device each; the rest hang off a switch on lan4.
+const DEVICES = SEED.map((s, i) => ({
+  ...s, mac: mac(i + 1), ip: ip(i + 1),
+  ssid: s.band === 'wired' ? '' : s.band === '24' && s.kind === 'generic' ? 'Demo IoT' : 'Demo Home',
+  port: s.band === '5' ? 'phy0-ap0' : s.band === '24' ? (s.kind === 'generic' ? 'phy1-ap1' : 'phy1-ap0') : `lan${Math.min(4, i - 24)}`
+}));
+const gone = new Set<string>();        // removed devices
+const present = () => DEVICES.filter((d) => !gone.has(d.mac));
+const online = () => present().filter((d) => !d.offline);
 
 const now = Math.floor(Date.now() / 1000);
 const UPTIME = 6 * 86400 + 4 * 3600 + 23 * 60; // 6d 4h 23m
@@ -130,13 +138,13 @@ function interfaceDump() {
 
 function hostHints() {
   const out: Record<string, { name: string; ipv4: string }> = {};
-  for (const d of DEVICES) out[d.mac] = { name: d.name, ipv4: d.ip };
+  for (const d of present()) out[d.mac] = { name: d.name, ipv4: d.ip };
   return out;
 }
 
 function dhcpLeases() {
   return {
-    dhcp_leases: DEVICES.map((d) => ({
+    dhcp_leases: online().map((d) => ({
       macaddr: d.mac,
       ipaddr: d.ip,
       hostname: d.name,
@@ -148,16 +156,123 @@ function dhcpLeases() {
 // Two radios; each advertises one interface we can "assoclist".
 function wirelessStatus() {
   return {
-    radio0: { config: { band: '5g', channel: 36 }, interfaces: [{ ifname: 'phy0-ap0' }] },
-    radio1: { config: { band: '2g', channel: 6 }, interfaces: [{ ifname: 'phy1-ap0' }] }
+    radio0: { config: { band: '5g', channel: 36 }, interfaces: [{ ifname: 'phy0-ap0', config: { mode: 'ap', ssid: 'Demo Home' } }] },
+    radio1: { config: { band: '2g', channel: 6 }, interfaces: [
+      { ifname: 'phy1-ap0', config: { mode: 'ap', ssid: 'Demo Home' } },
+      { ifname: 'phy1-ap1', config: { mode: 'ap', ssid: 'Demo IoT' } },
+      { section: 'guest', config: { mode: 'ap', ssid: 'Demo Guest', disabled: true } }
+    ] }
   };
 }
 
 function assoclist(ifname: string) {
-  const band = ifname.startsWith('phy0') ? '5' : '24';
   return {
-    results: DEVICES.filter((d) => d.band === band).map((d) => ({ mac: d.mac, signal: d.dbm ?? -60 }))
+    results: online().filter((d) => d.port === ifname).map((d) => ({ mac: d.mac, signal: d.dbm ?? -60 }))
   };
+}
+
+// ---- counters: a smooth pseudo-random load per key, integrated over time ---
+function hash(k: string): number {
+  let h = 7;
+  for (const c of k) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return h;
+}
+/** Bytes per second at a moment; `scale` is the typical Mbps. */
+function load(key: string, t: number, scale: number): number {
+  const p = hash(key);
+  const w = Math.sin(t / 11 + p) * 0.35 + Math.sin(t / 47 + p * 2) * 0.35 + Math.sin(t / 900 + p) * 0.3;
+  return Math.max(0.02, 1 + w) * scale * 125000;
+}
+const totals = new Map<string, { t: number; bytes: number }>();
+function counter(key: string, scale: number): number {
+  const t = Date.now() / 1000;
+  const c = totals.get(key) ?? { t: t - 1, bytes: scale * 4e9 };
+  c.bytes += load(key, t, scale) * (t - c.t);
+  c.t = t;
+  totals.set(key, c);
+  return Math.round(c.bytes);
+}
+const devScale = (d: { mac: string; kind: string }) =>
+  (d.kind === 'tv' || d.kind === 'game' ? 9 : d.kind === 'generic' ? 0.05 : 1.6) * (0.4 + (hash(d.mac) % 10) / 8);
+
+function deviceStatus() {
+  const dev = (name: string, down: number, extra: object = {}) => ({
+    up: true, carrier: true, type: 'Network device', ...extra,
+    statistics: { rx_bytes: down ? counter(name + ':rx', down) : 0, tx_bytes: down ? counter(name + ':tx', down * 0.4) : 0 }
+  });
+  return {
+    lo: dev('lo', 0.01),
+    eth0: dev('eth0', 60, { devtype: 'ethernet', speed: '2500F' }),
+    eth1: dev('eth1', 48, { devtype: 'ethernet', speed: '2500F' }),
+    'br-lan': dev('br-lan', 20, { type: 'bridge', 'bridge-members': ['lan1', 'lan2', 'lan3', 'lan4', 'lan5', 'phy0-ap0', 'phy1-ap0', 'phy1-ap1'] }),
+    lan1: dev('lan1', 6, { devtype: 'dsa', speed: '1000F' }),
+    lan2: dev('lan2', 9, { devtype: 'dsa', speed: '1000F' }),
+    lan3: dev('lan3', 0.2, { devtype: 'dsa', speed: '100F' }),
+    lan4: dev('lan4', 3, { devtype: 'dsa', speed: '1000F' }),
+    lan5: dev('lan5', 0, { devtype: 'dsa', speed: '-1F', carrier: false }),
+    'phy0-ap0': dev('phy0-ap0', 34, { devtype: 'wlan' }),
+    'phy1-ap0': dev('phy1-ap0', 4, { devtype: 'wlan' }),
+    'phy1-ap1': dev('phy1-ap1', 0.6, { devtype: 'wlan' }),
+    wg0: { ...dev('wg0', 0), up: false, carrier: false }
+  };
+}
+
+// The untangled-devices service.
+function tracked() {
+  const t = Math.floor(Date.now() / 1000);
+  const out: Record<string, object> = {};
+  for (const d of present()) {
+    const shared = d.port === 'lan4';   // several devices behind one port
+    const live = !d.offline && !shared;
+    out[d.mac.toLowerCase()] = {
+      first: now - 30 * 86400, last: d.offline ? now - 7200 * (1 + (hash(d.mac) % 40)) : t,
+      net: d.ssid, band: d.band, port: d.port, ip: d.ip, name: d.name, online: !d.offline,
+      down: live ? counter(d.mac + ':down', devScale(d)) : null,
+      up: live ? counter(d.mac + ':up', devScale(d) * 0.15) : null
+    };
+  }
+  return { now: t, devices: out };
+}
+function throughput(minutes: number) {
+  const end = Math.floor(Date.now() / 60000) * 60;
+  const t = Array.from({ length: Math.min(1440, minutes || 1440) }, (_, i) => end - (Math.min(1440, minutes || 1440) - 1 - i) * 60);
+  return { now: Math.floor(Date.now() / 1000), step: 60, t, rx: t.map((x) => Math.round(load('wan-rx', x / 9, 48))), tx: t.map((x) => Math.round(load('wan-tx', x / 9, 9))) };
+}
+function removeOrAllow(method: string, macArg: string, refuse: boolean) {
+  const m = macArg.toUpperCase();
+  const d = DEVICES.find((x) => x.mac === m);
+  dropSections('dhcp', (s) => String(s.mac).toUpperCase() === m);
+  dropSections('firewall', (s) => String(s.src_mac).toUpperCase() === m);
+  if (method === 'allow') { gone.delete(m); return { allowed: true }; }
+  gone.add(m);
+  if (refuse) {
+    addSection('dhcp', 'host', { mac: m, ip: 'ignore', name: d?.name ?? m });
+    addSection('firewall', 'rule', { name: `Block: ${d?.name ?? m}`, src_mac: m, enabled: '1' });
+  } else {
+    setTimeout(() => gone.delete(m), 15000);   // it still knows the password
+  }
+  return { removed: true, disconnected: true };
+}
+
+// A small in-memory UCI for the two configs the Devices screen writes.
+const uci: Record<string, Record<string, Record<string, unknown>>> = { dhcp: {}, firewall: {} };
+let uciId = 1;
+function addSection(config: string, type: string, values: Record<string, unknown>): string {
+  const id = `cfg${uciId++}`;
+  uci[config][id] = { '.type': type, '.name': id, ...values };
+  return id;
+}
+function dropSections(config: string, hit: (s: Record<string, unknown>) => boolean) {
+  for (const [id, s] of Object.entries(uci[config])) if (hit(s)) delete uci[config][id];
+}
+function mockUci(method: string, p: Record<string, any>): unknown {
+  const c = uci[p.config];
+  if (!c) return {};
+  if (method === 'get') return { values: JSON.parse(JSON.stringify(c)) };
+  if (method === 'add') return { section: addSection(p.config, p.type, p.values ?? {}) };
+  if (method === 'set' && c[p.section]) Object.assign(c[p.section], p.values);
+  if (method === 'delete') delete c[p.section];
+  return {};
 }
 
 /** Return the mock `data` for a given ubus object/method, or undefined if we
@@ -187,6 +302,20 @@ export function mockCall(object: string, method: string, params: Record<string, 
       return dhcpLeases();
     case 'network.wireless.status':
       return wirelessStatus();
+    case 'network.device.status':
+      return deviceStatus();
+    case 'untangled.devices.list':
+      return tracked();
+    case 'untangled.devices.history':
+      return throughput(Number(params.minutes) || 0);
+    case 'untangled.devices.remove':
+    case 'untangled.devices.allow':
+      return removeOrAllow(method, String(params.mac), !!params.refuse);
+    case 'uci.get':
+    case 'uci.add':
+    case 'uci.set':
+    case 'uci.delete':
+      return mockUci(method, params);
     case 'iwinfo.assoclist':
       return assoclist(String(params.device ?? ''));
     case 'file.read':

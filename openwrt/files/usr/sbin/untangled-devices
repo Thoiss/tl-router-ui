@@ -1,0 +1,462 @@
+#!/usr/bin/ucode -S
+// untangled-devices: the router's memory of its devices. rpcd can only answer
+// "what is true right now"; this keeps what the Network Map, Devices and
+// Traffic Monitor screens need over time, and removes a device from the network.
+//
+//   ubus call untangled.devices list                     every device seen: online, last network, IP, byte counters
+//   ubus call untangled.devices history '{"minutes":60}' internet throughput, one sample a minute, up to 24 h
+//   ubus call untangled.devices remove '{"mac":"..","refuse":false}'
+//   ubus call untangled.devices allow  '{"mac":".."}'    undo a refusal
+//
+// Who is online: Wi-Fi clients come from hostapd, wired ones from the bridges'
+// forwarding tables (the kernel drops a silent device after about 5 minutes).
+//
+// History and counters live in RAM (/tmp). Known devices go to flash
+// (/etc/untangled-devices.json), at most every FLUSH and on shutdown.
+//
+// The sampling approach follows apmon from openwrt-ap-ui by Matus Zelenak
+// (https://github.com/matuszelenak/openwrt-ap-ui, GPL-2.0-or-later).
+
+'use strict';
+
+import * as ubus from 'ubus';
+import * as uloop from 'uloop';
+import * as fs from 'fs';
+import { cursor } from 'uci';
+
+const RUN = '/tmp/untangled-devices.json';
+const KEEP = '/etc/untangled-devices.json';
+const NET = '/sys/class/net';
+const STEP = 60;                    // seconds between samples
+const POINTS = 1440;                // 24 h
+const MAX_SEEN = 512;
+const RUN_SAVE = 10 * 60 * 1000;
+const FLUSH = 6 * 60 * 60 * 1000;
+const BANDS = { '2g': '24', '5g': '5', '6g': '6' };
+
+let seen = {};                      // mac -> { first, last, net, band, port, ip, name }
+let hist = { t: [], rx: [], tx: [] };   // bytes per second on the internet connection
+let prev = null;                    // last WAN counters: { t, dev, rx, tx }
+
+function load(path) {
+	let raw = fs.readfile(path);
+	if (!raw) return null;
+	try { return json(raw); } catch (e) { return null; }
+}
+function store(path, v) {
+	let tmp = path + '.tmp';
+	return fs.writefile(tmp, sprintf('%J', v)) != null && fs.rename(tmp, path);
+}
+
+function saveRun() { store(RUN, { seen, hist }); }
+function saveKeep() { store(KEEP, { seen }); }
+
+let st = load(RUN);
+if (st) {
+	seen = st.seen ?? seen;
+	hist = st.hist ?? hist;
+} else {
+	st = load(KEEP);
+	if (st) seen = st.seen ?? seen;
+}
+st = null;
+
+uloop.init();
+let conn = ubus.connect();
+if (!conn) {
+	warn('untangled-devices: cannot connect to ubus\n');
+	exit(1);
+}
+
+// -------------------------------------------------------- who is on the network
+
+// Access points: ifname -> { ssid, band }
+function apIfaces() {
+	let out = {};
+	let ws = conn.call('network.wireless', 'status') ?? {};
+	for (let radio, r in ws) {
+		for (let i in (r?.interfaces ?? [])) {
+			if (i?.ifname && (i?.config?.mode ?? 'ap') == 'ap')
+				out[i.ifname] = { ssid: i.config?.ssid ?? '', band: BANDS[r?.config?.band ?? ''] ?? '?' };
+		}
+	}
+	return out;
+}
+
+function hex2(b) { return sprintf('%02x', b); }
+
+// Learned wired addresses: port name -> [ mac ]. A forwarding table record is
+// 16 bytes: mac[6], port (low byte), is_local, age[4], port (high byte), pad[3].
+function wiredPorts() {
+	let out = {};
+	for (let br in (fs.lsdir(NET) ?? [])) {
+		if (!fs.access(`${NET}/${br}/bridge`)) continue;
+		let ports = {};
+		for (let p in (fs.lsdir(`${NET}/${br}/brif`) ?? [])) {
+			// Wi-Fi stations are counted through hostapd, not here.
+			if (fs.access(`${NET}/${p}/phy80211`)) continue;
+			let no = trim(fs.readfile(`${NET}/${p}/brport/port_no`) ?? '');
+			if (length(no)) ports['' + hex(no)] = p;
+		}
+		let raw = fs.readfile(`${NET}/${br}/brforward`) ?? '';
+		for (let o = 0; o + 16 <= length(raw); o += 16) {
+			if (ord(raw, o + 7)) continue;          // the router's own address
+			let port = ports['' + (ord(raw, o + 6) + 256 * ord(raw, o + 12))];
+			if (!port) continue;
+			let mac = join(':', map([0, 1, 2, 3, 4, 5], (i) => hex2(ord(raw, o + i))));
+			out[port] ??= [];
+			if (index(out[port], mac) < 0) push(out[port], mac);
+		}
+	}
+	return out;
+}
+
+function leaseFiles() {
+	let out = [];
+	cursor().foreach('dhcp', 'dnsmasq', (s) => { push(out, s.leasefile ?? '/tmp/dhcp.leases'); });
+	return length(out) ? out : ['/tmp/dhcp.leases'];
+}
+
+// mac -> { ip, name } from dnsmasq: "<expiry> <mac> <ip> <name|*> <client id>"
+function leases() {
+	let out = {};
+	for (let f in leaseFiles()) {
+		for (let line in split(fs.readfile(f) ?? '', '\n')) {
+			let w = split(trim(line), ' ');
+			if (length(w) >= 4 && length(w[1]) == 17)
+				out[lc(w[1])] = { ip: w[2], name: w[3] == '*' ? '' : w[3] };
+		}
+	}
+	return out;
+}
+
+// Everything online now: mac -> { net, band, port, signal, down, up }. Counters
+// are bytes to (down) and from (up) the device, null when they cannot be known.
+function online(devs) {
+	let out = {};
+	for (let ifname, ap in apIfaces()) {
+		let r = conn.call('hostapd.' + ifname, 'get_clients') ?? {};
+		for (let mac, c in (r.clients ?? {})) {
+			if (c?.assoc == false) continue;
+			out[lc(mac)] = {
+				net: ap.ssid, band: ap.band, port: ifname, signal: c?.signal ?? null,
+				down: c?.bytes?.tx ?? null, up: c?.bytes?.rx ?? null
+			};
+		}
+	}
+	for (let port, macs in wiredPorts()) {
+		let wired = filter(macs, (m) => !out[m]);
+		// A port's counters are one device's only when nothing else is behind it.
+		let s = length(wired) == 1 && length(macs) == 1 ? devs[port]?.statistics : null;
+		for (let m in wired)
+			out[m] = { net: '', band: 'wired', port, signal: null, down: s?.tx_bytes ?? null, up: s?.rx_bytes ?? null };
+	}
+	return out;
+}
+
+function remember(live, now) {
+	let ls = leases();
+	for (let mac, d in live) {
+		let s = seen[mac];
+		if (!s) s = seen[mac] = { first: now };
+		s.last = now; s.net = d.net; s.band = d.band; s.port = d.port;
+		if (ls[mac]) {
+			s.ip = ls[mac].ip;
+			if (length(ls[mac].name)) s.name = ls[mac].name;
+		}
+	}
+	let macs = keys(seen);
+	if (length(macs) > MAX_SEEN) {
+		macs = sort(macs, (a, b) => (seen[b].last ?? 0) - (seen[a].last ?? 0));
+		for (let i = MAX_SEEN; i < length(macs); i++) delete seen[macs[i]];
+	}
+}
+
+function list() {
+	let now = time();
+	let live = online(conn.call('network.device', 'status') ?? {});
+	remember(live, now);
+	let out = {};
+	for (let mac, s in seen) {
+		let d = live[mac];
+		out[mac] = { ...s, online: !!d, signal: d?.signal ?? null, down: d?.down ?? null, up: d?.up ?? null };
+	}
+	return { now, devices: out };
+}
+
+// ---------------------------------------------------------- internet throughput
+
+// The interface that holds the default route (the same choice the UI makes).
+function wanDevice() {
+	let ifs = conn.call('network.interface', 'dump')?.interface ?? [];
+	let named = null, routed = null;
+	for (let i in ifs) {
+		if (i.interface == 'wan' && i.up) named = i;
+		if (!routed && i.up)
+			for (let r in (i.route ?? []))
+				if (r.target == '0.0.0.0' || r.target == '::') routed = i;
+	}
+	let w = named ?? routed;
+	return w ? (w.l3_device ?? w.device) : null;
+}
+
+function sample() {
+	uloop.timer(STEP * 1000, sample);
+	let now = time();
+	let devs = conn.call('network.device', 'status') ?? {};
+	remember(online(devs), now);
+
+	// The clock jumped (NTP after boot): what was sampled before is misdated.
+	if (prev && (now < prev.t || now - prev.t > 10 * STEP)) {
+		hist = { t: [], rx: [], tx: [] };
+		prev = null;
+	}
+	let dev = wanDevice();
+	let s = dev ? devs[dev]?.statistics : null;
+	let rx = null, tx = null;
+	if (s && prev && prev.dev == dev && now > prev.t && s.rx_bytes >= prev.rx && s.tx_bytes >= prev.tx) {
+		rx = int((s.rx_bytes - prev.rx) / (now - prev.t));
+		tx = int((s.tx_bytes - prev.tx) / (now - prev.t));
+	}
+	prev = s ? { t: now, dev, rx: s.rx_bytes, tx: s.tx_bytes } : null;
+	push(hist.t, now); push(hist.rx, rx); push(hist.tx, tx);
+	while (length(hist.t) > POINTS) { shift(hist.t); shift(hist.rx); shift(hist.tx); }
+}
+
+function history(minutes) {
+	let n = length(hist.t);
+	let from = max(0, n - (minutes > 0 ? minutes : POINTS));
+	return {
+		now: time(), step: STEP,
+		t: slice(hist.t, from), rx: slice(hist.rx, from), tx: slice(hist.tx, from)
+	};
+}
+
+// ------------------------------------------------------------- remove and allow
+
+// A uci MAC option may be a list or one space-separated string.
+function macList(v) {
+	if (v == null) return [];
+	let s = type(v) == 'array' ? join(' ', v) : '' + v;
+	return filter(split(lc(trim(s)), /[ \t]+/), (m) => length(m) > 0);
+}
+function without(macs, mac) { return filter(macs, (m) => m != mac); }
+
+// Sections of one type as an array, so they can be changed while looping.
+function sections(c, config, kind) {
+	let out = [];
+	c.foreach(config, kind, (s) => { push(out, s); });
+	return out;
+}
+
+// Reload Wi-Fi after the reply is out: the browser may be on that Wi-Fi.
+function reloadWifiSoon() {
+	uloop.timer(1000, () => { system(['/sbin/wifi', 'reload']); });
+}
+
+// Forget dnsmasq's leases of a device. It keeps them in memory and rewrites the
+// file, so it has to be stopped while the file is edited. Also applies changed
+// host entries. Does nothing on a device that runs no DHCP server.
+function resetDhcp(mac) {
+	if (system('pidof dnsmasq >/dev/null 2>&1') != 0) return;
+	system(['/etc/init.d/dnsmasq', 'stop']);
+	for (let f in leaseFiles()) {
+		let raw = fs.readfile(f);
+		if (!raw) continue;
+		let kept = filter(split(raw, '\n'), (l) => lc(split(l, ' ')[1] ?? '') != mac);
+		fs.writefile(f, join('\n', kept));
+	}
+	system(['/etc/init.d/dnsmasq', 'start']);
+}
+
+// Drop the per-device firewall rules this UI makes ("Block:", and "Parental:"
+// from versions that still had that screen).
+function dropRules(c, mac) {
+	let n = 0;
+	for (let s in sections(c, 'firewall', 'rule')) {
+		if (!match(s.name ?? '', /^(Block|Parental):/)) continue;
+		if (join(' ', macList(s.src_mac)) != mac) continue;
+		c.delete('firewall', s['.name']);
+		n++;
+	}
+	return n;
+}
+
+// Take a device off the network: disconnect it from Wi-Fi and forget its lease,
+// fixed IP, name, internet block and history. With `refuse` it also stays off:
+// denied on every Wi-Fi network, given no address, and blocked from the internet.
+function remove(mac, refuse) {
+	let c = cursor();
+	let label = seen[mac]?.name ?? '';
+	let hadAllow = [];
+
+	for (let s in sections(c, 'dhcp', 'host')) {
+		let macs = macList(s.mac);
+		if (index(macs, mac) < 0) continue;
+		if (length(s.name ?? '')) label = s.name;
+		// already refused: keep what "allow" has to put back
+		if (s.untangled_allow) hadAllow = macList(s.untangled_allow);
+		let rest = without(macs, mac);
+		if (length(rest)) c.set('dhcp', s['.name'], 'mac', rest);
+		else c.delete('dhcp', s['.name']);
+	}
+	let fw = dropRules(c, mac);
+
+	if (refuse) {
+		let wifi = false;
+		for (let s in sections(c, 'wireless', 'wifi-iface')) {
+			if ((s.mode ?? 'ap') != 'ap') continue;
+			let id = s['.name'], macs = macList(s.maclist);
+			if (s.macfilter == 'allow') {
+				if (index(macs, mac) < 0) continue;
+				c.set('wireless', id, 'maclist', without(macs, mac));
+				push(hadAllow, lc(id));
+			} else {
+				// a list without a filter is unused: do not switch old entries on
+				if (s.macfilter != 'deny') macs = [];
+				if (index(macs, mac) >= 0) continue;
+				push(macs, mac);
+				c.set('wireless', id, 'macfilter', 'deny');
+				c.set('wireless', id, 'maclist', macs);
+			}
+			wifi = true;
+		}
+		if (wifi) {
+			c.commit('wireless');
+			reloadWifiSoon();
+		}
+
+		let host = 'untangled_refused_' + replace(mac, /:/g, '');
+		c.set('dhcp', host, 'host');
+		c.set('dhcp', host, 'mac', [mac]);
+		c.set('dhcp', host, 'ip', 'ignore');
+		if (length(label)) c.set('dhcp', host, 'name', label);
+		if (length(hadAllow)) c.set('dhcp', host, 'untangled_allow', hadAllow);
+
+		let rule = c.add('firewall', 'rule');
+		c.set('firewall', rule, 'name', 'Block: ' + (length(label) ? label : mac));
+		c.set('firewall', rule, 'src', '*');
+		c.set('firewall', rule, 'dest', 'wan');
+		c.set('firewall', rule, 'src_mac', mac);
+		c.set('firewall', rule, 'proto', 'all');
+		c.set('firewall', rule, 'target', 'REJECT');
+		c.set('firewall', rule, 'enabled', '1');
+		fw++;
+	}
+	c.commit('dhcp');
+	if (fw) c.commit('firewall');
+
+	// Off the air now. The ban bridges the time until the lease is gone and, for
+	// a refusal, until Wi-Fi has reloaded with the new filter.
+	let kicked = 0;
+	for (let ifname, ap in apIfaces()) {
+		let there = keys(conn.call('hostapd.' + ifname, 'get_clients')?.clients ?? {});
+		conn.call('hostapd.' + ifname, 'del_client', { addr: mac, reason: 5, deauth: true, ban_time: refuse ? 60000 : 10000 });
+		if (length(filter(there, (m) => lc(m) == mac))) kicked++;
+	}
+
+	let ip = leases()[mac]?.ip ?? seen[mac]?.ip;
+	resetDhcp(mac);
+	if (fw) system(['/etc/init.d/firewall', 'reload']);
+	if (ip) system(['ip', 'neigh', 'flush', 'to', ip]);
+	for (let br in (fs.lsdir(NET) ?? []))
+		if (fs.access(`${NET}/${br}/bridge`)) fs.writefile(`${NET}/${br}/bridge/flush`, '1');
+
+	delete seen[mac];
+	saveKeep();
+	return { removed: true, disconnected: kicked > 0 };
+}
+
+function allow(mac) {
+	let c = cursor();
+	let back = [];
+	for (let s in sections(c, 'dhcp', 'host')) {
+		if (s.ip != 'ignore' || index(macList(s.mac), mac) < 0) continue;
+		back = macList(s.untangled_allow);
+		let rest = without(macList(s.mac), mac);
+		if (length(rest)) c.set('dhcp', s['.name'], 'mac', rest);
+		else c.delete('dhcp', s['.name']);
+	}
+	c.commit('dhcp');
+
+	if (dropRules(c, mac)) {
+		c.commit('firewall');
+		system(['/etc/init.d/firewall', 'reload']);
+	}
+
+	let wifi = false;
+	for (let s in sections(c, 'wireless', 'wifi-iface')) {
+		let id = s['.name'], macs = macList(s.maclist);
+		if (s.macfilter == 'deny' && index(macs, mac) >= 0) {
+			macs = without(macs, mac);
+			if (length(macs)) {
+				c.set('wireless', id, 'maclist', macs);
+			} else {
+				c.delete('wireless', id, 'maclist');
+				c.delete('wireless', id, 'macfilter');
+			}
+			wifi = true;
+		} else if (s.macfilter == 'allow' && index(back, lc(id)) >= 0 && index(macs, mac) < 0) {
+			push(macs, mac);
+			c.set('wireless', id, 'maclist', macs);
+			wifi = true;
+		}
+	}
+	if (wifi) {
+		c.commit('wireless');
+		reloadWifiSoon();
+	}
+	resetDhcp(mac);
+	return { allowed: true };
+}
+
+// ------------------------------------------------------------------------ ubus
+
+// A unicast hardware address, lower case; null for anything else.
+function macArg(req) {
+	let m = lc(trim(req.args?.mac ?? ''));
+	if (!match(m, /^[0-9a-f][02468ace](:[0-9a-f][0-9a-f]){5}$/) || m == '00:00:00:00:00:00') return null;
+	return m;
+}
+
+// uhttpd's /ubus endpoint adds ubus_rpc_session to every call, and ucode
+// rejects arguments a method does not declare.
+conn.publish('untangled.devices', {
+	list: { call: () => list(), args: { ubus_rpc_session: '' } },
+	history: {
+		call: (req) => history(int(req.args?.minutes ?? 0)),
+		args: { ubus_rpc_session: '', minutes: 0 }
+	},
+	remove: {
+		call: (req) => {
+			let mac = macArg(req);
+			return mac ? remove(mac, !!req.args?.refuse) : { error: 'invalid MAC address' };
+		},
+		args: { ubus_rpc_session: '', mac: '', refuse: false }
+	},
+	allow: {
+		call: (req) => {
+			let mac = macArg(req);
+			return mac ? allow(mac) : { error: 'invalid MAC address' };
+		},
+		args: { ubus_rpc_session: '', mac: '' }
+	}
+});
+
+// ----------------------------------------------------------------- persistence
+
+function runTimer() { uloop.timer(RUN_SAVE, runTimer); saveRun(); }
+function keepTimer() { uloop.timer(FLUSH, keepTimer); saveKeep(); }
+
+uloop.timer(1000, sample);
+uloop.timer(RUN_SAVE, runTimer);
+uloop.timer(FLUSH, keepTimer);
+
+// procd stops us with SIGTERM: write everything out first.
+// (Older ucode has no signal support: then up to FLUSH of "last seen" is lost.)
+for (let sig in (uloop.signal ? ['SIGTERM', 'SIGINT'] : []))
+	uloop.signal(sig, () => uloop.end());
+
+uloop.run();
+saveRun();
+saveKeep();

@@ -171,12 +171,12 @@
 
 <style>
   .appgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-  .appcard { text-align: left; padding: 13px 14px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--panel-2); cursor: default; }
+  .appcard { text-align: left; padding: 13px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); color: inherit; cursor: default; }
   .appcard.link { cursor: pointer; }
   .appcard.link:hover { border-color: var(--accent); }
   .appcard:disabled { opacity: 1; }
-  .appname { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .appname { font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .chev { color: var(--muted); font-size: 18px; line-height: 1; }
   .apphint { color: var(--muted); font-size: 12px; margin-top: 4px; }
-  .appbadge { margin-left: 7px; font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--accent-deep); background: rgba(15,181,196,.14); padding: 2px 7px; border-radius: 999px; vertical-align: middle; }
+  .appbadge { margin-left: 7px; font-size: 11px; font-weight: 500; line-height: 18px; color: var(--accent); background: var(--accent-soft); padding: 0 6px; border-radius: var(--r-ctl); vertical-align: middle; }
 </style>

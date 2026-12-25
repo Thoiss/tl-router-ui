@@ -17,7 +17,7 @@
   onMount(run);
 
   $: status = overall(findings);
-  const dot: Record<Severity, string> = { ok: 'var(--good)', warn: 'var(--warn, #f79009)', crit: 'var(--crit)' };
+  const dot: Record<Severity, string> = { ok: 'var(--good)', warn: 'var(--warn)', crit: 'var(--crit)' };
   const headline: Record<Severity, string> = {
     ok: 'Everything looks healthy.',
     warn: 'A few things worth a look.',

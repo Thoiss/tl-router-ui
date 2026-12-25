@@ -25,6 +25,9 @@ docker exec "$N" mkdir -p /www/untangled
 docker cp "$ROOT/dist/." "$N:/www/untangled/"
 docker cp "$ROOT/openwrt/files/usr/share/rpcd/acl.d/untangled.json" "$N:/usr/share/rpcd/acl.d/"
 docker cp "$ROOT/openwrt/files/www/untangled-home.html" "$N:/www/"
+docker cp "$ROOT/openwrt/files/usr/sbin/untangled-devices" "$N:/usr/sbin/"
+docker cp "$ROOT/openwrt/files/etc/init.d/untangled-devices" "$N:/etc/init.d/"
+docker exec "$N" sh -c 'chmod +x /usr/sbin/untangled-devices /etc/init.d/untangled-devices; /etc/init.d/untangled-devices start' || true
 docker exec "$N" sh /root/router-seed.sh >/dev/null
 
 # Boot time varies with host load; poll up to a minute instead of failing hard.

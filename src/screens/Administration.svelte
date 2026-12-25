@@ -99,7 +99,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Administration</h1><p>Router name, time, password, and power.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">System</div><h1>Administration</h1><p>Router name, time, password, and power.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>
@@ -110,7 +110,7 @@
     <div class="panel-h"><h2>General</h2></div>
     <div class="panel-b">
       <div class="form-row"><div class="lbl">Router name<Help text="The hostname shown on your network and in the title bar." /></div><div class="ctl"><input type="text" bind:value={cfg.hostname} /></div></div>
-      <div class="form-row"><div class="lbl">Time zone<Help text="Sets the clock used for logs and schedules (like parental controls)." /></div>
+      <div class="form-row"><div class="lbl">Time zone<Help text="Sets the clock used for logs and schedules (like a planned restart)." /></div>
         <div class="ctl"><select value={cfg.zonename} on:change={onZone}>{#each TIMEZONES as t}<option value={t.zonename}>{t.zonename}</option>{/each}</select></div></div>
       <div class="form-actions"><button class="btn primary" on:click={applySystem} disabled={!dirty || busy}>Apply</button></div>
     </div>

@@ -7,6 +7,7 @@ export interface NavItem {
 export interface NavGroup {
   label: string;
   items: NavItem[];
+  bottom?: boolean; // pinned to the bottom of the sidebar
 }
 
 export const nav: NavGroup[] = [
@@ -18,13 +19,12 @@ export const nav: NavGroup[] = [
       { id: 'guest', label: 'Guest Network', icon: 'i-guest' },
       { id: 'traffic', label: 'Traffic Monitor', icon: 'i-qos' },
       { id: 'usage', label: 'Usage History', icon: 'i-qos' },
-      { id: 'parental', label: 'Parental Controls', icon: 'i-kids' },
       { id: 'extend', label: 'Extend Wi-Fi', icon: 'i-ext' },
       { id: 'aiprotect', label: 'Network Protection', icon: 'i-shield' }
     ]
   },
   {
-    label: 'Advanced Settings',
+    label: 'Network',
     items: [
       { id: 'wireless', label: 'Wireless', icon: 'i-wifi' },
       { id: 'wan', label: 'Internet (WAN)', icon: 'i-wan' },
@@ -38,18 +38,19 @@ export const nav: NavGroup[] = [
       { id: 'lan', label: 'LAN', icon: 'i-lan' },
       { id: 'ipv6', label: 'IPv6', icon: 'i-ipv6' },
       { id: 'firewall', label: 'Firewall', icon: 'i-fire' },
-      { id: 'dmz', label: 'DMZ', icon: 'i-port' },
-      { id: 'admin', label: 'Administration', icon: 'i-admin' },
-      { id: 'log', label: 'System Log', icon: 'i-log' }
+      { id: 'dmz', label: 'DMZ', icon: 'i-port' }
     ]
   },
   {
     label: 'System',
+    bottom: true,
     items: [
+      { id: 'admin', label: 'Administration', icon: 'i-admin' },
       { id: 'doctor', label: 'Network Doctor', icon: 'i-shield' },
       { id: 'usb', label: 'USB Storage', icon: 'i-pkg' },
       { id: 'firmware', label: 'Firmware', icon: 'i-power' },
-      { id: 'software', label: 'Software', icon: 'i-pkg' }
+      { id: 'software', label: 'Software', icon: 'i-pkg' },
+      { id: 'log', label: 'System Log', icon: 'i-log' }
     ]
   }
 ];
