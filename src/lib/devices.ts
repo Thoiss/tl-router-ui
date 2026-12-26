@@ -7,6 +7,7 @@ import { call, uciGet, uciAdd, uciSet, uciDelete, uciApply, firewallApply } from
 import { getAllClients, type Client, type Band, type DeviceKind } from './net';
 import { cutConnections } from './tracker';
 import { loadLan } from './lan';
+import { deviceDns, stageDeviceDns } from './deviceDns';
 
 const BLOCK_PREFIX = 'Block:';
 
@@ -23,12 +24,14 @@ export interface DeviceRow {
   reservedIp: string | null;   // fixed IP, if a dhcp host entry exists
   reserveId: string | null;    // dhcp section id
   draftIp: string;             // editable value bound in the UI
+  dns: string;                 // its own DNS server, '' when it follows the network
+  draftDns: string;
   blocked: boolean;
   blockId: string | null;      // firewall rule id
   refused: boolean;            // removed and kept off the network
 }
 
-const blank = { reservedIp: null, reserveId: null, blocked: false, blockId: null, refused: false };
+const blank = { dns: '', draftDns: '', reservedIp: null, reserveId: null, blocked: false, blockId: null, refused: false };
 
 const text = (v: unknown): string => (v == null ? '' : String(Array.isArray(v) ? v[0] : v));
 
@@ -36,14 +39,16 @@ function values(r: unknown): Record<string, any> {
   return ((r as any)?.values ?? r ?? {}) as Record<string, any>;
 }
 
-async function loadReservations(): Promise<{ id: string; mac: string; ip: string; name: string }[]> {
+interface Reservation { id: string; mac: string; ip: string; name: string; dns: string; }
+
+async function loadReservations(): Promise<Reservation[]> {
   const v = values(await uciGet('dhcp'));
-  const out: { id: string; mac: string; ip: string; name: string }[] = [];
+  const out: Reservation[] = [];
   for (const [id, s] of Object.entries<any>(v)) {
     if (s?.['.type'] !== 'host') continue;
     const mac = text(s.mac).toUpperCase();
     if (!mac) continue;
-    out.push({ id, mac, ip: text(s.ip), name: text(s.name) });
+    out.push({ id, mac, ip: text(s.ip), name: text(s.name), dns: deviceDns(v, mac) });
   }
   return out;
 }
@@ -98,6 +103,7 @@ export async function loadDevices(): Promise<DeviceRow[]> {
       continue;
     }
     row.reservedIp = r.ip; row.reserveId = r.id;
+    row.dns = row.draftDns = r.dns;
     if (!row.ip) row.ip = r.ip;
     row.draftIp = r.ip || row.draftIp;
     if ((!row.name || row.name === row.mac) && r.name) row.name = r.name;
@@ -142,19 +148,24 @@ export async function ipTakenBy(mac: string, ip: string): Promise<string> {
   return '';
 }
 
-/** Reserve (or update) a fixed IP for a device via a dhcp `host` entry. */
-export async function reserveIp(mac: string, ip: string, name: string, existingId: string | null): Promise<void> {
+/** Reserve (or update) a fixed IP for a device via a dhcp `host` entry, and set
+ *  or clear (`dns` '') the DNS server it has to use. */
+export async function reserveIp(mac: string, ip: string, name: string, existingId: string | null, dns = ''): Promise<void> {
   const v: Record<string, unknown> = { mac: mac.toUpperCase(), ip };
   const hn = name.trim().replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
   if (hn && hn.toUpperCase() !== mac.toUpperCase()) v.name = hn;
+  const { tags, firewall } = await stageDeviceDns(mac, ip, name, dns, existingId, dns ? await loadLan() : null);
+  if (tags.length) v.tag = tags;
   if (existingId) await uciSet('dhcp', existingId, v);
   else await uciAdd('dhcp', 'host', undefined, v);
-  await uciApply();
+  if (existingId && !tags.length) await uciDelete('dhcp', existingId, 'tag').catch(() => {});
+  await (firewall ? firewallApply() : uciApply());
 }
 
-export async function removeReservation(id: string): Promise<void> {
+export async function removeReservation(mac: string, id: string): Promise<void> {
+  const { firewall } = await stageDeviceDns(mac, '', '', '', id, null);
   await uciDelete('dhcp', id);
-  await uciApply();
+  await (firewall ? firewallApply() : uciApply());
 }
 
 /** Rename a device: set the `name` on its dhcp `host` entry (creating one if

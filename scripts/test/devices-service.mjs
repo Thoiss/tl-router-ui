@@ -157,6 +157,16 @@ console.log('refuse and allow again');
   eq('Wi-Fi as it was', w, back);
   eq('address and internet back', [r.uci.dhcp, r.uci.firewall], [{}, {}]);
 }
+console.log('own DNS server');
+{
+  const id = 'untangled_dns_aa0000000001', other = 'untangled_dns_aa0000000002';
+  const r = boot({
+    dhcp: { h: { '.type': 'host', mac: PHONE, ip: '192.168.1.10', tag: [id] }, [id]: { '.type': 'tag', dhcp_option: ['6,192.168.1.53'] }, [other]: { '.type': 'tag', dhcp_option: ['6,1.1.1.1'] } },
+    firewall: { [`${id}_v4`]: { '.type': 'redirect' }, [`${id}_back`]: { '.type': 'nat' }, [`${id}_v6in`]: { '.type': 'rule', name: 'DNS: x' }, [`${other}_v4`]: { '.type': 'redirect' } }
+  });
+  r.call('remove', { mac: PHONE });
+  eq('goes with the device, others stay', [Object.keys(r.uci.dhcp), Object.keys(r.uci.firewall)], [[other], [`${other}_v4`]]);
+}
 console.log('cut open connections');
 {
   const r = boot();

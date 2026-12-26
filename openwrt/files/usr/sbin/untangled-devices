@@ -309,6 +309,15 @@ function dropRules(c, mac) {
 		c.delete('firewall', s['.name']);
 		n++;
 	}
+	// The DNS server the UI set for this device: its firewall sections, by name.
+	let dns = 'untangled_dns_' + replace(mac, /:/g, '');
+	for (let kind in ['redirect', 'nat', 'rule']) {
+		for (let s in sections(c, 'firewall', kind)) {
+			if (index(s['.name'], dns) != 0) continue;
+			c.delete('firewall', s['.name']);
+			n++;
+		}
+	}
 	return n;
 }
 
@@ -330,6 +339,8 @@ function remove(mac, refuse) {
 		if (length(rest)) c.set('dhcp', s['.name'], 'mac', rest);
 		else c.delete('dhcp', s['.name']);
 	}
+	for (let s in sections(c, 'dhcp', 'tag'))
+		if (s['.name'] == 'untangled_dns_' + replace(mac, /:/g, '')) c.delete('dhcp', s['.name']);
 	let fw = dropRules(c, mac);
 
 	if (refuse) {

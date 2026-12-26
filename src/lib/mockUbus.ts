@@ -245,6 +245,9 @@ function removeOrAllow(method: string, macArg: string, refuse: boolean) {
   const d = DEVICES.find((x) => x.mac === m);
   dropSections('dhcp', (s) => String(s.mac).toUpperCase() === m);
   dropSections('firewall', (s) => String(s.src_mac).toUpperCase() === m);
+  const dns = 'untangled_dns_' + m.toLowerCase().replace(/:/g, '');
+  dropSections('dhcp', (s) => s['.name'] === dns);
+  dropSections('firewall', (s) => String(s['.name']).startsWith(dns));
   if (method === 'allow') { gone.delete(m); return { allowed: true }; }
   gone.add(m);
   if (refuse) {
@@ -272,10 +275,9 @@ let uci: UciState = {
 const copy = (s: UciState): UciState => JSON.parse(JSON.stringify(s));
 let applied = copy(uci), beforeApply = applied;   // what a rollback goes back to
 const isBlocked = (mac: string) =>
-  Object.values(uci.firewall).some((s) => String(s.src_mac).toUpperCase() === mac && s.enabled !== '0');
+  Object.values(uci.firewall).some((s) => String(s.name).startsWith('Block:') && String(s.src_mac).toUpperCase() === mac && s.enabled !== '0');
 let uciId = 1;
-function addSection(config: string, type: string, values: Record<string, unknown>): string {
-  const id = `cfg${uciId++}`;
+function addSection(config: string, type: string, values: Record<string, unknown>, id = `cfg${uciId++}`): string {
   uci[config][id] = { '.type': type, '.name': id, ...values };
   return id;
 }
@@ -289,7 +291,7 @@ function mockUci(method: string, p: Record<string, any>): unknown {
   if (!c) return {};
   if (method === 'get' && p.section) return c[p.section] ? { values: JSON.parse(JSON.stringify(c[p.section])) } : {};
   if (method === 'get') return { values: JSON.parse(JSON.stringify(c)) };
-  if (method === 'add') return { section: addSection(p.config, p.type, p.values ?? {}) };
+  if (method === 'add') return { section: addSection(p.config, p.type, p.values ?? {}, p.name) };
   if (method === 'set' && c[p.section]) Object.assign(c[p.section], p.values);
   if (method === 'delete' && p.option) delete c[p.section]?.[p.option];
   else if (method === 'delete') delete c[p.section];

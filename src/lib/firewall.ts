@@ -1,5 +1,6 @@
 // Firewall zones + DMZ, via the uci ubus object (fw4 / nftables on 24.10).
 import { call, uciSet, uciAdd, uciDelete, firewallApply } from './ubus';
+import { DNS_PREFIX } from './deviceDns';
 
 const truthy = (v: unknown) => v === '1' || v === 1 || v === true;
 function toArr(v: unknown): string[] {
@@ -136,7 +137,7 @@ export async function loadPortForwards(): Promise<PortFwd[]> {
   for (const [id, s] of Object.entries<any>(values)) {
     if (s?.['.type'] !== 'redirect') continue;
     if (String(s.target ?? 'DNAT').toUpperCase() !== 'DNAT') continue;
-    if (isDmzLike(s, id) || !s.src_dport) continue;
+    if (isDmzLike(s, id) || !s.src_dport || id.startsWith(DNS_PREFIX)) continue;
     out.push({
       id,
       name: s.name ?? '',
@@ -181,7 +182,7 @@ export async function deletePortForward(id: string): Promise<void> {
 }
 
 // ---- Traffic rules (generic `config rule`) ---------------------------------
-// Excludes rules owned by the Devices screen ("Block:"). "Parental:" rules, made
+// Excludes rules owned by the Devices screen ("Block:" and a device's DNS). "Parental:" rules, made
 // by versions that still had that screen, are listed so they can be deleted.
 export interface FwRule {
   id: string; name: string; src: string; dest: string;
@@ -189,8 +190,8 @@ export interface FwRule {
   srcMac: string; srcIp: string; srcPort: string;
 }
 
-function ownedElsewhere(name: string): boolean {
-  return name.startsWith('Block:');
+function ownedElsewhere(name: string, id: string): boolean {
+  return name.startsWith('Block:') || id.startsWith(DNS_PREFIX);
 }
 
 export async function loadRules(): Promise<FwRule[]> {
@@ -200,7 +201,7 @@ export async function loadRules(): Promise<FwRule[]> {
   for (const [id, s] of Object.entries<any>(values)) {
     if (s?.['.type'] !== 'rule') continue;
     const name = String(s.name ?? '');
-    if (ownedElsewhere(name)) continue;
+    if (ownedElsewhere(name, id)) continue;
     out.push({
       id, name,
       src: String(s.src ?? ''), dest: String(s.dest ?? ''),

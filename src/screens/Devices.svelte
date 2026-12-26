@@ -8,6 +8,7 @@
   import {
     loadDevices, ipTakenBy, reserveIp, removeReservation, renameDevice, setBlocked, wake, type DeviceRow
   } from '../lib/devices';
+  import { isIpv4 } from '../lib/validate';
   import { removeDevice, allowDevice, SERVICE_HINT } from '../lib/tracker';
   import { toast } from '../lib/toast';
 
@@ -20,7 +21,7 @@
   let query = '';
   let removing: DeviceRow | null = null; // asked for in the dialog
   let menuOpen = '';  // mac whose menu is open
-  let ipError = { mac: '', msg: '' };
+  let ipError = { mac: '', msg: '', dns: false };
   let timer: ReturnType<typeof setInterval> | undefined;
 
   async function load() {
@@ -29,7 +30,7 @@
     finally { loading = false; }
   }
   // Keep the status current, but never replace a row somebody is working on.
-  const inUse = () => !!busy || !!editing || !!removing || !!menuOpen || rows.some((r) => r.reservedIp && r.draftIp !== r.reservedIp);
+  const inUse = () => !!busy || !!editing || !!removing || !!menuOpen || rows.some((r) => r.reservedIp && (r.draftIp !== r.reservedIp || r.draftDns !== r.dns));
   async function refresh() {
     if (inUse()) return;
     try {
@@ -40,25 +41,26 @@
   onMount(() => { load(); timer = setInterval(refresh, 10000); });
   onDestroy(() => clearInterval(timer));
 
-  const IP_RE = /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
-
   async function doReserve(r: DeviceRow) {
     const ip = (r.reservedIp ? r.draftIp : r.ip).trim();
-    ipError = { mac: '', msg: '' };
-    if (!IP_RE.test(ip)) { ipError = { mac: r.mac, msg: 'Enter a valid IP address (e.g. 192.168.1.50).' }; return; }
+    ipError = { mac: '', msg: '', dns: false };
+    const dns = r.draftDns.trim();
+    if (!isIpv4(ip)) { ipError = { mac: r.mac, msg: 'Enter a valid IP address (e.g. 192.168.1.50).', dns: false }; return; }
+    if (dns && !isIpv4(dns)) { ipError = { mac: r.mac, msg: 'Enter one IPv4 address as DNS server, or leave it empty.', dns: true }; return; }
+    if (dns && dns === ip) { ipError = { mac: r.mac, msg: 'A device cannot be its own DNS server here: its lookups would go round in circles.', dns: true }; return; }
     busy = r.mac;
     try {
       const taken = await ipTakenBy(r.mac, ip);
-      if (taken) { ipError = { mac: r.mac, msg: `${taken} Choose another address.` }; return; }
-      await reserveIp(r.mac, ip, r.name, r.reserveId); toast(`Fixed IP ${ip} set for ${r.name}`); await load();
+      if (taken) { ipError = { mac: r.mac, msg: `${taken} Choose another address.`, dns: false }; return; }
+      await reserveIp(r.mac, ip, r.name, r.reserveId, dns); toast(`Fixed IP ${ip}${dns ? ` and DNS ${dns}` : ''} set for ${r.name}`); await load();
     } catch { toast('Could not set the fixed IP'); }
     finally { busy = ''; }
   }
   async function doUnreserve(r: DeviceRow) {
     if (!r.reserveId) return;
-    ipError = { mac: '', msg: '' };
+    ipError = { mac: '', msg: '', dns: false };
     busy = r.mac;
-    try { await removeReservation(r.reserveId); toast(`Fixed IP removed for ${r.name}`); await load(); }
+    try { await removeReservation(r.mac, r.reserveId); toast(`Fixed IP removed for ${r.name}`); await load(); }
     catch { toast('Could not remove the fixed IP'); }
     finally { busy = ''; }
   }
@@ -130,7 +132,7 @@
     { key: 'network', label: 'Last network' },
     { key: 'status', label: 'Status' },
     { key: 'ip', label: 'IP address' },
-    { key: 'fixed', label: 'Fixed IP', help: 'Always give this device the same local address. Useful for port forwarding, printers, servers and NAS.' }
+    { key: 'fixed', label: 'Fixed IP', help: 'Always give this device the same local address. Useful for port forwarding, printers, servers and NAS. With a DNS server filled in, the device has to use that one, whatever is set on the device itself.' }
   ];
   let sortKey: SortKey | null = null;
   let sortDir: 1 | -1 = 1;
@@ -139,7 +141,7 @@
     sortKey = key;
   }
   // '' means "no value": such rows stay at the bottom in both directions.
-  const ipValue = (ip: string | null) => (ip && IP_RE.test(ip) ? ip.split('.').map((o) => o.padStart(3, '0')).join('.') : '');
+  const ipValue = (ip: string | null) => (ip && isIpv4(ip) ? ip.split('.').map((o) => o.padStart(3, '0')).join('.') : '');
   function sortValue(r: DeviceRow, key: SortKey): string {
     switch (key) {
       case 'name': return r.name;
@@ -235,12 +237,17 @@
                   <span class="hint">—</span>
                 {:else if r.reservedIp}
                   <div class="fixip">
-                    <input class="ipin" type="text" class:bad={ipError.mac === r.mac} bind:value={r.draftIp} spellcheck="false" aria-label={`Fixed IP for ${r.name}`}
-                      aria-invalid={ipError.mac === r.mac} on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '' })}
+                    <input class="ipin" type="text" class:bad={ipError.mac === r.mac && !ipError.dns} bind:value={r.draftIp} spellcheck="false" aria-label={`Fixed IP for ${r.name}`}
+                      aria-invalid={ipError.mac === r.mac && !ipError.dns} on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '', dns: false })}
                       on:keydown={(e) => { if (e.key === 'Enter') doReserve(r); }} />
                     <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac}>Save</button>
-                    <button class="btn sm ghost" title="Remove fixed IP" on:click={() => doUnreserve(r)} disabled={busy === r.mac}>✕</button>
+                    <button class="btn sm ghost" title={r.dns ? 'Remove fixed IP and DNS' : 'Remove fixed IP'} on:click={() => doUnreserve(r)} disabled={busy === r.mac}>✕</button>
                   </div>
+                  <label class="dnsrow">DNS
+                    <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} aria-invalid={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns} placeholder="Same as network" spellcheck="false" aria-label={`DNS server for ${r.name}`}
+                      on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '', dns: false })}
+                      on:keydown={(e) => { if (e.key === 'Enter') doReserve(r); }} />
+                  </label>
                 {:else}
                   <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac || !r.ip} title={r.ip ? `Always give this device ${r.ip}` : 'No address known yet'}>Reserve</button>
                 {/if}
@@ -262,6 +269,7 @@
   <details class="adv" style="max-width:900px"><summary>Advanced details</summary><div class="advb">
     <b>Status</b> comes from the router: Wi-Fi devices are online while connected, wired ones for up to 5 minutes after their last traffic.
     <b>Fixed IP</b> is a <span class="mono">config host</span> entry in <span class="mono">/etc/config/dhcp</span> (static DHCP lease by MAC).
+    <b>DNS</b> for one device is a <span class="mono">config tag</span> in the same file, plus firewall sections named <span class="mono">untangled_dns_…</span> that redirect its DNS traffic to that server and refuse DNS over IPv6. Encrypted DNS (DoH, such as “secure DNS” in a browser, or DoT) cannot be redirected; switch that off on the device.
     <b>Block internet</b> is a <span class="mono">config rule</span> in <span class="mono">/etc/config/firewall</span> (<span class="mono">src * → dest wan</span>, <span class="mono">src_mac</span>, target <span class="mono">REJECT</span>), named <span class="mono">Block: …</span>; connections the device has open are ended at the same time.
     <b>Wake</b> runs <span class="mono">etherwake</span> on the router, so that package must be installed.
     <b>Remove from network</b> disconnects the device and deletes its lease, fixed IP, name and block. Kept off, its MAC is also put on the deny list of every Wi-Fi network, ignored by DHCP and blocked from the internet. A wired device with a hand-set address can then still reach your local network; unplug it.
@@ -281,6 +289,8 @@
   .fixip { display: flex; gap: 6px; align-items: center; }
   .ipin { min-width: 116px; width: 116px; height: 26px; padding: 0 8px; font-size: 12px; }
   .ipin.bad { border-color: var(--crit); }
+  .dnsrow { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--muted); font-size: 12px; }
+  .dnsrow .ipin { width: 128px; }
   .iperr { margin-top: 5px; max-width: 260px; color: var(--crit); font-size: 12px; line-height: 1.4; }
   .sortbtn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
   .sortbtn svg { opacity: .35; transition: transform .15s; }
