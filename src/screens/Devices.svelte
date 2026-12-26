@@ -43,17 +43,38 @@
 
   async function doReserve(r: DeviceRow) {
     const ip = (r.reservedIp ? r.draftIp : r.ip).trim();
+    const fail = (msg: string) => { ipError = { mac: r.mac, msg, dns: false }; };
     ipError = { mac: '', msg: '', dns: false };
-    const dns = r.draftDns.trim();
-    if (!isIpv4(ip)) { ipError = { mac: r.mac, msg: 'Enter a valid IP address (e.g. 192.168.1.50).', dns: false }; return; }
-    if (dns && !isIpv4(dns)) { ipError = { mac: r.mac, msg: 'Enter one IPv4 address as DNS server, or leave it empty.', dns: true }; return; }
-    if (dns && dns === ip) { ipError = { mac: r.mac, msg: 'A device cannot be its own DNS server here: its lookups would go round in circles.', dns: true }; return; }
+    if (!isIpv4(ip)) { fail('Enter a valid IP address (e.g. 192.168.1.50).'); return; }
+    if (ip === r.dns) { fail(`${ip} is the DNS server set for this device. Choose another address.`); return; }
     busy = r.mac;
     try {
       const taken = await ipTakenBy(r.mac, ip);
-      if (taken) { ipError = { mac: r.mac, msg: `${taken} Choose another address.`, dns: false }; return; }
-      await reserveIp(r.mac, ip, r.name, r.reserveId, dns); toast(`Fixed IP ${ip}${dns ? ` and DNS ${dns}` : ''} set for ${r.name}`); await load();
+      if (taken) { fail(`${taken} Choose another address.`); return; }
+      await reserveIp(r.mac, ip, r.name, r.reserveId, r.dns);
+      toast(`Fixed IP ${ip} set for ${r.name}`);
+      const typed = r.draftDns !== r.dns ? r.draftDns : null;   // not saved yet: keep it
+      await load();
+      if (typed !== null) rows = rows.map((x) => (x.mac === r.mac ? { ...x, draftDns: typed } : x));
     } catch { toast('Could not set the fixed IP'); }
+    finally { busy = ''; }
+  }
+  /** Give a device with a fixed IP its own DNS server, or '' for the default. */
+  async function saveDns(r: DeviceRow, value: string) {
+    if (!r.reservedIp) return;
+    const dns = value.trim();
+    const fail = (msg: string) => { ipError = { mac: r.mac, msg, dns: true }; };
+    ipError = { mac: '', msg: '', dns: false };
+    if (dns && !isIpv4(dns)) { fail('Enter one IPv4 address (e.g. 1.1.1.1), or leave it empty for the default.'); return; }
+    if (dns && dns === r.reservedIp) { fail('A device cannot be its own DNS server here: its lookups would go round in circles.'); return; }
+    busy = r.mac;
+    try {
+      await reserveIp(r.mac, r.reservedIp, r.name, r.reserveId, dns);
+      toast(dns ? `${r.name} now uses DNS server ${dns}` : `${r.name} uses the default DNS server`);
+      const typed = r.draftIp !== r.reservedIp ? r.draftIp : null;   // not saved yet: keep it
+      await load();
+      if (typed !== null) rows = rows.map((x) => (x.mac === r.mac ? { ...x, draftIp: typed } : x));
+    } catch { toast('Could not set the DNS server'); }
     finally { busy = ''; }
   }
   async function doUnreserve(r: DeviceRow) {
@@ -126,13 +147,14 @@
     : rows;
 
   // Without a chosen column the list keeps the order of loadDevices().
-  type SortKey = 'name' | 'network' | 'status' | 'ip' | 'fixed';
+  type SortKey = 'name' | 'network' | 'status' | 'ip' | 'fixed' | 'dns';
   const columns: { key: SortKey; label: string; help?: string }[] = [
     { key: 'name', label: 'Device' },
     { key: 'network', label: 'Last network' },
     { key: 'status', label: 'Status' },
     { key: 'ip', label: 'IP address' },
-    { key: 'fixed', label: 'Fixed IP', help: 'Always give this device the same local address. Useful for port forwarding, printers, servers and NAS. With a DNS server filled in, the device has to use that one, whatever is set on the device itself.' }
+    { key: 'fixed', label: 'Fixed IP', help: 'Always give this device the same local address. Useful for port forwarding, printers, servers and NAS.' },
+    { key: 'dns', label: 'DNS', help: 'The DNS server this device has to use, whatever is set on the device itself. “default”: it follows the DNS setting of the LAN page. To change it, give the device a fixed IP first.' }
   ];
   let sortKey: SortKey | null = null;
   let sortDir: 1 | -1 = 1;
@@ -149,6 +171,7 @@
       case 'status': return `${r.refused ? 3 : r.online ? 0 : r.online === null ? 1 : 2}${r.blocked ? 1 : 0}`;
       case 'ip': return ipValue(r.ip);
       case 'fixed': return r.refused ? '' : ipValue(r.reservedIp);
+      case 'dns': return r.refused ? '' : ipValue(r.dns) || 'default';
     }
   }
   function sorted(list: DeviceRow[], key: SortKey | null, dir: 1 | -1): DeviceRow[] {
@@ -243,22 +266,34 @@
                     <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac}>Save</button>
                     <button class="btn sm ghost" title={r.dns ? 'Remove fixed IP and DNS' : 'Remove fixed IP'} on:click={() => doUnreserve(r)} disabled={busy === r.mac}>✕</button>
                   </div>
-                  <label class="dnsrow">DNS
-                    <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} aria-invalid={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns} placeholder="Same as network" spellcheck="false" aria-label={`DNS server for ${r.name}`}
-                      on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '', dns: false })}
-                      on:keydown={(e) => { if (e.key === 'Enter') doReserve(r); }} />
-                  </label>
                 {:else}
                   <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac || !r.ip} title={r.ip ? `Always give this device ${r.ip}` : 'No address known yet'}>Reserve</button>
                 {/if}
-                {#if ipError.mac === r.mac}<div class="iperr" role="alert">{ipError.msg}</div>{/if}
+                {#if ipError.mac === r.mac && !ipError.dns}<div class="iperr" role="alert">{ipError.msg}</div>{/if}
+              </td>
+              <td>
+                {#if r.refused}
+                  <span class="hint">—</span>
+                {:else}
+                  <span class="dnsval mono" class:own={r.dns} title={r.reservedIp ? undefined : 'Reserve a fixed IP to choose a DNS server for this device'}>{r.dns || 'default'}</span>
+                  {#if r.reservedIp}
+                    <div class="fixip dnsedit">
+                      <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns} placeholder="e.g. 1.1.1.1" spellcheck="false" aria-label={`DNS server for ${r.name}`}
+                        aria-invalid={ipError.mac === r.mac && ipError.dns} on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '', dns: false })}
+                        on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, r.draftDns); }} />
+                      <button class="btn sm" on:click={() => saveDns(r, r.draftDns)} disabled={busy === r.mac || r.draftDns.trim() === r.dns}>Save</button>
+                      {#if r.dns}<button class="btn sm ghost" title="Back to the default DNS server" on:click={() => saveDns(r, '')} disabled={busy === r.mac}>✕</button>{/if}
+                    </div>
+                  {/if}
+                  {#if ipError.mac === r.mac && ipError.dns}<div class="iperr" role="alert">{ipError.msg}</div>{/if}
+                {/if}
               </td>
               <td class="act"><KebabMenu items={menu(r)} label={`Actions for ${r.name}`} disabled={busy === r.mac}
                 onOpenChange={(o) => (menuOpen = o ? r.mac : menuOpen === r.mac ? '' : menuOpen)} /></td>
             </tr>
           {/each}
           {#if !shown.length}
-            <tr><td colspan="6" style="color:var(--muted);padding:22px">{rows.length ? `No devices match “${query.trim()}”.` : 'No devices seen yet.'}</td></tr>
+            <tr><td colspan="7" style="color:var(--muted);padding:22px">{rows.length ? `No devices match “${query.trim()}”.` : 'No devices seen yet.'}</td></tr>
           {/if}
         </tbody>
       </table>
@@ -286,11 +321,16 @@
   .nw { white-space: nowrap; }
   .act { text-align: right; width: 44px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .fixip { display: flex; gap: 6px; align-items: center; }
-  .ipin { min-width: 116px; width: 116px; height: 26px; padding: 0 8px; font-size: 12px; }
+  .devtable th, .devtable td { padding-left: 8px; padding-right: 8px; }
+  .devtable th:first-child, .devtable td:first-child { padding-left: 12px; }
+  .devtable .statechip { display: block; width: max-content; margin: 4px 0 0; }
+  .fixip { display: flex; gap: 4px; align-items: center; }
+  .fixip .btn { padding: 0 8px; }
+  .ipin { min-width: 110px; width: 110px; height: 26px; padding: 0 8px; font-size: 12px; }
   .ipin.bad { border-color: var(--crit); }
-  .dnsrow { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--muted); font-size: 12px; }
-  .dnsrow .ipin { width: 128px; }
+  .dnsval { color: var(--muted); }
+  .dnsval.own { color: var(--ink); }
+  .dnsedit { margin-top: 5px; }
   .iperr { margin-top: 5px; max-width: 260px; color: var(--crit); font-size: 12px; line-height: 1.4; }
   .sortbtn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
   .sortbtn svg { opacity: .35; transition: transform .15s; }
@@ -299,7 +339,7 @@
   .sortbtn.on svg { opacity: 1; color: var(--accent); }
   .sortbtn svg.desc { transform: rotate(180deg); }
   .sortbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
-  .renamebtn { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: 12px; opacity: 0; }
+  .renamebtn { margin-right: -24px; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: 12px; opacity: 0; }
   .cname:hover .renamebtn, .renamebtn:focus-visible { opacity: 1; }
   .renamebox { display: inline-flex; gap: 6px; align-items: center; }
   .nameden { min-width: 150px; height: 26px; padding: 0 8px; }
