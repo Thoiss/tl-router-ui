@@ -92,6 +92,7 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | Network Protection | `uci adblock`, `uci banip` enable flags; link to AdGuard Home when present |
 | Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp` (LAN: DNS servers for devices are DHCP option 6 in `dhcp.lan.dhcp_option`); WAN protocols dhcp / pppoe / static |
 | Dynamic DNS, QoS, Dual WAN | `uci ddns`, `sqm`, `mwan3` + their init scripts |
+| Bandwidth limits (QoS page) | `/etc/nftables.d/90-untangled-limits.nft`, included by fw4: one chain after its forward chain that drops what is above the rate, per MAC or per network device. The `# limit` lines in it are the stored settings; every save runs `fw4 check` first and is undone if that fails (`src/lib/limits.ts`) |
 | Port Forwarding, Firewall, DMZ | `uci firewall` redirects and zones |
 | VPN | `uci network` WireGuard interfaces and peers (paste keys; no key generation), `uci openvpn` + profile written with `file write` |
 | Tailscale | `tailscale status/up/down` via `file.exec` |

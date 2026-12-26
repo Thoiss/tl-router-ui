@@ -20,6 +20,7 @@ account. Give it only to people you would give the root password.
   `file.write` and `file.exec` grant names an exact path or command line,
   e.g. `/etc/init.d/sqm restart`,
   `/sbin/sysupgrade -b /tmp/untangled-backup.tar.gz`, `/etc/crontabs/root`,
+  `/etc/nftables.d/90-untangled-limits.nft` (bandwidth limits),
   or a narrow glob where the argument is user data: `/etc/openvpn/*.ovpn`,
   `/proc/*/mounts`, `/usr/bin/etherwake -i *`, `/bin/ping -c 3 -w 5 [!-]*`.
   There is no `/bin/sh`, no `file.list`, no `file.remove`, no generic exec.

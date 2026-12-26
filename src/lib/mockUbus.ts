@@ -133,6 +133,7 @@ function interfaceDump() {
         route: [{ target: '0.0.0.0', mask: 0, nexthop: '203.0.113.1' }]
       },
       { interface: 'lan', up: true, proto: 'static', l3_device: 'br-lan', device: 'br-lan', uptime: UPTIME },
+      { interface: 'guest', up: true, proto: 'static', l3_device: 'br-guest', device: 'br-guest', uptime: UPTIME },
       { interface: 'loopback', up: true, proto: 'static', l3_device: 'lo', device: 'lo', uptime: UPTIME }
     ]
   };
@@ -259,6 +260,9 @@ function removeOrAllow(method: string, macArg: string, refuse: boolean) {
   return { removed: true, disconnected: true };
 }
 
+// Files written by the screens (bandwidth limits, crontab).
+const files: Record<string, string> = {};
+
 // A small in-memory UCI for the configs the Devices and LAN screens write.
 type UciState = Record<string, Record<string, Record<string, unknown>>>;
 let uci: UciState = {
@@ -270,7 +274,7 @@ let uci: UciState = {
     lan: { '.type': 'dhcp', '.name': 'lan', interface: 'lan', start: '100', limit: '150', leasetime: '12h' },
     nas: { '.type': 'host', '.name': 'nas', mac: DEVICES[25].mac, ip: DEVICES[25].ip }
   },
-  firewall: {}
+  firewall: { defaults: { '.type': 'defaults', '.name': 'defaults' } }
 };
 const copy = (s: UciState): UciState => JSON.parse(JSON.stringify(s));
 let applied = copy(uci), beforeApply = applied;   // what a rollback goes back to
@@ -346,7 +350,12 @@ export function mockCall(object: string, method: string, params: Record<string, 
     case 'iwinfo.assoclist':
       return assoclist(String(params.device ?? ''));
     case 'file.read':
-      return params.path === '/proc/stat' ? procStat() : {};
+      return params.path === '/proc/stat' ? procStat() : String(params.path) in files ? { data: files[String(params.path)] } : {};
+    case 'file.write':
+      files[String(params.path)] = String(params.data);
+      return {};
+    case 'file.exec':
+      return params.command === '/sbin/fw4' ? { code: 0 } : {};
     default:
       // Unknown object: behave like NO_DATA so callers fall back gracefully.
       return {};

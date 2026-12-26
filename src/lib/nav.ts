@@ -30,7 +30,7 @@ export const nav: NavGroup[] = [
       { id: 'wireless', label: 'Wireless', icon: 'i-wifi' },
       { id: 'wan', label: 'Internet (WAN)', icon: 'i-wan' },
       { id: 'ddns', label: 'Dynamic DNS', icon: 'i-wan' },
-      { id: 'qos', label: 'QoS (Smart Queue)', icon: 'i-qos' },
+      { id: 'qos', label: 'QoS & Bandwidth', icon: 'i-qos' },
       { id: 'dualwan', label: 'Dual WAN', icon: 'i-wan' },
       { id: 'portfwd', label: 'Port Forwarding', icon: 'i-port' },
       { id: 'vpn', label: 'VPN', icon: 'i-vpn' },

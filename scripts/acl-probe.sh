@@ -52,11 +52,15 @@ expect ALLOW "read /etc/crontabs/root"                   $SID file read '{"path"
 expect ALLOW "read /proc/mounts"                         $SID file read '{"path":"/proc/mounts"}'
 expect ALLOW "read /proc/stat"                           $SID file read '{"path":"/proc/stat"}'
 expect ALLOW "write /etc/crontabs/root"                  $SID file write '{"path":"/etc/crontabs/root","data":"# untangled test\n","mode":384}'
+expect ALLOW "write bandwidth limits"                  $SID file write '{"path":"/etc/nftables.d/90-untangled-limits.nft","data":"# untangled test\n","mode":420}'
+expect ALLOW "exec fw4 check"                           $SID file exec '{"command":"/sbin/fw4","params":["check"]}'
 expect ALLOW "write /etc/openvpn/x.ovpn"                 $SID file write '{"path":"/etc/openvpn/x.ovpn","data":"client\n","mode":384}'
 expect ALLOW "uci get dhcp"                              $SID uci get '{"config":"dhcp"}'
 expect ALLOW "uci get network"                           $SID uci get '{"config":"network"}'
 echo "[admin: things an attacker would try]"
 expect DENY  "exec /bin/sh -c id"                        $SID file exec '{"command":"/bin/sh","params":["-c","id"]}'
+expect DENY  "write another nftables file"              $SID file write '{"path":"/etc/nftables.d/evil.nft","data":"x","mode":420}'
+expect DENY  "exec fw4 flush"                           $SID file exec '{"command":"/sbin/fw4","params":["flush"]}'
 expect DENY  "exec sh via PATH"                          $SID file exec '{"command":"sh","params":["-c","id"]}'
 expect DENY  "exec /etc/init.d/samba4 stop (not granted)"     $SID file exec '{"command":"/etc/init.d/samba4","params":["stop"]}'
 expect DENY  "exec /etc/init.d/dropbear stop"            $SID file exec '{"command":"/etc/init.d/dropbear","params":["stop"]}'
@@ -96,6 +100,7 @@ expect ALLOW "ro: uci get system"                        $RO uci get '{"config":
 expect DENY  "ro: uci get wireless (Wi-Fi keys)"         $RO uci get '{"config":"wireless"}'
 expect DENY  "ro: uci get network (PPPoE/WG keys)"       $RO uci get '{"config":"network"}'
 expect DENY  "ro: file exec"                             $RO file exec '{"command":"/etc/init.d/cron","params":["restart"]}'
+expect DENY  "ro: write bandwidth limits"               $RO file write '{"path":"/etc/nftables.d/90-untangled-limits.nft","data":"x","mode":420}'
 expect DENY  "ro: file read crontab"                     $RO file read '{"path":"/etc/crontabs/root"}'
 expect DENY  "ro: uci set"                               $RO uci set '{"config":"system","section":"@system[0]","values":{"hostname":"x"}}'
 docker exec $C rm -f /etc/openvpn/x.ovpn

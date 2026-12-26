@@ -66,6 +66,9 @@
         "/etc/crontabs/root": [
           "read"
         ],
+        "/etc/nftables.d/90-untangled-limits.nft": [
+          "read"
+        ],
         "/proc/mounts": [
           "read"
         ],
@@ -150,6 +153,12 @@
       "file": {
         "/etc/crontabs/root": [
           "write"
+        ],
+        "/etc/nftables.d/90-untangled-limits.nft": [
+          "write"
+        ],
+        "/sbin/fw4 check": [
+          "exec"
         ],
         "/etc/openvpn/*.ovpn": [
           "write"

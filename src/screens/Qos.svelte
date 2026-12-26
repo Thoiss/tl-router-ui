@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Help from '../components/Help.svelte';
+  import BandwidthLimits from '../components/BandwidthLimits.svelte';
   import { loadQos, saveQos, type QosState } from '../lib/qos';
   import { toast } from '../lib/toast';
 
@@ -31,7 +32,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Network</div><h1>QoS (Smart Queue)</h1><p>Keep video calls, gaming and browsing smooth when the connection is busy, by taming bufferbloat.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Network</div><h1>QoS &amp; Bandwidth</h1><p>Keep calls, games and browsing smooth when the connection is busy, and limit how fast a device or network can go.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>
@@ -68,3 +69,5 @@
     <div class="form-actions"><button class="btn primary" on:click={apply} disabled={busy}>{busy ? 'Applying…' : 'Apply'}</button></div>
   </div></div>
 {/if}
+
+<BandwidthLimits />

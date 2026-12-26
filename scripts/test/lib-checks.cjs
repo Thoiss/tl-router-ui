@@ -144,6 +144,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(1500);
   ok('devices: block rule comes before the zone rules, unblock removes it', at > 0 && (zone < 0 || at < zone) && dx('nft list ruleset | grep -c "Block: printer"') === '0', chain[at]);
 
+  // ---- Bandwidth limits
+  const FILE = '/etc/nftables.d/90-untangled-limits.nft';
+  const limitRules = () => dx('nft list chain inet fw4 untangled_limits 2>&1');
+  await L.limits.saveLimit({ kind: 'device', id: M1, dev: '', down: 20, up: 0.5 });
+  await L.limits.saveLimit({ kind: 'network', id: 'lan', dev: 'br-lan', down: 50, up: 0 });
+  const lim = await L.limits.loadLimits(), nft = limitRules();
+  ok('limits: both stored and read back', lim.limits.length === 2 && lim.limits.some((l) => l.id === M1 && l.down === 20 && l.up === 0.5) && lim.networks.some((n) => n.name === 'lan') && !lim.networks.some((n) => /^wan|loopback/.test(n.name)), JSON.stringify(lim));
+  ok('limits: loaded by fw4', /ether saddr 02:00:00:00:00:11 limit rate over 62500 bytes/.test(nft) && /oifname "br-lan" limit rate over 6250000 bytes/.test(nft) && /ip6 daddr @untangled_020000000011_6 jump/.test(nft) && !/iifname/.test(nft), nft);
+  const before = dx('md5sum ' + FILE);
+  let refused = '';
+  await L.limits.saveLimit({ kind: 'network', id: 'x', dev: 'a" accept #', down: 1, up: 0 }).catch((e) => (refused = e.message));
+  ok('limits: a value that does not belong in the file is refused', /Invalid/.test(refused) && dx('md5sum ' + FILE) === before, refused);
+  dx('echo "broken rule here" > /etc/nftables.d/95-test.nft'); refused = '';
+  await L.limits.saveLimit({ kind: 'device', id: M1, dev: '', down: 5, up: 0 }).catch((e) => (refused = e.message));
+  ok('limits: undone when fw4 rejects the rules', /nothing was changed/.test(refused) && dx('md5sum ' + FILE) === before, refused);
+  dx('rm /etc/nftables.d/95-test.nft');
+  await L.limits.saveLimit({ kind: 'device', id: M1, dev: '', down: 0, up: 0 });
+  await L.limits.saveLimit({ kind: 'network', id: 'lan', dev: 'br-lan', down: 0, up: 0 });
+  // fw4 empties its table on a reload, so names stay behind without rules.
+  ok('limits: removed, no rule left', (await L.limits.loadLimits()).limits.length === 0 && dx('nft list ruleset | grep -cE "limit rate over|@untangled_"') === '0' && /passes/.test(dx('fw4 check 2>&1')));
+
   // ---- USB / SMB with samba4 as the installed server
   const u = await L.usb.loadUsb();
   ok('usb: detects samba4 and a real mount only', u.smb.installed && u.smb.server === 'samba4' && u.mounts.length === 1 && u.mounts[0].mountpoint === '/mnt/usb', JSON.stringify({ smb: u.smb, mounts: u.mounts.map((m) => m.mountpoint) }));
