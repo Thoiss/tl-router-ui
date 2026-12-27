@@ -134,6 +134,32 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const s6 = dx('uci show dhcp.lan | grep -E "\\.(ra|dhcpv6|ndp|dns)=" | tr "\\n" " "; echo; uci show dhcp.wan6 | grep -cE "\\.(ra|dhcpv6|ndp|master)="');
   ok('ipv6 server: relay leftovers removed', /ra='server'/.test(s6) && !/ndp/.test(s6) && s6.split('\n')[1] === '0', s6);
 
+  // ---- Static routes, IPv4 and IPv6
+  const R = L.routes, blank = { id: '', gateway: '', iface: 'lan', metric: '', enabled: true, extra: [], active: null };
+  const why = (r, others = []) => R.routeProblem({ ...blank, ...r }, others);
+  ok('routes: input checks', !why({ target: '10.9.0.0/16', gateway: '192.168.1.2' }) && !why({ target: '10.9.0.7' }) && !why({ target: 'fd00:9::/64', gateway: 'fe80::1' })
+    && /10\.9\.0\.0\/16/.test(why({ target: '10.9.1.0/16' })) && why({ target: '10.9.0.0/33' }) && why({ target: 'fd00::1::2/64' }) && why({ target: 'x' }) && /IPv4/.test(why({ target: '10.9.0.0/16', gateway: 'fe80::1' }))
+    && /already/.test(why({ target: 'FD00:9:0::/64' }, [{ ...blank, id: 'a', target: 'fd00:9::/64' }])) && !why({ target: '10.9.0.0/16', metric: '5' }, [{ ...blank, id: 'a', target: '10.9.0.0/16' }]));
+  // As LuCI or an older config may have left it: target + netmask, and options this screen does not manage.
+  dx('uci add network route; uci set network.@route[-1].interface=lan; uci set network.@route[-1].target=10.77.0.0; uci set network.@route[-1].netmask=255.255.0.0; uci set network.@route[-1].gateway=192.168.1.2; uci set network.@route[-1].mtu=1400; uci commit network; /etc/init.d/network reload; sleep 3');
+  const kernel = () => dx('ip route show | grep -E "^10\\.(77|78)"; ip -6 route show | grep "^fd00:78"').replace(/ +/g, ' ');
+  const list = async () => (await R.loadRoutes()).routes, keep = async () => { await L.ubus.uciConfirm(); await sleep(3000); };
+  let rt = (await list())[0];
+  ok('routes: existing route is read', rt.target === '10.77.0.0/16' && rt.gateway === '192.168.1.2' && rt.active === true && rt.extra.join() === 'mtu 1400', JSON.stringify(rt) + ' ' + kernel());
+  await R.saveRoute({ ...rt, gateway: '192.168.1.3', metric: '7' }, rt); await keep();
+  ok('routes: changed, other options kept', /10\.77\.0\.0\/16 via 192\.168\.1\.3 .*metric 7/.test(kernel()) && dx('uci show network | grep -E "route.*(mtu|netmask)"') === "network.@route[0].mtu='1400'", kernel());
+  await R.saveRoute({ ...blank, target: '10.78.0.0/24', gateway: '192.168.1.4' }); await keep();
+  await R.saveRoute({ ...blank, target: 'fd00:78::/64' }); await keep();
+  ok('routes: IPv4 and IPv6 added', /10\.78\.0\.0\/24 via 192\.168\.1\.4/.test(kernel()) && /fd00:78::\/64 dev br-lan/.test(kernel()) && (await list()).length === 3 && (await list()).every((r) => r.active), kernel());
+  rt = (await list())[0];
+  await R.saveRoute({ ...rt, enabled: false }, rt); await keep();
+  ok('routes: turned off but not removed', !/10\.77/.test(kernel()) && (await list())[0].enabled === false && (await list())[0].active === false, kernel());
+  await R.deleteRoute((await list())[1].id); await L.ubus.uciRollback(); await sleep(3000);
+  ok('routes: a refused removal comes back', /10\.78/.test(kernel()) && (await list()).length === 3, kernel());
+  for (let n = 3; n; n--) { await R.deleteRoute((await list())[0].id); await L.ubus.uciConfirm(); }
+  await sleep(3000);
+  ok('routes: removed', kernel() === '' && dx('uci show network | grep -c "=route"') === '0', kernel());
+
   // ---- LAN: DNS servers for DHCP clients, other DHCP options left alone
   dx("uci -q delete dhcp.lan.dhcp_option; uci add_list dhcp.lan.dhcp_option='42,192.168.1.1'; uci commit dhcp");
   const lan = await L.lan.loadLan();

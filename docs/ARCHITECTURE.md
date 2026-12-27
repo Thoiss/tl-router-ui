@@ -91,6 +91,7 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | Extend Wi-Fi | `iwinfo scan` on every radio; joins as a client (`sta`) on the radio that heard the network, `wwan` (DHCP) added to the `wan` firewall zone (routed/NAT, no relayd bridge); applied with rollback-confirm |
 | Network Protection | `uci adblock`, `uci banip` enable flags; link to AdGuard Home when present |
 | Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp` (LAN: DNS servers for devices are DHCP option 6 in `dhcp.lan.dhcp_option`); WAN protocols dhcp / pppoe / static |
+| Static Routes | `uci network` sections `route` and `route6`; which ones are in use from `network.interface dump`; applied with rollback-confirm |
 | Dynamic DNS, QoS, Dual WAN | `uci ddns`, `sqm`, `mwan3` + their init scripts |
 | Bandwidth limits (QoS page) | `/etc/nftables.d/90-untangled-limits.nft`, included by fw4: one chain after its forward chain that drops what is above the rate, per MAC or per network device. The `# limit` lines in it are the stored settings; every save runs `fw4 check` first and is undone if that fails (`src/lib/limits.ts`) |
 | Port Forwarding, Firewall, DMZ | `uci firewall` redirects and zones |

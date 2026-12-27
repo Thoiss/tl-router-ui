@@ -35,6 +35,7 @@ export const nav: NavGroup[] = [
       { id: 'wan', label: 'Internet (WAN)', icon: 'i-wan' },
       { id: 'dualwan', label: 'Dual WAN', icon: 'i-wan' },
       { id: 'ipv6', label: 'IPv6', icon: 'i-ipv6' },
+      { id: 'routes', label: 'Static Routes', icon: 'i-route' },
       { id: 'ddns', label: 'Dynamic DNS', icon: 'i-wan' },
       { id: 'qos', label: 'QoS & Bandwidth', icon: 'i-qos' }
     ]

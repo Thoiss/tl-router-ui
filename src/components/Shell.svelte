@@ -25,6 +25,7 @@
   import Firmware from '../screens/Firmware.svelte';
   import Lan from '../screens/Lan.svelte';
   import Ipv6 from '../screens/Ipv6.svelte';
+  import StaticRoutes from '../screens/StaticRoutes.svelte';
   import Administration from '../screens/Administration.svelte';
   import Software from '../screens/Software.svelte';
   import Doctor from '../screens/Doctor.svelte';
@@ -63,6 +64,7 @@
     firmware: Firmware,
     lan: Lan,
     ipv6: Ipv6,
+    routes: StaticRoutes,
     admin: Administration,
     software: Software,
     doctor: Doctor
