@@ -44,7 +44,7 @@ export async function cleanFirmware(): Promise<void> {
   await call('rpc-sys', 'upgrade_clean', {}).catch(() => {});
 }
 
-// UnTangled is not in an image from the build server, and copied by hand it is no
+// TL Router UI is not in an image from the build server, and copied by hand it is no
 // package either. So its own files go along with the settings: sysupgrade saves
 // what the lists in keep.d name. The new firmware does not have this list itself.
 export const UPGRADE_KEEP = ['/www/untangled', '/www/untangled-home.html', '/usr/share/rpcd/acl.d/untangled.json', '/usr/sbin/untangled-devices',

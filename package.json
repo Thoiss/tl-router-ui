@@ -3,7 +3,7 @@
   "version": "2026.12.1",
   "private": true,
   "type": "module",
-  "description": "UnTangled — a modern web interface for OpenWRT (LuCI alternative)",
+  "description": "TL Router UI — a modern web interface for OpenWRT (LuCI alternative)",
   "author": "Krish Paul <me@krishnendu.com>",
   "license": "GPL-2.0-or-later",
   "homepage": "https://github.com/Thoiss/tl-router-ui",

@@ -269,7 +269,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const kept = inBackup();
   await L.firmware.setKeepSelf('');
   dx('sysupgrade -b /tmp/keep-test.tgz');
-  ok('upgrade: UnTangled goes along, and not in an ordinary backup', kept === '1 4' && inBackup() === '0 0', kept + ' / ' + inBackup());
+  ok('upgrade: TL Router UI goes along, and not in an ordinary backup', kept === '1 4' && inBackup() === '0 0', kept + ' / ' + inBackup());
   dx('rm -f /tmp/keep-test.tgz /www/untangled/assets/a.js');
 
   // ---- USB / SMB with samba4 as the installed server

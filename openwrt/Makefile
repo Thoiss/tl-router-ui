@@ -1,4 +1,4 @@
-# OpenWRT packages for UnTangled. Build the SPA first (npm run build), copy
+# OpenWRT packages for TL Router UI. Build the SPA first (npm run build), copy
 # dist/ into ./files/www/untangled/, then build in an OpenWRT buildroot/SDK.
 #
 # Three packages from one source:
@@ -21,7 +21,7 @@ define Package/untangled
   SECTION:=net
   CATEGORY:=Network
   SUBMENU:=Web Servers/Proxies
-  TITLE:=UnTangled web interface (core)
+  TITLE:=TL Router UI web interface (core)
   URL:=https://github.com/Thoiss/tl-router-ui
   # Minimal: serve static files + /ubus, with session auth and file ops.
   DEPENDS:=+uhttpd +uhttpd-mod-ubus +rpcd +rpcd-mod-file +rpcd-mod-luci \
@@ -40,7 +40,7 @@ define Package/untangled-full
   SECTION:=net
   CATEGORY:=Network
   SUBMENU:=Web Servers/Proxies
-  TITLE:=UnTangled web interface (full feature set)
+  TITLE:=TL Router UI web interface (full feature set)
   URL:=https://github.com/Thoiss/tl-router-ui
   # Pulls the optional capabilities. HTTPS needs a TLS stack + self-signed cert
   # generator. `px5g` is a real virtual name (every px5g-* variant PROVIDES it).
@@ -57,7 +57,7 @@ endef
 
 define Package/untangled-full/description
   Meta-package (pulls in the core UI plus the extras below; the small package
-  size is expected). UnTangled core plus Wi-Fi scan/association info, firmware
+  size is expected). TL Router UI core plus Wi-Fi scan/association info, firmware
   upgrade (rpc-sys + cgi-io), Wake-on-LAN (etherwake), and HTTPS by default
   (self-signed cert via px5g; plain HTTP redirects to HTTPS).
 
@@ -73,7 +73,7 @@ define Package/untangled-mesh
   SECTION:=net
   CATEGORY:=Network
   SUBMENU:=Web Servers/Proxies
-  TITLE:=UnTangled Mesh Wi-Fi (backend)
+  TITLE:=TL Router UI Mesh Wi-Fi (backend)
   URL:=https://github.com/Thoiss/tl-router-ui
   # Device-side helper for the Mesh Wi-Fi screen (which ships in the core UI and
   # degrades gracefully until this is installed). dawn = seamless 802.11r/k/v
@@ -87,7 +87,7 @@ define Package/untangled-mesh
 endef
 
 define Package/untangled-mesh/description
-  Backend for UnTangled Mesh Wi-Fi: an rpcd helper (untangled.mesh) plus the
+  Backend for TL Router UI Mesh Wi-Fi: an rpcd helper (untangled.mesh) plus the
   roaming (dawn) and discovery (umdns) daemons. The mesh UI is part of the core
   package and appears as soon as this helper is present.
 endef
@@ -114,7 +114,7 @@ define Package/untangled/install
 	$(INSTALL_DIR) $(1)/www/untangled
 	$(CP) ./files/www/untangled/. $(1)/www/untangled/
 	# Opt-in "default page": Administration can put this first in uhttpd's
-	# index_page list so http://router/ opens UnTangled (LuCI untouched).
+	# index_page list so http://router/ opens TL Router UI (LuCI untouched).
 	$(INSTALL_DATA) ./files/www/untangled-home.html $(1)/www/untangled-home.html
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
 	$(INSTALL_DATA) ./files/usr/share/rpcd/acl.d/untangled.json $(1)/usr/share/rpcd/acl.d/untangled.json

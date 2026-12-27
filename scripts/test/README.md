@@ -1,6 +1,6 @@
 # Tests against a real OpenWRT image
 
-These scripts check UnTangled against a real OpenWRT root filesystem running in
+These scripts check TL Router UI against a real OpenWRT root filesystem running in
 docker (procd, ubusd, rpcd, uhttpd, fw4 — the real services, not a mock). They
 are run by hand before a release. CI runs only the Update now check.
 

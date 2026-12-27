@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# Remembers devices and internet throughput for UnTangled, and removes devices.
+# Remembers devices and internet throughput for TL Router UI, and removes devices.
 START=96
 STOP=10
 USE_PROCD=1

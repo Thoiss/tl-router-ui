@@ -29,6 +29,7 @@ export interface UsbState {
 
 const text = (v: unknown): string => (v == null ? '' : String(Array.isArray(v) ? v[0] : v));
 const first = (v: unknown): string => (Array.isArray(v) ? text(v[0]) : text(v));
+// Kept from before the rename to TL Router UI: existing shares are found by this name.
 const SHARE_NAME = 'UnTangled';
 const SYSTEM_MOUNT = /^\/($|rom|overlay|boot|etc|tmp|proc|sys|dev|lib|usr|www|root|var)(\/|$)/;
 
@@ -117,7 +118,7 @@ export async function setDlna(on: boolean, path: string, id: string | null): Pro
   const values: Record<string, unknown> = { enabled: on ? '1' : '0' };
   if (on && path) values.media_dir = [path];
   if (id) await uciSet('minidlna', sid, values);
-  else await uciAdd('minidlna', 'minidlna', 'config', { enabled: on ? '1' : '0', media_dir: on && path ? [path] : [], friendly_name: 'UnTangled' });
+  else await uciAdd('minidlna', 'minidlna', 'config', { enabled: on ? '1' : '0', media_dir: on && path ? [path] : [], friendly_name: 'TL Router UI' });
   await uciApply();
   await call('file', 'exec', { command: '/etc/init.d/minidlna', params: [on ? 'restart' : 'stop'] }).catch(() => {});
   if (on) await call('file', 'exec', { command: '/etc/init.d/minidlna', params: ['enable'] }).catch(() => {});

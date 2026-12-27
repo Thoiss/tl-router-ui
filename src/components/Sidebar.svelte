@@ -40,7 +40,7 @@
   </button>
 
   <div class="nav-foot">
-    <div>UnTangled {version} · <a href="https://github.com/Thoiss/tl-router-ui" target="_blank" rel="noopener">GitHub</a></div>
+    <div>TL Router UI {version} · <a href="https://github.com/Thoiss/tl-router-ui" target="_blank" rel="noopener">GitHub</a></div>
     <div>Fork of <a href="https://github.com/bidhata/untangled" target="_blank" rel="noopener">UnTangled</a> by <a href="mailto:me@krishnendu.com">Krish Paul</a></div>
   </div>
 </nav>

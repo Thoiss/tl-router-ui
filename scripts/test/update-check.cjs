@@ -55,7 +55,7 @@ function filesMatch(version) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
-  const panel = page.locator('.panel:has(h2:text-is("UnTangled updates"))');
+  const panel = page.locator('.panel:has(h2:text-is("TL Router UI updates"))');
   const shot = (n) => page.screenshot({ path: `${W}/${n}.png` });
 
   await page.goto(`http://127.0.0.1:${PORT}/untangled/`);
@@ -110,7 +110,7 @@ function filesMatch(version) {
     /etc/init.d/untangled-devices start; sleep 1`);
 
   console.log(`version ${S}, copied by hand`);
-  ok('apk does not know UnTangled, its files are there', !installed() && /"now"/.test(sh('ubus call untangled.devices list')), installed());
+  ok('apk does not know TL Router UI, its files are there', !installed() && /"now"/.test(sh('ubus call untangled.devices list')), installed());
   ok('our feed and key came along', sh(`cat ${LIST}`) === OURS && sh('cat /etc/apk/keys/untangled.pem') === fs.readFileSync(`${W}/good.pem`, 'utf8').trim());
   setFeed(THEIRS); await refuses("only the original project's feed", 'hand-theirs', /another feed/);
   setFeed(OURS, THEIRS); await refuses('both feeds', 'hand-both', /another feed/);

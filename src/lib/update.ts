@@ -1,4 +1,4 @@
-// Self-update: bring the UnTangled packages (and only those) up to the version
+// Self-update: bring the TL Router UI packages (and only those) up to the version
 // in the signed package feed, from the browser.
 //
 // Deliberately narrow. The rpcd ACL grants exactly these command lines and no
@@ -25,7 +25,7 @@ export const FEED_FILE = '/etc/apk/repositories.d/untangled.list';
  *  to ours. unknown: the file could not be read. */
 export type FeedState = 'ours' | 'none' | 'other' | 'unknown';
 
-/** `from` is empty when UnTangled was copied to the router by hand. */
+/** `from` is empty when TL Router UI was copied to the router by hand. */
 export interface UpdateItem { name: string; from: string; to: string; }
 export interface UpdateCheck {
   pm: PackageManager | null;
@@ -116,7 +116,7 @@ async function newestInFeed(): Promise<string> {
 
 /**
  * Refresh the package lists (this contacts the internet, so it only runs when
- * the person asks) and report which UnTangled packages have a newer version.
+ * the person asks) and report which TL Router UI packages have a newer version.
  */
 export async function checkForUpdate(): Promise<UpdateCheck> {
   const { pm, list } = await installed();

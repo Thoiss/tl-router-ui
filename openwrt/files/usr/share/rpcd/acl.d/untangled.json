@@ -1,6 +1,6 @@
 {
   "untangled": {
-    "description": "UnTangled web interface - administrative access. uci is unrestricted (it is a router admin UI); file/exec grants are path-scoped to exactly what the UI calls.",
+    "description": "TL Router UI web interface - administrative access. uci is unrestricted (it is a router admin UI); file/exec grants are path-scoped to exactly what the UI calls.",
     "read": {
       "ubus": {
         "session": [
@@ -323,7 +323,7 @@
     }
   },
   "untangled-readonly": {
-    "description": "UnTangled - read-only (dashboards, status, logs). No file access; uci limited to 'system' so no credentials are readable.",
+    "description": "TL Router UI - read-only (dashboards, status, logs). No file access; uci limited to 'system' so no credentials are readable.",
     "read": {
       "ubus": {
         "session": [

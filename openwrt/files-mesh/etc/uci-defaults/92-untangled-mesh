@@ -1,5 +1,5 @@
 #!/bin/sh
-# Initialise UnTangled mesh state and enable its supporting services.
+# Initialise TL Router UI mesh state and enable its supporting services.
 # Idempotent and non-fatal: never breaks first boot if a dep is missing.
 
 if ! uci -q get untangled.mesh >/dev/null 2>&1; then

@@ -20,7 +20,7 @@ export interface Tracked {
 }
 
 export const SERVICE_HINT =
-  'This needs the untangled-devices service on the router. It comes with the UnTangled package; check that it is running with: /etc/init.d/untangled-devices restart';
+  'This needs the untangled-devices service on the router. It comes with the TL Router UI package; check that it is running with: /etc/init.d/untangled-devices restart';
 
 const text = (v: unknown): string => (v == null ? '' : String(v));
 const count = (v: unknown): number | null => (typeof v === 'number' ? v : null);

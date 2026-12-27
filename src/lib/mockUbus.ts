@@ -89,7 +89,7 @@ const UPTIME = 6 * 86400 + 4 * 3600 + 23 * 60; // 6d 4h 23m
 // ---- per-object mock responses (return the inner `data`; call() wraps it) --
 function board() {
   return {
-    model: 'UnTangled Demo Router (mock)',
+    model: 'TL Router UI Demo Router (mock)',
     board_name: 'generic/demo',
     hostname: 'untangled-demo',
     release: { distribution: 'OpenWRT', version: '24.10.0', description: 'OpenWRT 24.10.0 (mock)' }

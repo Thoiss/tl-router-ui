@@ -1,6 +1,6 @@
-# Packaging UnTangled for OpenWRT
+# Packaging TL Router UI for OpenWRT
 
-UnTangled ships as a prebuilt static SPA served by `uhttpd`, talking to `ubus`/`rpcd`.
+TL Router UI ships as a prebuilt static SPA served by `uhttpd`, talking to `ubus`/`rpcd`.
 Three packages are built from one source. For a release or a signed feed use
 `scripts/build-apk.sh`; the steps below are for building by hand.
 
@@ -86,9 +86,9 @@ configs that hold credentials. Details: [`docs/SECURITY.md`](../docs/SECURITY.md
 
 ## Coexisting with LuCI
 
-Both read the same UCI config, so UnTangled installs safely alongside LuCI. Serve
-UnTangled at `/untangled/` (or make it the default document root) and keep LuCI at
-`/cgi-bin/luci` as a fallback while UnTangled matures.
+Both read the same UCI config, so TL Router UI installs safely alongside LuCI. Serve
+TL Router UI at `/untangled/` (or make it the default document root) and keep LuCI at
+`/cgi-bin/luci` as a fallback while TL Router UI matures.
 
 ## Dev against a real router
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UnTangled</title>
+<title>TL Router UI</title>
 <style>
 :root{
   /* layout: fixed top bar + left nav rail + scrolling content. TP-Link-style light default, dark toggle. */
@@ -420,12 +420,12 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
 <div class="app">
   <div class="brandbar">
     <div class="logo"><svg><use href="#i-wifi"/></svg></div>
-    <div class="brand-txt"><b>UnTangled</b><span>Router&nbsp;UI</span></div>
+    <div class="brand-txt"><b>TL Router UI</b></div>
   </div>
 
   <header class="topbar">
     <button class="hamburger" id="hamburger" aria-label="Open menu"><svg><use href="#i-menu"/></svg></button>
-    <div class="model">RT-AX88U <small>OpenWRT 24.10 · UnTangled 1.0-beta</small></div>
+    <div class="model">RT-AX88U <small>OpenWRT 24.10 · TL Router UI 1.0-beta</small></div>
     <div class="top-spacer"></div>
     <button class="tbtn" id="cmdBtn" aria-label="Search"><svg><use href="#i-search"/></svg><span class="lbltxt">Search</span><kbd class="kbd">⌘K</kbd></button>
     <span class="pill"><span class="dot"></span> Internet online</span>
@@ -473,7 +473,7 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
       <button class="nav-item" data-screen="software"><svg><use href="#i-pkg"/></svg> Software</button>
     </div>
     <div class="nav-foot">
-      <div class="ver">UnTangled 0.1-beta</div>
+      <div class="ver">TL Router UI 0.1-beta</div>
       <div>by <a href="mailto:me@krishnendu.com">Krish Paul</a></div>
       <a class="gh" href="https://github.com/bidhata/untangled" target="_blank" rel="noopener"><svg><use href="#i-github"/></svg> GitHub</a>
     </div>
@@ -594,7 +594,7 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
       </div></div>
       <div class="panel" style="max-width:720px;margin-bottom:16px"><div class="panel-h"><h2>Add another router</h2><span class="sub">extend coverage</span></div><div class="panel-b">
         <ol style="margin:0 0 4px;padding-left:20px;line-height:1.9">
-          <li>Install UnTangled + <span class="mono">untangled-mesh</span> on the second router.</li>
+          <li>Install TL Router UI + <span class="mono">untangled-mesh</span> on the second router.</li>
           <li>Connect it to this one — by Ethernet (most reliable) or over Wi-Fi.</li>
           <li>On the new router, open Mesh Wi-Fi → <b>Join an existing mesh</b>, then paste this code.</li>
         </ol>
@@ -604,7 +604,7 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
         <div class="form-row" style="border:0"><div class="lbl">Join code<small>from the main router's Mesh screen</small></div><div class="ctl"><input type="text" class="mono" placeholder="paste code" style="min-width:280px"><button class="btn primary" type="button" onclick="toast('Wi-Fi matched to the mesh (simulated)')">Join</button></div></div>
         <div class="hint">Matches this router's Wi-Fi name &amp; password to the mesh and turns on roaming. To share one network, also connect it to the main router by Ethernet and switch it to Access Point mode on the LAN screen.</div>
       </div></div>
-      <details class="adv" style="max-width:720px"><summary>About this plugin</summary><div class="advb">Mesh Wi-Fi is an UnTangled <b>plugin</b> (ships in the UI) driving the device-side <span class="mono">untangled.mesh</span> helper from the <span class="mono">untangled-mesh</span> package. The screen degrades to an "install the backend" prompt when that package isn't present, and the only live write (roaming) leaves SSID/password untouched so it can't lock you out.</div></details>
+      <details class="adv" style="max-width:720px"><summary>About this plugin</summary><div class="advb">Mesh Wi-Fi is a TL Router UI <b>plugin</b> (ships in the UI) driving the device-side <span class="mono">untangled.mesh</span> helper from the <span class="mono">untangled-mesh</span> package. The screen degrades to an "install the backend" prompt when that package isn't present, and the only live write (roaming) leaves SSID/password untouched so it can't lock you out.</div></details>
     </section>
 
     <!-- DEVICES -->
@@ -710,7 +710,7 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
           </tbody>
         </table></div>
       </div>
-      <details class="adv" style="max-width:860px"><summary>Advanced details</summary><div class="advb">Internet totals come from <span class="mono">vnstat --json</span> (per-interface, persistent). Per-device figures come from <span class="mono">nlbw -c json</span> (nlbwmon). Both are read-only; UnTangled stores nothing itself.</div></details>
+      <details class="adv" style="max-width:860px"><summary>Advanced details</summary><div class="advb">Internet totals come from <span class="mono">vnstat --json</span> (per-interface, persistent). Per-device figures come from <span class="mono">nlbw -c json</span> (nlbwmon). Both are read-only; TL Router UI stores nothing itself.</div></details>
     </section>
 
     <!-- PARENTAL CONTROLS -->
@@ -727,7 +727,7 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
 
     <!-- WAN SETUP WIZARD -->
     <section class="screen" id="screen-wan">
-      <div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Internet Setup</h1><p>Connect UnTangled to your internet provider. Interfaces are detected live from the router.</p></div>
+      <div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Internet Setup</h1><p>Connect TL Router UI to your internet provider. Interfaces are detected live from the router.</p></div>
         <button class="btn" type="button" id="addIfaceBtn">+ Add interface</button></div>
       <div class="panel"><div class="panel-b">
         <div class="stepper" id="stepper">
@@ -787,10 +787,10 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
         <button class="btn" type="button" id="swRefresh">Refresh list</button></div>
       <div class="panel" style="margin-bottom:18px"><div class="panel-b" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
         <div class="devicon" style="width:52px;height:52px"><svg><use href="#i-pkg"/></svg></div>
-        <div style="flex:1;min-width:200px"><div style="font-size:15px;font-weight:700">Firmware · UnTangled 1.0-beta</div><div class="hint">OpenWRT 24.10.0 · r28427 · kernel 6.6.73</div></div>
+        <div style="flex:1;min-width:200px"><div style="font-size:15px;font-weight:700">Firmware · TL Router UI 1.0-beta</div><div class="hint">OpenWRT 24.10.0 · r28427 · kernel 6.6.73</div></div>
       </div></div>
       <div class="panel" style="margin-bottom:18px">
-        <div class="panel-h"><h2>UnTangled updates</h2><span class="sub">installed 0.1.16</span></div>
+        <div class="panel-h"><h2>TL Router UI updates</h2><span class="sub">installed 0.1.16</span></div>
         <div class="panel-b" id="updBody"></div>
       </div>
       <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
@@ -943,14 +943,14 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
     <section class="screen" id="screen-admin">
       <div class="page-head"><div><div class="breadcrumb">Advanced Settings</div><h1>Administration</h1><p>Router name, time, password, and your saved configurations.</p></div></div>
       <div class="panel" style="max-width:1000px;margin-bottom:18px"><div class="panel-h"><h2>General</h2></div><div class="panel-b">
-        <div class="form-row"><div class="lbl">Router name<span class="help" tabindex="0" role="note" aria-label="Help">?<span class="tip">The hostname shown on your network and in the title bar.</span></span></div><div class="ctl"><input type="text" value="UnTangled"></div></div>
+        <div class="form-row"><div class="lbl">Router name<span class="help" tabindex="0" role="note" aria-label="Help">?<span class="tip">The hostname shown on your network and in the title bar.</span></span></div><div class="ctl"><input type="text" value="TL-Router"></div></div>
         <div class="form-row"><div class="lbl">Time zone<span class="help" tabindex="0" role="note" aria-label="Help">?<span class="tip">Sets the clock used for logs and schedules (like Parental Controls).</span></span></div><div class="ctl"><select><option selected>Asia/Kolkata</option><option>UTC</option><option>America/New_York</option><option>America/Los_Angeles</option><option>Europe/London</option><option>Europe/Berlin</option><option>Asia/Singapore</option><option>Australia/Sydney</option></select></div></div>
         <div class="form-actions"><button class="btn primary" type="button" onclick="toast('System settings applied')">Apply</button></div>
       </div></div>
       <div class="panel" style="max-width:1000px;margin-bottom:18px"><div class="panel-h"><h2>Default page</h2></div><div class="panel-b">
-        <div class="form-row" style="border:0"><div class="lbl">Open UnTangled at http://router/<span class="help" tabindex="0" role="note" aria-label="Help">?<span class="tip">Makes UnTangled the page you land on when you type the router's address. LuCI, if installed, keeps working at /cgi-bin/luci — nothing is removed, and you can switch back any time.</span></span></div><div class="ctl"><label class="toggle"><input type="checkbox" checked onchange="toast(this.checked?'UnTangled is now the default page (simulated)':'Default page restored (simulated)')"><span class="track"></span><span class="knob"></span></label></div></div>
+        <div class="form-row" style="border:0"><div class="lbl">Open TL Router UI at http://router/<span class="help" tabindex="0" role="note" aria-label="Help">?<span class="tip">Makes TL Router UI the page you land on when you type the router's address. LuCI, if installed, keeps working at /cgi-bin/luci — nothing is removed, and you can switch back any time.</span></span></div><div class="ctl"><label class="toggle"><input type="checkbox" checked onchange="toast(this.checked?'TL Router UI is now the default page (simulated)':'Default page restored (simulated)')"><span class="track"></span><span class="knob"></span></label></div></div>
       </div></div>
-      <div class="panel" style="max-width:1000px;margin-bottom:18px"><div class="panel-h"><h2>Router password</h2><span class="sub">for signing in to UnTangled</span></div><div class="panel-b">
+      <div class="panel" style="max-width:1000px;margin-bottom:18px"><div class="panel-h"><h2>Router password</h2><span class="sub">for signing in to TL Router UI</span></div><div class="panel-b">
         <div class="form-row"><div class="lbl">New password<span class="help" tabindex="0" role="note" aria-label="Help">?<span class="tip">The router's admin login password (the same one SSH uses). Use at least 8 characters.</span></span></div><div class="ctl"><input type="password" id="admPw1" placeholder="New password"><button class="btn" type="button" onclick="var p=document.getElementById('admPw1');var s=p.type==='password';p.type=s?'text':'password';this.textContent=s?'Hide':'Show';">Show</button></div></div>
         <div class="form-row"><div class="lbl">Confirm password</div><div class="ctl"><input type="password" id="admPw2" placeholder="Re-enter password"></div></div>
         <div class="form-actions"><button class="btn primary" type="button" onclick="var a=document.getElementById('admPw1').value,b=document.getElementById('admPw2').value;if(a.length<8){toast('Choose a longer password (8+ characters)');}else if(a!==b){toast('Passwords do not match');}else{document.getElementById('admPw1').value='';document.getElementById('admPw2').value='';toast('Router password changed (simulated)');}">Change password</button></div>
@@ -976,7 +976,7 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
 
     <!-- EXTEND WI-FI -->
     <section class="screen" id="screen-extend">
-      <div class="page-head"><div><div class="breadcrumb">General</div><h1>Extend Wi-Fi</h1><p>Make your Wi-Fi reach further by connecting UnTangled to a network you already have.</p></div></div>
+      <div class="page-head"><div><div class="breadcrumb">General</div><h1>Extend Wi-Fi</h1><p>Make your Wi-Fi reach further by connecting TL Router UI to a network you already have.</p></div></div>
       <div class="panel" style="max-width:660px"><div class="panel-b" id="extBody"></div></div>
     </section>
 
@@ -1131,7 +1131,7 @@ details.adv .advb{padding:0 15px 15px;font-size:12.5px;color:var(--muted);line-h
   </div>
 </div>
 <div class="overlay top" id="cmdModal">
-  <div class="cmdbox" role="dialog" aria-modal="true" aria-label="Search UnTangled">
+  <div class="cmdbox" role="dialog" aria-modal="true" aria-label="Search TL Router UI">
     <div class="cmd-in"><svg><use href="#i-search"/></svg><input type="text" id="cmdInput" placeholder="Search settings, devices and actions…" autocomplete="off" spellcheck="false"></div>
     <div id="cmdResults" class="cmd-results"></div>
     <div class="cmd-foot"><span><b>↑↓</b> move</span><span><b>↵</b> open</span><span><b>esc</b> close</span></div>
@@ -1235,7 +1235,7 @@ function selectDevice(id){
   selectedId=id; markSelected();
   const body=$("detailBody"), title=$("detailTitle");
   if(id==="router"){ title.textContent="This Router";
-    body.innerHTML=`<div class="big"><div class="devicon"><svg><use href="#d-router"/></svg></div><div><b>RT-AX88U</b><div class="m">UnTangled</div></div></div>
+    body.innerHTML=`<div class="big"><div class="devicon"><svg><use href="#d-router"/></svg></div><div><b>RT-AX88U</b><div class="m">TL Router UI</div></div></div>
       <div class="kv"><span class="l">Firmware</span><span class="r">OpenWrt 24.10.0</span></div>
       <div class="kv"><span class="l">WAN IP</span><span class="r">203.0.113.42</span></div>
       <div class="kv"><span class="l">Gateway</span><span class="r">203.0.113.1</span></div>
@@ -1395,7 +1395,7 @@ function renderWanProtos(){
 function wizFields(){
   const p=wiz.proto;
   if(p==="dhcp") return `<div class="hint" style="padding:8px 0 16px">Nothing to enter — your provider assigns everything automatically. You can optionally set a hostname.</div>
-    <div class="form-row"><div class="lbl">Hostname<small>Optional, shown to your ISP</small></div><div class="ctl"><input type="text" value="UnTangled-Router"></div></div>`;
+    <div class="form-row"><div class="lbl">Hostname<small>Optional, shown to your ISP</small></div><div class="ctl"><input type="text" value="TL-Router"></div></div>`;
   if(p==="pppoe") return `
     <div class="form-row"><div class="lbl">Username${help("The PPPoE sign-in name from your ISP, often an email-style address.")}</div><div class="ctl"><input type="text" placeholder="name@isp.net"></div></div>
     <div class="form-row"><div class="lbl">Password</div><div class="ctl"><input type="password" placeholder="From your ISP"></div></div>
@@ -1496,7 +1496,7 @@ function sigBars(n){return `<span class="sig" style="color:var(--accent)">`+[1,2
 function renderExtend(){
   const b=$("extBody");
   if(ext.step==="scan"){
-    b.innerHTML=`<div class="ext-head"><div class="devicon"><svg><use href="#i-ext"/></svg></div><div><b style="font-size:15px">Choose a network to extend</b><div class="hint">Nearby Wi-Fi networks UnTangled can see.</div></div><button class="btn" id="extRescan" style="margin-left:auto">Rescan</button></div>`
+    b.innerHTML=`<div class="ext-head"><div class="devicon"><svg><use href="#i-ext"/></svg></div><div><b style="font-size:15px">Choose a network to extend</b><div class="hint">Nearby Wi-Fi networks TL Router UI can see.</div></div><button class="btn" id="extRescan" style="margin-left:auto">Rescan</button></div>`
       + nearby.map((n,i)=>`<div class="ext-net" data-net="${i}" tabindex="0" role="button">${sigBars(n.sig)}<span class="nm"><b>${n.ssid}</b></span>${n.lock?'<svg style="width:15px;height:15px;color:var(--muted)"><use href="#i-lock"/></svg>':'<span class="hint">open</span>'}</div>`).join("");
     b.querySelectorAll("[data-net]").forEach(r=>{
       const go=()=>{ext.net=nearby[+r.dataset.net];ext.step=ext.net.lock?"pass":"connecting";renderExtend();if(ext.step==="connecting")doConnect();};
@@ -1519,16 +1519,16 @@ function renderExtend(){
   else if(ext.step==="done"){
     b.innerHTML=`<div style="text-align:center"><div class="big-ic" style="margin:0 auto 12px"><svg><use href="#i-check"/></svg></div>
         <h3 style="margin:0 0 4px;font-size:18px">Your Wi-Fi now reaches further</h3>
-        <div class="hint">Devices near UnTangled now join <b>${ext.net.ssid}</b> and get internet through it.</div></div>
+        <div class="hint">Devices near TL Router UI now join <b>${ext.net.ssid}</b> and get internet through it.</div></div>
       <div class="ext-flow">
         <div class="fn"><div class="devicon"><svg><use href="#d-router"/></svg></div>Home router<br><span class="mono">${ext.net.ssid}</span></div>
         <span class="ar">→</span>
-        <div class="fn"><div class="devicon"><svg><use href="#i-wifi"/></svg></div>UnTangled<br>extending</div>
+        <div class="fn"><div class="devicon"><svg><use href="#i-wifi"/></svg></div>TL Router UI<br>extending</div>
         <span class="ar">→</span>
         <div class="fn"><div class="devicon"><svg><use href="#i-clients"/></svg></div>Your devices</div>
       </div>
       <div style="text-align:center"><button class="btn" id="extRedo">Extend a different network</button></div>
-      <details class="adv"><summary>Advanced details</summary><div class="advb">UnTangled joined <span class="mono">${ext.net.ssid}</span> as a Wi-Fi client on the radio that heard it, on a <span class="mono">wwan</span> network added to the <span class="mono">wan</span> firewall zone. Everything connected to this router goes online through that network by NAT, on its own subnet. The change is applied with a rollback timer: if you can't confirm it, the previous settings come back.</div></details>`;
+      <details class="adv"><summary>Advanced details</summary><div class="advb">TL Router UI joined <span class="mono">${ext.net.ssid}</span> as a Wi-Fi client on the radio that heard it, on a <span class="mono">wwan</span> network added to the <span class="mono">wan</span> firewall zone. Everything connected to this router goes online through that network by NAT, on its own subnet. The change is applied with a rollback timer: if you can't confirm it, the previous settings come back.</div></details>`;
     $("extRedo").addEventListener("click",()=>{ext.step="scan";ext.net=null;renderExtend();});
   }
 }
@@ -1722,24 +1722,24 @@ document.querySelectorAll("#screen-software [data-filter]").forEach(t=>t.addEven
   t.classList.add("active"); swFilter=t.dataset.filter; renderSoftware();
 }));
 $("swSearch").addEventListener("input",renderSoftware);
-/* ---------- UnTangled self-update (simulated; same steps as the app) ---------- */
+/* ---------- TL Router UI self-update (simulated; same steps as the app) ---------- */
 (function(){
   const body=$("updBody"); if(!body) return;
   let version="0.1.16";
   const row=(left,btn)=>`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:220px">${left}</div>${btn}</div>`;
   function idle(){
-    body.innerHTML=row('<span class="hint">Looks for a newer UnTangled in the package feed. The router needs to be online for this.</span>','<button class="btn primary" type="button" id="updCheck">Check for updates</button>');
+    body.innerHTML=row('<span class="hint">Looks for a newer TL Router UI in the package feed. The router needs to be online for this.</span>','<button class="btn primary" type="button" id="updCheck">Check for updates</button>');
     $("updCheck").onclick=()=>{ $("updCheck").disabled=true; $("updCheck").textContent="Checking…"; setTimeout(version==="0.1.16"?offer:current,900); };
   }
   function offer(){
     body.innerHTML=row('<div style="font-weight:700">Version 0.1.17 is available</div><div class="hint mono">untangled 0.1.16-1 → 0.1.17-1 · untangled-full 0.1.16-1 → 0.1.17-1</div>','<button class="btn primary" type="button" id="updNow">Update now</button>');
     $("updNow").onclick=()=>{
       body.innerHTML='<p style="margin:0;font-weight:600">Updating untangled to 0.1.17-1…</p><p class="hint" style="margin:6px 0 0">Keep this page open. It reloads by itself when the update is done.</p>';
-      setTimeout(()=>{ version="0.1.17"; document.querySelector("#screen-software .panel-h .sub").textContent="installed 0.1.17"; current(); toast("UnTangled updated (simulated)"); },2200);
+      setTimeout(()=>{ version="0.1.17"; document.querySelector("#screen-software .panel-h .sub").textContent="installed 0.1.17"; current(); toast("TL Router UI updated (simulated)"); },2200);
     };
   }
   function current(){
-    body.innerHTML=row('<span style="font-weight:600;color:var(--good)">UnTangled is up to date.</span>','<button class="btn" type="button" id="updAgain">Check again</button>');
+    body.innerHTML=row('<span style="font-weight:600;color:var(--good)">TL Router UI is up to date.</span>','<button class="btn" type="button" id="updAgain">Check again</button>');
     $("updAgain").onclick=idle;
   }
   idle();

@@ -41,7 +41,7 @@
   function cancel() { stop.abort(); error = details = ''; stage = 'choose'; }
   async function install() {
     if (!image) return;
-    if (!confirm(`Install OpenWrt ${image.version}? The router restarts and the network is down for a few minutes.${keep ? '' : ' All settings and UnTangled itself will be erased.'}`)) return;
+    if (!confirm(`Install OpenWrt ${image.version}? The router restarts and the network is down for a few minutes.${keep ? '' : ' All settings and TL Router UI itself will be erased.'}`)) return;
     begin('installing');
     try { await installImage(image, keep, (text) => (progress = { text, pct: 0 })); }
     catch (e) { return failed(e, 'built'); }
@@ -56,7 +56,7 @@
     {#if stage === 'flashing'}
       <p style="margin:0"><b>Installing OpenWrt {image?.version}…</b></p>
       <p class="hint" style="margin:6px 0 0">Do not unplug the router. It restarts by itself, which takes a few minutes.
-        {keep ? 'This page reloads when the router is back.' : 'After that it has its factory settings, usually at 192.168.1.1, without UnTangled.'}</p>
+        {keep ? 'This page reloads when the router is back.' : 'After that it has its factory settings, usually at 192.168.1.1, without TL Router UI.'}</p>
     {:else if stage === 'installing'}
       <p style="margin:0"><b>{progress.text}</b></p>
       <p class="hint" style="margin:6px 0 0">Keep this page open.</p>
@@ -68,7 +68,7 @@
     {:else if stage === 'built' && image}
       <div class="kv"><span class="l">Ready to install</span><span class="r">OpenWrt {image.version} {image.revision}</span></div>
       <div class="kv"><span class="l">File</span><span class="r"><a href={image.url} style="color:var(--accent)">{image.name}</a></span></div>
-      <div class="form-row"><div class="lbl">Keep settings<Help text="On: your settings and UnTangled stay. Off: the router starts with factory settings, without UnTangled." /></div>
+      <div class="form-row"><div class="lbl">Keep settings<Help text="On: your settings and TL Router UI stay. Off: the router starts with factory settings, without TL Router UI." /></div>
         <div class="ctl"><label class="toggle"><input type="checkbox" aria-label="Keep settings" bind:checked={keep} /><span class="track"></span><span class="knob"></span></label></div></div>
       <p class="hint" style="margin:6px 0 0">Download a backup first, under Backup &amp; restore.</p>
       <div class="form-actions"><button class="btn" on:click={cancel}>Cancel</button><button class="btn primary" on:click={install}>Install</button></div>

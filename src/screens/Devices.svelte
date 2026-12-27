@@ -157,7 +157,7 @@
     { key: 'name', label: 'Device' },
     { key: 'network', label: 'Last network' },
     { key: 'status', label: 'Status' },
-    { key: 'first', label: 'First seen', help: 'When the router first saw this device. Devices that were there before UnTangled was installed show the time of that installation. After “Remove from network” it starts again.' },
+    { key: 'first', label: 'First seen', help: 'When the router first saw this device. Devices that were there before TL Router UI was installed show the time of that installation. After “Remove from network” it starts again.' },
     { key: 'ip', label: 'IP address' },
     { key: 'fixed', label: 'Fixed IP', help: 'Always give this device the same local address. Useful for port forwarding, printers, servers and NAS.' },
     { key: 'dns', label: 'DNS', help: 'The DNS servers this device has to use, whatever is set on the device itself: a primary and maybe a secondary one. “default”: it follows the DHCP page. To change it, give the device a fixed IP first.' }

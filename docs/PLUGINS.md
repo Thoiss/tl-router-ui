@@ -1,4 +1,4 @@
-# UnTangled Plugins
+# TL Router UI Plugins
 
 A LuCI-style modular system: installing a plugin **enriches the UI at runtime** —
 new nav entries, screens, and command-palette actions — **without rebuilding the

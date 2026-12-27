@@ -81,9 +81,9 @@ export async function saveRebootSchedule(s: RebootSchedule): Promise<void> {
   await call('file', 'exec', { command: '/etc/init.d/cron', params: ['restart'] }).catch(() => {});
 }
 
-// ---- Default page: make http://router/ open UnTangled ----------------------
+// ---- Default page: make http://router/ open TL Router UI ----------------------
 // uhttpd's index_page is an ordered list; our package ships /www/untangled-home.html
-// (a redirect to /untangled/). Putting it first makes "/" land on UnTangled while
+// (a redirect to /untangled/). Putting it first makes "/" land on TL Router UI while
 // /untangled/ still serves its own index.html. LuCI's files are never touched.
 const HOME = 'untangled-home.html';
 

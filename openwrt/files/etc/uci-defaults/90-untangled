@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ensure uhttpd exposes the /ubus JSON-RPC endpoint UnTangled talks to.
+# Ensure uhttpd exposes the /ubus JSON-RPC endpoint TL Router UI talks to.
 uci -q batch <<'EOF'
 set uhttpd.main.ubus_prefix='/ubus'
 EOF

@@ -1,8 +1,8 @@
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="site/logo-dark.svg"><img src="site/logo.svg" alt="UnTangled" width="420"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/logo-dark.svg"><img src="site/logo.svg" alt="TL Router UI" width="420"></picture>
 
-### My personal fork of UnTangled, a web interface for OpenWrt
+### A web interface for OpenWrt, my personal fork of UnTangled
 
 ![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-00B5E2)
 ![Built with Svelte 5](https://img.shields.io/badge/built%20with-Svelte%205-FF3E00)
@@ -18,7 +18,7 @@
 >
 > Looking for the maintained version, also for older OpenWrt versions? Use the **[original project](https://github.com/bidhata/untangled)**.
 
-## What is UnTangled?
+## What is TL Router UI?
 
 A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. It uses what OpenWrt already has (UCI, ubus, rpcd and uhttpd) and sends no telemetry. The [original README](https://github.com/bidhata/untangled#readme) describes all features.
 
@@ -56,7 +56,7 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - See, add, change and turn off IPv4 and IPv6 routes, under Network.
 
 **Firmware**
-- Search for a newer OpenWrt and install it with your packages, settings and UnTangled itself (attended sysupgrade, as in LuCI).
+- Search for a newer OpenWrt and install it with your packages, settings and TL Router UI itself (attended sysupgrade, as in LuCI).
 - Installing an image file works again.
 
 **Software**
@@ -107,7 +107,7 @@ ssh root@192.168.1.1 "rm -rf /www/untangled/assets && tar -xzf /tmp/untangled.ta
 
 **4. Open** `http://192.168.1.1/untangled/` and sign in with your router account.
 
-**5. Press Update now once** under System → Software. This installs UnTangled as a package, so the router keeps track of it from then on.
+**5. Press Update now once** under System → Software. This installs TL Router UI as a package, so the router keeps track of it from then on.
 
 This also replaces an older copy, and the package feed of the original project if you had that. Your settings stay as they are.
 
@@ -117,9 +117,9 @@ System → Software → **Check for updates** → **Update now**. The page reloa
 
 - Updates come from [this fork's own feed](https://thoiss.github.io/tl-router-ui/), and the router checks their signature.
 - If the router also has the feed of the original project, Update now stops and says so. Otherwise the original could replace this version.
-- After a firmware upgrade UnTangled may say "copied by hand" again. Press Update now once more.
+- After a firmware upgrade TL Router UI may say "copied by hand" again. Press Update now once more.
 
-**Going back.** Remove UnTangled first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Do not press Update now then: it brings back the newest version. Your settings stay.
+**Going back.** Remove TL Router UI first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Do not press Update now then: it brings back the newest version. Your settings stay.
 
 ```powershell
 ssh root@192.168.1.1 "apk del untangled; rm -f /etc/apk/repositories.d/untangled.list /etc/apk/keys/untangled.pem"

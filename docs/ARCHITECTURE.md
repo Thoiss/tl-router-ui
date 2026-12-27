@@ -1,4 +1,4 @@
-# UnTangled — Architecture
+# TL Router UI — Architecture
 
 *A web interface for OpenWRT, offered as an easier alternative to LuCI, for non-technical and technical users alike.*
 
@@ -20,7 +20,7 @@ Target platform: OpenWRT 23.05 or newer (opkg on stable releases, apk on snapsho
 
 ### Non-goals
 - Replacing the OpenWRT backend. UCI, ubus, rpcd and uhttpd are reused unchanged.
-- Replacing LuCI. UnTangled installs beside it and touches no LuCI files.
+- Replacing LuCI. TL Router UI installs beside it and touches no LuCI files.
 - Proprietary vendor features (AiProtection, AiMesh). OpenWRT equivalents are mapped where they exist (adblock, banIP, SQM, dawn).
 - Fleet or multi-router management.
 

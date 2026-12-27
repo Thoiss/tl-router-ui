@@ -128,7 +128,7 @@ export async function listPackages(): Promise<SoftwareList> {
     packages: [],
     message:
       "Could not read the package list. The router's package manager (opkg/apk) " +
-      'did not respond, or the UnTangled ACL does not allow running it.'
+      'did not respond, or the TL Router UI ACL does not allow running it.'
   };
 }
 
