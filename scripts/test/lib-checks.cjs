@@ -134,19 +134,76 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const s6 = dx('uci show dhcp.lan | grep -E "\\.(ra|dhcpv6|ndp|dns)=" | tr "\\n" " "; echo; uci show dhcp.wan6 | grep -cE "\\.(ra|dhcpv6|ndp|master)="');
   ok('ipv6 server: relay leftovers removed', /ra='server'/.test(s6) && !/ndp/.test(s6) && s6.split('\n')[1] === '0', s6);
 
-  // ---- LAN: DNS servers for DHCP clients, other DHCP options left alone
-  dx("uci -q delete dhcp.lan.dhcp_option; uci add_list dhcp.lan.dhcp_option='42,192.168.1.1'; uci commit dhcp");
-  const lan = await L.lan.loadLan();
-  await L.lan.saveLan({ ...lan, routerDns: false, dns: '192.168.1.53, 9.9.9.9' });
+  // ---- Static routes, IPv4 and IPv6
+  const R = L.routes, blank = { id: '', gateway: '', iface: 'lan', metric: '', enabled: true, extra: [], active: null };
+  const why = (r, others = []) => R.routeProblem({ ...blank, ...r }, others);
+  ok('routes: input checks', !why({ target: '10.9.0.0/16', gateway: '192.168.1.2' }) && !why({ target: '10.9.0.7' }) && !why({ target: 'fd00:9::/64', gateway: 'fe80::1' })
+    && /10\.9\.0\.0\/16/.test(why({ target: '10.9.1.0/16' })) && why({ target: '10.9.0.0/33' }) && why({ target: 'fd00::1::2/64' }) && why({ target: 'x' }) && /IPv4/.test(why({ target: '10.9.0.0/16', gateway: 'fe80::1' }))
+    && /already/.test(why({ target: 'FD00:9:0::/64' }, [{ ...blank, id: 'a', target: 'fd00:9::/64' }])) && !why({ target: '10.9.0.0/16', metric: '5' }, [{ ...blank, id: 'a', target: '10.9.0.0/16' }]));
+  // As LuCI or an older config may have left it: target + netmask, and options this screen does not manage.
+  dx('uci add network route; uci set network.@route[-1].interface=lan; uci set network.@route[-1].target=10.77.0.0; uci set network.@route[-1].netmask=255.255.0.0; uci set network.@route[-1].gateway=192.168.1.2; uci set network.@route[-1].mtu=1400; uci commit network; /etc/init.d/network reload; sleep 3');
+  const kernel = () => dx('ip route show | grep -E "^10\\.(77|78)"; ip -6 route show | grep "^fd00:78"').replace(/ +/g, ' ');
+  const list = async () => (await R.loadRoutes()).routes, keep = async () => { await L.ubus.uciConfirm(); await sleep(3000); };
+  let rt = (await list())[0];
+  ok('routes: existing route is read', rt.target === '10.77.0.0/16' && rt.gateway === '192.168.1.2' && rt.active === true && rt.extra.join() === 'mtu 1400', JSON.stringify(rt) + ' ' + kernel());
+  await R.saveRoute({ ...rt, gateway: '192.168.1.3', metric: '7' }, rt); await keep();
+  ok('routes: changed, other options kept', /10\.77\.0\.0\/16 via 192\.168\.1\.3 .*metric 7/.test(kernel()) && dx('uci show network | grep -E "route.*(mtu|netmask)"') === "network.@route[0].mtu='1400'", kernel());
+  await R.saveRoute({ ...blank, target: '10.78.0.0/24', gateway: '192.168.1.4' }); await keep();
+  await R.saveRoute({ ...blank, target: 'fd00:78::/64' }); await keep();
+  ok('routes: IPv4 and IPv6 added', /10\.78\.0\.0\/24 via 192\.168\.1\.4/.test(kernel()) && /fd00:78::\/64 dev br-lan/.test(kernel()) && (await list()).length === 3 && (await list()).every((r) => r.active), kernel());
+  rt = (await list())[0];
+  await R.saveRoute({ ...rt, enabled: false }, rt); await keep();
+  ok('routes: turned off but not removed', !/10\.77/.test(kernel()) && (await list())[0].enabled === false && (await list())[0].active === false, kernel());
+  await R.deleteRoute((await list())[1].id); await L.ubus.uciRollback(); await sleep(3000);
+  ok('routes: a refused removal comes back', /10\.78/.test(kernel()) && (await list()).length === 3, kernel());
+  for (let n = 3; n; n--) { await R.deleteRoute((await list())[0].id); await L.ubus.uciConfirm(); }
+  await sleep(3000);
+  ok('routes: removed', kernel() === '' && dx('uci show network | grep -c "=route"') === '0', kernel());
+
+  // ---- DHCP per network
+  const lan = await L.lan.loadLan(), D = L.dhcp;
+  dx("uci -q delete dhcp.lan.dhcp_option; uci add_list dhcp.lan.dhcp_option='42,192.168.1.1'; uci add_list dhcp.lan.dhcp_option='tag:tv,66,192.168.1.9'; uci commit dhcp");
+  const dconf = () => dx('cat /var/etc/dnsmasq.conf.* | grep -E "dhcp-(range|option)"'), dopt = () => dx('uci -q get dhcp.lan.dhcp_option');
+  const nets = async () => (await D.loadDhcp()), dnet = async (n = 'lan') => (await nets()).find((x) => x.name === n);
+  const keepDhcp = async (c, o) => { const r = await D.saveDhcp(c, o); await L.ubus.uciConfirm(); await sleep(2000); return r; };
+  let dl = await dnet();
+  ok('dhcp: only inside networks, options read', (await nets())[0].name === 'lan' && !(await nets()).some((x) => /^wan|loopback/.test(x.name)) && dl.ntp === '192.168.1.1' && dl.custom.length === 1 && dl.enabled, (await nets()).map((x) => x.name).join());
+  const bad = (x) => D.dhcpProblem({ ...dl, ...x }, dl);
+  ok('dhcp: input checks', !bad({}) && bad({ start: '200', limit: '100' }) && bad({ gateway: '10.0.0.1' }) && bad({ dns: '1.1.1' }) && bad({ domain: 'a b' }) && bad({ leasetime: 'x' }) && bad({ custom: [{ code: '300', value: 'x' }] }) && /Gateway/.test(bad({ custom: [{ code: '3', value: '1.1.1.1' }] })) && !bad({ custom: [{ code: '66', value: 'boot' }] })
+    && JSON.stringify(D.dhcpRange({ ...dl, start: '100', limit: '150' })) === '{"first":"192.168.1.100","last":"192.168.1.249"}');
+  await keepDhcp({ ...dl, start: '50', limit: '20', leasetime: '30m', dns: '192.168.1.53, 9.9.9.9', gateway: '192.168.1.2', domain: 'home.lan', knownOnly: true, custom: [...dl.custom, { code: '66', value: 'boot.lan' }] }, dl);
+  ok('dhcp: range, options and known devices only reach dnsmasq', dopt() === '3,192.168.1.2 6,192.168.1.53,9.9.9.9 15,home.lan 42,192.168.1.1 tag:tv,66,192.168.1.9 66,boot.lan' && /192\.168\.1\.50,static,255\.255\.255\.0,30m/.test(dconf()) && /lan,66,boot\.lan/.test(dconf()), dopt() + ' ' + dconf());
+  dl = await dnet();
+  const saved = dx('uci show dhcp.lan');
+  ok('dhcp: an option dnsmasq refuses is undone at once', (await D.saveDhcp({ ...dl, custom: [{ code: '28', value: 'abc' }] }, dl)) === false && (await sleep(4000), dx('uci show dhcp.lan')) === saved && dx('ubus call service list \'{"name":"dnsmasq"}\' | grep -c "\\"running\\": true"') === '1');
+  dl = await dnet();
+  await keepDhcp({ ...dl, enabled: false, start: 'x' }, dl);
+  const off = dx('uci get dhcp.lan.dhcpv4; uci get dhcp.lan.start; uci -q get dhcp.lan.ignore') + ' ' + dconf();
+  dl = await dnet();
+  ok('dhcp: off for IPv4 only, other settings kept', /^disabled\n50 /.test(off) && !/set:lan,/.test(off.replace(/dhcp-option.*/g, '')) && !dl.enabled, off);
+  await keepDhcp({ ...dl, enabled: true, start: '100', limit: '150', leasetime: '12h', dns: '', gateway: '', domain: '', knownOnly: false, custom: [] }, dl);
+  ok('dhcp: on again, back to the router keeps the other option', dopt() === '42,192.168.1.1' && /192\.168\.1\.100,192\.168\.1\.249,255\.255\.255\.0,12h/.test(dconf()), dopt() + ' ' + dconf());
+  // A network without a dhcp section, and a lease that becomes a fixed address.
+  dx("uci set network.iot=interface; uci set network.iot.proto=static; uci set network.iot.device=br-iot; uci set network.iot.ipaddr=192.168.7.1; uci set network.iot.netmask=255.255.255.0; uci set network.briot=device; uci set network.briot.type=bridge; uci set network.briot.name=br-iot; uci set network.briot.bridge_empty=1; uci commit network; /etc/init.d/network reload; sleep 3");
+  const iot = await dnet('iot');
+  await keepDhcp({ ...iot, enabled: true, limit: '10' }, iot);
+  ok('dhcp: first use on another network', iot.enabled === false && iot.id === '' && /192\.168\.7\.100,192\.168\.7\.109/.test(dconf()) && (await dnet('iot')).enabled, dconf());
+  dx('/etc/init.d/dnsmasq stop; echo "$(($(date +%s)+3600)) 02:00:00:00:00:31 192.168.1.131 camera *" >> /tmp/dhcp.leases; /etc/init.d/dnsmasq start; sleep 2');
+  const cam = async () => (await D.loadAddresses()).find((a) => a.mac === '02:00:00:00:00:31');
+  const c1 = await cam();
+  await L.devices.reserveIp(c1.mac, c1.ip, c1.name, c1.hostId, c1.dns); await sleep(1500);
+  const c2 = await cam();
+  await L.devices.removeReservation(c2.mac, c2.hostId); await sleep(1500);
+  ok('dhcp: lease listed, made fixed and back', !c1.fixed && c1.name === 'camera' && c1.expires > 3000 && c2.fixed && c2.ip === '192.168.1.131' && c2.leaseIp === c2.ip && !(await cam()).fixed, JSON.stringify([c1, c2]));
+
+  // ---- DNS servers of the router itself, on the WAN
+  dx("uci -q delete network.wan.peerdns; uci -q delete network.wan.dns; uci add_list network.wan.dns=1.1.1.1; uci -q get network.wan6 || uci set network.wan6=interface; uci set network.wan6.proto=dhcpv6; uci -q delete network.wan6.peerdns; uci commit network");
+  const w1 = await L.wan.loadWan();
+  await L.wan.saveWan({ ...w1, dns: '9.9.9.9 2620:fe::fe' });
   await L.ubus.uciConfirm();
-  await sleep(2000);
-  const lanDns = dx('uci get dhcp.lan.dhcp_option; cat /var/etc/dnsmasq.conf.* | grep dhcp-option');
-  ok('lan dns: option 6 added next to the existing one', /^6,192\.168\.1\.53,9\.9\.9\.9 42,192\.168\.1\.1\n/.test(lanDns), lanDns);
-  const lan2 = await L.lan.loadLan();
-  await L.lan.saveLan({ ...lan2, routerDns: true });
-  await L.ubus.uciConfirm();
-  await sleep(1500);
-  ok('lan dns: back to the router keeps the other option', lan2.dns === '192.168.1.53 9.9.9.9' && dx('uci get dhcp.lan.dhcp_option') === '42,192.168.1.1');
+  await sleep(4000);
+  const wdns = dx('uci get network.wan.dns; uci get network.wan6.peerdns; grep nameserver /tmp/resolv.conf.d/resolv.conf.auto');
+  ok('wan dns: static keeps its servers, primary and secondary in order, none of the ISP over IPv6', w1.proto === 'static' && !w1.peerdns && w1.dns === '1.1.1.1' && wdns === '9.9.9.9 2620:fe::fe\n0\nnameserver 9.9.9.9\nnameserver 2620:fe::fe', wdns);
 
   // ---- Devices: a taken address is reported, a block sits before the zone rules
   const [M1, M2] = ['02:00:00:00:00:11', '02:00:00:00:00:12'];
@@ -158,6 +215,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(1500);
   const dnsOn = dx('grep -hE "dhcp-(host|option)" /var/etc/dnsmasq.conf.* | grep untangled_dns; nft list ruleset | grep "DNS: printer"; fw4 check 2>&1 | tail -1');
   ok('devices: own DNS server in dnsmasq and fw4', (await own()).dns === '192.168.1.53' && /set:untangled_dns_/.test(dnsOn) && /tag:untangled_dns_\w+,6,192\.168\.1\.53/.test(dnsOn) && /dnat ip to 192\.168\.1\.53:53/.test(dnsOn) && /masquerade/.test(dnsOn) && /ipv6 udp dport 53/.test(dnsOn) && /passes/.test(dnsOn), dnsOn);
+  await L.devices.reserveIp(M1, '192.168.1.71', 'printer', (await own()).reserveId, '192.168.1.53 9.9.9.9');
+  await sleep(1500);
+  const dns2 = dx('grep -h "dhcp-option=tag:untangled_dns" /var/etc/dnsmasq.conf.*; nft list ruleset | grep "dnat.*DNS: printer"');
+  const two = (await own()).dns;
+  await L.devices.reserveIp(M1, '192.168.1.71', 'printer', (await own()).reserveId, '192.168.1.53');
+  await sleep(1500);
+  ok('devices: secondary DNS server handed out and not redirected, gone again after', two === '192.168.1.53 9.9.9.9' && /,6,192\.168\.1\.53,9\.9\.9\.9/.test(dns2) && /ip daddr != 9\.9\.9\.9.*dnat ip to 192\.168\.1\.53:53/.test(dns2) && !/9\.9\.9\.9/.test(dx('uci show firewall; nft list ruleset; uci show dhcp | grep untangled_dns')), dns2);
   await L.devices.reserveIp(M1, '192.168.1.71', 'printer', (await own()).reserveId, '');
   await sleep(1500);
   ok('devices: own DNS server removed without a trace', (await own()).reservedIp === '192.168.1.71' && dx('uci show | grep -c untangled_dns') === '0' && dx('nft list ruleset | grep -c "DNS: printer"') === '0');
@@ -189,6 +253,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await L.limits.saveLimit({ kind: 'network', id: 'lan', dev: 'br-lan', down: 0, up: 0 });
   // fw4 empties its table on a reload, so names stay behind without rules.
   ok('limits: removed, no rule left', (await L.limits.loadLimits()).limits.length === 0 && dx('nft list ruleset | grep -cE "limit rate over|@untangled_"') === '0' && /passes/.test(dx('fw4 check 2>&1')));
+
+  // ---- Attended sysupgrade: what is asked for, and what survives
+  const A = L.attended;
+  ok('upgrade: only newer releases, own series first', A.newerReleases(['25.12.7', '24.10.8'], '24.10.7').join() === '24.10.8,25.12.7' && !A.newerReleases(['25.12.7', '24.10.8'], '25.12.7').length
+    && A.newerReleases(['25.12.10', '24.10.8'], '25.12.9').join() === '25.12.10' && A.newerReleases(['25.12.0'], '25.12.0-rc2').length === 1);
+  ok('upgrade: untangled left out, what it needs asked for, renames applied', A.packagesToRequest(['untangled-full', 'nano'], ['nano', 'untangled', 'cgi-io', 'ucode-mod-uloop']).join() === 'cgi-io,nano,ucode-mod-uloop'
+    && A.packagesToRequest(['nano'], ['nano', 'cgi-io']).join() === 'nano' && A.applyPackageChanges(['auc', 'nano', 'gone'], [{ source: 'auc', target: 'owut', revision: 5 }, { source: 'gone', revision: 5 }, { source: 'nano', target: 'x', revision: 9 }], 6).join() === 'owut,nano');
+  const imgs = ['combined', 'combined-efi'].flatMap((type) => ['ext4', 'squashfs'].map((filesystem) => ({ type, filesystem })));
+  const efiImg = A.selectImage(imgs, { target: 'x86/64', filesystem: 'squashfs', efi: true });
+  ok('upgrade: image fits the way the router starts', efiImg.type === 'combined-efi' && efiImg.filesystem === 'squashfs' && !A.selectImage(imgs, { target: 'x86/64', filesystem: 'ubifs', efi: false }));
+  await L.firmware.setKeepSelf(L.firmware.UPGRADE_KEEP);
+  dx('/etc/init.d/untangled-devices enable; mkdir -p /www/untangled/assets; touch /www/untangled/assets/a.js; sysupgrade -b /tmp/keep-test.tgz');
+  const inBackup = () => dx('tar tzf /tmp/keep-test.tgz | grep -c untangled/assets/a.js; tar tzf /tmp/keep-test.tgz | grep -E "acl.d/untangled.json|sbin/untangled-devices|init.d/untangled-devices|rc.d/S96untangled" | wc -l').replace(/\s+/g, ' ');
+  const kept = inBackup();
+  await L.firmware.setKeepSelf('');
+  dx('sysupgrade -b /tmp/keep-test.tgz');
+  ok('upgrade: UnTangled goes along, and not in an ordinary backup', kept === '1 4' && inBackup() === '0 0', kept + ' / ' + inBackup());
+  dx('rm -f /tmp/keep-test.tgz /www/untangled/assets/a.js');
 
   // ---- USB / SMB with samba4 as the installed server
   const u = await L.usb.loadUsb();

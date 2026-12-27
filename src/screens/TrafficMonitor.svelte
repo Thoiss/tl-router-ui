@@ -90,7 +90,7 @@
       const key = `dev:${mac}`;
       const client = clients.get(mac) ?? {
         id: mac.replace(/:/g, ''), mac, name: d.name || d.ip || mac, ip: d.ip, kind: 'd-generic',
-        band: d.band, signal: 0, online: true, ssid: d.net, port: d.port
+        band: d.band, signal: 0, online: true, ssid: d.net, port: d.port, first: d.first
       };
       const known = d.down != null && d.up != null;
       const rate = known ? feed(key, t, d.down!, d.up!) : null;

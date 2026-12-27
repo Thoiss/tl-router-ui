@@ -84,20 +84,22 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 
 | Screen | ubus / source |
 |---|---|
-| Network Map, Devices | `system board/info`, CPU usage from `/proc/stat`, `network.interface dump`, `network.device status`, `luci-rpc getHostHints` + `getDHCPLeases`; Wi-Fi band and signal from `hostapd.<ifname> get_clients`, falling back to `iwinfo assoclist`; reservations and blocks in `uci dhcp`/`firewall`; a DNS server for one device is a `dhcp` tag with option 6 plus `untangled_dns_<mac>_*` firewall sections (DNAT of port 53, IPv6 DNS refused; `src/lib/deviceDns.ts`); Wake-on-LAN via `etherwake`; online state, last network, throughput history and device removal from the `untangled.devices` service (5.4) |
+| Network Map, Devices | `system board/info`, CPU usage from `/proc/stat`, `network.interface dump`, `network.device status`, `luci-rpc getHostHints` + `getDHCPLeases`; Wi-Fi band and signal from `hostapd.<ifname> get_clients`, falling back to `iwinfo assoclist`; reservations and blocks in `uci dhcp`/`firewall`; own DNS servers for one device are a `dhcp` tag with option 6 plus `untangled_dns_<mac>_*` firewall sections (DNAT of port 53 to the primary, except to the secondary, IPv6 DNS refused; `src/lib/deviceDns.ts`); Wake-on-LAN via `etherwake`; online state, last network, throughput history and device removal from the `untangled.devices` service (5.4) |
 | Traffic Monitor | `network.device status` counters polled at 1 s; per device `untangled.devices list` every 2 s |
 | Usage History | `vnstat --json`, `nlbw` (each degrades independently) |
 | Wireless, Guest | `uci wireless` (+ `network`, `dhcp`, `firewall` for guest provisioning), `network.wireless status` |
 | Extend Wi-Fi | `iwinfo scan` on every radio; joins as a client (`sta`) on the radio that heard the network, `wwan` (DHCP) added to the `wan` firewall zone (routed/NAT, no relayd bridge); applied with rollback-confirm |
 | Network Protection | `uci adblock`, `uci banip` enable flags; link to AdGuard Home when present |
-| Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp` (LAN: DNS servers for devices are DHCP option 6 in `dhcp.lan.dhcp_option`); WAN protocols dhcp / pppoe / static |
+| DHCP | `uci dhcp`: one `dhcp` section per static network outside the masquerading zones; gateway, DNS, domain and NTP are options 3, 6, 15 and 42 in `dhcp_option`. Off is `dhcpv4 disabled`, so IPv6 keeps working. After an apply `service list` tells if dnsmasq still runs; if not, the change is rolled back at once. Addresses: `luci-rpc getDHCPLeases` + `host` sections |
+| Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp`; WAN protocols dhcp / pppoe / static |
+| Static Routes | `uci network` sections `route` and `route6`; which ones are in use from `network.interface dump`; applied with rollback-confirm |
 | Dynamic DNS, QoS, Dual WAN | `uci ddns`, `sqm`, `mwan3` + their init scripts |
 | Bandwidth limits (QoS page) | `/etc/nftables.d/90-untangled-limits.nft`, included by fw4: one chain after its forward chain that drops what is above the rate, per MAC or per network device. The `# limit` lines in it are the stored settings; every save runs `fw4 check` first and is undone if that fails (`src/lib/limits.ts`) |
 | Port Forwarding, Firewall, DMZ | `uci firewall` redirects and zones |
 | VPN | `uci network` WireGuard interfaces and peers (paste keys; no key generation), `uci openvpn` + profile written with `file write` |
 | Tailscale | `tailscale status/up/down` via `file.exec` |
 | Administration | `uci system`, `luci setPassword`, scheduled reboot in `/etc/crontabs/root`, default-page toggle in `uci uhttpd` |
-| Firmware | upload via `cgi-io`; `rpc-sys upgrade_test` then `upgrade_start`; backup `sysupgrade -b` + `cgi-io` download; restore `sysupgrade -r` |
+| Firmware | attended sysupgrade like LuCI (`src/lib/attended.ts`): `rpc-sys packagelist`, build server `api/v1`, then the same test and flash; own files are kept through `/lib/upgrade/keep.d/untangled-self`. By hand: upload via `cgi-io`; `rpc-sys upgrade_test` then `upgrade_start`; backup `sysupgrade -b` + `cgi-io` download; restore `sysupgrade -r` |
 | USB Storage | `/proc/mounts`, `uci ksmbd`, `uci minidlna` |
 | Software | `apk list --installed` or `opkg list-installed`, read-only |
 | System Log | `log read` |
@@ -110,7 +112,7 @@ Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the sc
 
 | Method | Does |
 |---|---|
-| `list` | every device seen: online, last network (SSID and band, or LAN port), last seen, IP, byte counters |
+| `list` | every device seen: online, last network (SSID and band, or LAN port), first and last seen, IP, byte counters |
 | `history {minutes}` | WAN throughput, one sample a minute, up to 24 h |
 | `remove {mac, refuse}` | disconnects the device and deletes its lease, `dhcp` host entry and `Block:` rule. With `refuse`: MAC deny list on every access point, `ip ignore` host entry `untangled_refused_<mac>`, and a `Block:` rule |
 | `allow {mac}` | undoes a refusal, restoring allow lists it was taken off |

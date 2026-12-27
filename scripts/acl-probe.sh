@@ -53,6 +53,8 @@ expect ALLOW "read /proc/mounts"                         $SID file read '{"path"
 expect ALLOW "read /proc/stat"                           $SID file read '{"path":"/proc/stat"}'
 expect ALLOW "write /etc/crontabs/root"                  $SID file write '{"path":"/etc/crontabs/root","data":"# untangled test\n","mode":384}'
 expect ALLOW "write bandwidth limits"                  $SID file write '{"path":"/etc/nftables.d/90-untangled-limits.nft","data":"# untangled test\n","mode":420}'
+expect ALLOW "stat /sys/firmware/efi"                    $SID file stat '{"path":"/sys/firmware/efi"}'
+expect ALLOW "write the keep list for an upgrade"        $SID file write '{"path":"/lib/upgrade/keep.d/untangled-self","data":"","mode":420}'
 expect ALLOW "exec fw4 check"                           $SID file exec '{"command":"/sbin/fw4","params":["check"]}'
 expect ALLOW "write /etc/openvpn/x.ovpn"                 $SID file write '{"path":"/etc/openvpn/x.ovpn","data":"client\n","mode":384}'
 expect ALLOW "uci get dhcp"                              $SID uci get '{"config":"dhcp"}'
@@ -60,6 +62,8 @@ expect ALLOW "uci get network"                           $SID uci get '{"config"
 echo "[admin: things an attacker would try]"
 expect DENY  "exec /bin/sh -c id"                        $SID file exec '{"command":"/bin/sh","params":["-c","id"]}'
 expect DENY  "write another nftables file"              $SID file write '{"path":"/etc/nftables.d/evil.nft","data":"x","mode":420}'
+expect DENY  "write another keep list"                 $SID file write '{"path":"/lib/upgrade/keep.d/evil","data":"x","mode":420}'
+expect DENY  "stat /etc/shadow"                        $SID file stat '{"path":"/etc/shadow"}'
 expect DENY  "exec fw4 flush"                           $SID file exec '{"command":"/sbin/fw4","params":["flush"]}'
 expect DENY  "exec sh via PATH"                          $SID file exec '{"command":"sh","params":["-c","id"]}'
 expect DENY  "exec /etc/init.d/samba4 stop (not granted)"     $SID file exec '{"command":"/etc/init.d/samba4","params":["stop"]}'
@@ -85,7 +89,7 @@ expect DENY  "write /etc/openvpn/x.sh (not .ovpn)"       $SID file write '{"path
 expect DENY  "file list /"                               $SID file list '{"path":"/"}'
 expect DENY  "file remove /etc/rc.local (outside grants)" $SID file remove '{"path":"/etc/rc.local"}'
 echo "[cgi-io scopes]"
-for q in '"cgi-io","upload","write"' '"cgi-io","download","read"' '"file","/tmp/firmware.img","write"' '"file","/tmp/untangled-backup.tar.gz","read"'; do
+for q in '"cgi-io","upload","write"' '"cgi-io","download","read"' '"file","/tmp/firmware.bin","write"' '"file","/tmp/untangled-backup.tar.gz","read"'; do
   set -- $(echo $q | tr -d '"' | tr ',' ' ')
   r=$(docker exec $C ubus call session access "{\"ubus_rpc_session\":\"$SID\",\"scope\":\"$1\",\"object\":\"$2\",\"function\":\"$3\"}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["access"])')
   [ "$r" = True ] && echo "  PASS  access $1 $2 $3 = $r" || { echo "  FAIL  access $1 $2 $3 = $r"; fail=1; }

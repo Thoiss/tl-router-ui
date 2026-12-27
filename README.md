@@ -31,8 +31,9 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 **Devices**
 - Search, and sorting on every column.
 - A fixed IP that is already in use is refused, with a message that says who has it.
-- A DNS server per device. The router hands it out and also redirects devices that have their own DNS server built in.
+- A primary and secondary DNS server per device. The router hands it out and also redirects devices that have their own DNS server built in.
 - Blocking internet also ends the connections a device already has open.
+- See when a device was first seen.
 - Devices can be removed from the network.
 
 **Traffic**
@@ -44,8 +45,19 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - Same layout as Wireless, and next to it in the menu.
 - Wireless can turn off your main network and leave the guest network on.
 
-**LAN**
-- Choose which DNS servers devices get through DHCP.
+**Internet (WAN)**
+- Set a primary and secondary DNS server for the router itself.
+
+**DHCP**
+- Address range, lease time, DNS servers, gateway and other DHCP options per network, also for the guest network.
+- See which addresses are handed out, and make one fixed.
+
+**Static Routes**
+- See, add, change and turn off IPv4 and IPv6 routes, under Network.
+
+**Firmware**
+- Search for a newer OpenWrt and install it with your packages, settings and UnTangled itself (attended sysupgrade, as in LuCI).
+- Installing an image file works again.
 
 **Removed**
 - The UPnP and Parental Controls screens.

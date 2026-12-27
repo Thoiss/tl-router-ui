@@ -13,6 +13,7 @@ export interface Tracked {
   port: string;          // interface or LAN port it was last seen on
   ip: string;
   name: string;
+  first: number | null;  // epoch seconds, first seen by the router
   last: number;          // epoch seconds, last seen online
   down: number | null;   // bytes sent to the device; null = cannot be known
   up: number | null;     // bytes received from the device
@@ -36,7 +37,7 @@ export async function getTracked(): Promise<Map<string, Tracked> | null> {
       online: !!d?.online, net: text(d?.net),
       band: BANDS.includes(d?.band) ? d.band : '?',
       port: text(d?.port), ip: text(d?.ip), name: text(d?.name),
-      last: count(d?.last) ?? 0, down: count(d?.down), up: count(d?.up)
+      first: count(d?.first), last: count(d?.last) ?? 0, down: count(d?.down), up: count(d?.up)
     });
   }
   return out;
