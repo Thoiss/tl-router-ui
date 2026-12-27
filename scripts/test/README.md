@@ -22,6 +22,10 @@ docker rm -f untangled-test         # when done
 scripts/test/run.sh box25 18082 ghcr.io/openwrt/rootfs:x86_64-25.12.6
 ```
 
+A package that the OpenWrt feed does not have is named in a warning, and the rest
+is still installed. Without `samba4-server` (25.12.7 has none) the SMB checks show
+`SKIP`.
+
 `run.sh` builds the app, boots a fresh router, and runs three suites. It exits
 non-zero if any check fails and leaves the container running so you can look
 (`http://127.0.0.1:18080/untangled/`, login `ut` / `test1234`).

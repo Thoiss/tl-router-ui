@@ -8,6 +8,8 @@ const HN = 'Host' + (Date.now() % 100000);
 const dx = (cmd) => execFileSync('docker', ['exec', C, 'sh', '-c', cmd + '; true']).toString().trim();
 const res = [];
 const ok = (name, pass, info = '') => { res.push(pass); console.log((pass ? 'PASS' : 'FAIL') + '  ' + name + (info ? '  -- ' + info : '')); };
+let skipped = 0;
+const skip = (name, why) => { skipped++; console.log('SKIP  ' + name + '  -- ' + why); };
 const flat = (s) => s.replace(/\n/g, ' | ');
 
 (async () => {
@@ -91,15 +93,17 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   const smb = pg.locator('.panel:has(h2:has-text("Network file sharing"))');
   // The seeded router has exactly one drive (/mnt/usb); the container's own
   // sd*/bind mounts must not be listed, and a system folder must be refused.
-  let t5 = '(no SMB server installed)';
-  if (await smb.locator('input[type="checkbox"]').count()) {
+  ok('USB: only the real drive listed', mounted.startsWith('1'), mounted);
+  if (dx('[ -x /etc/init.d/samba4 ] || [ -x /etc/init.d/ksmbd ] && echo yes') !== 'yes') {
+    skip('USB: a system folder is refused', 'no SMB server is installed on this router');
+  } else {
     await smb.locator('input[type="checkbox"]').check({ force: true });
     await smb.locator('input[type="text"]').fill('/overlay');
     await smb.locator('button:has-text("Apply")').click();
-    t5 = await lastToast();
+    const t5 = await lastToast();
+    const shares = dx('(uci -q show ksmbd; uci -q show samba4) | grep -c "share$"');
+    ok('USB: a system folder is refused', shares === '0' && /attached drive/.test(t5), 'toast "' + t5 + '"; shares=' + shares);
   }
-  const shares = dx('(uci -q show ksmbd; uci -q show samba4) | grep -c "share$"');
-  ok('USB: only the real drive listed, a system folder is refused', mounted.startsWith('1') && shares === '0' && /attached drive/.test(t5), mounted + '; toast "' + t5 + '"; shares=' + shares);
 
   // 6. DDNS provider name exists on the router
   await nav('ddns', 'Dynamic DNS');
@@ -126,6 +130,6 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   ok('logout works even when the session already expired', !!(await pg.$('input[autocomplete="username"]')));
   ok('no uncaught page errors', errs.length === 0, errs.join('; '));
   await b.close();
-  console.log(res.every(Boolean) ? '=== ALL UI CHECKS PASSED ===' : '=== SOME UI CHECKS FAILED ===');
+  console.log(res.every(Boolean) ? '=== ALL UI CHECKS PASSED' + (skipped ? ' (' + skipped + ' skipped)' : '') + ' ===' : '=== SOME UI CHECKS FAILED ===');
   process.exit(res.every(Boolean) ? 0 : 1);
 })().catch((e) => { console.log('SCRIPT FAIL', e.message.split('\n')[0]); process.exit(1); });

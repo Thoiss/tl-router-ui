@@ -20,6 +20,8 @@ const L = require(require('path').resolve(BUNDLE));
 const dx = (cmd) => { try { return execFileSync('docker', ['exec', C, 'sh', '-c', cmd + '; true']).toString().trim(); } catch (e) { return ('ERR ' + (e.stdout || '') + (e.stderr || '')).trim(); } };
 const res = [];
 const ok = (name, pass, info = '') => { res.push(!!pass); console.log((pass ? 'PASS' : 'FAIL') + '  ' + name + (info ? '  -- ' + String(info).replace(/\n/g, ' | ') : '')); };
+let skipped = 0;
+const skip = (name, why) => { skipped++; console.log('SKIP  ' + name + '  -- ' + why); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -274,17 +276,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---- USB / SMB with samba4 as the installed server
   const u = await L.usb.loadUsb();
-  ok('usb: detects samba4 and a real mount only', u.smb.installed && u.smb.server === 'samba4' && u.mounts.length === 1 && u.mounts[0].mountpoint === '/mnt/usb', JSON.stringify({ smb: u.smb, mounts: u.mounts.map((m) => m.mountpoint) }));
+  ok('usb: only the real mount is listed', u.mounts.length === 1 && u.mounts[0].mountpoint === '/mnt/usb', JSON.stringify(u.mounts.map((m) => m.mountpoint)));
   ok('usb: shareablePath', L.usb.shareablePath('/mnt/usb/media', u.mounts) && !L.usb.shareablePath('/overlay', u.mounts) && !L.usb.shareablePath('/mnt/usb/../../etc', u.mounts) && !L.usb.shareablePath('/mnt', u.mounts));
-  await L.usb.setSmb(true, '/mnt/usb', u.smb.id, u.smb.server);
-  await sleep(2500);
-  const smb = dx('uci show samba4 | grep -E "sambashare|UnTangled|/mnt/usb" | tr "\\n" " "; echo; uci -q show ksmbd | grep -c share; grep -c "UnTangled" /var/etc/smb.conf /etc/samba/smb.conf 2>/dev/null | tr "\\n" " "');
-  ok('usb: share written to samba4 (not ksmbd) and rendered into smb.conf', /=sambashare/.test(smb) && /path='\/mnt\/usb'/.test(smb) && /:[1-9]/.test(smb), smb);
-  const u2 = await L.usb.loadUsb();
-  await L.usb.setSmb(false, '/mnt/usb', u2.smb.id, u2.smb.server);
-  await sleep(1500);
-  ok('usb: turning sharing off removes the samba4 share', dx('uci show samba4 | grep -c "=sambashare"') === '0');
+  // Not every release has samba4-server in its feed (25.12.7 does not).
+  if (dx('[ -x /etc/init.d/samba4 ] && echo yes') !== 'yes') {
+    skip('usb: samba4 sharing', 'samba4-server is not installed on this router');
+  } else {
+    ok('usb: detects samba4', u.smb.installed && u.smb.server === 'samba4', JSON.stringify(u.smb));
+    await L.usb.setSmb(true, '/mnt/usb', u.smb.id, u.smb.server);
+    await sleep(2500);
+    const smb = dx('uci show samba4 | grep -E "sambashare|UnTangled|/mnt/usb" | tr "\\n" " "; echo; uci -q show ksmbd | grep -c share; grep -c "UnTangled" /var/etc/smb.conf /etc/samba/smb.conf 2>/dev/null | tr "\\n" " "');
+    ok('usb: share written to samba4 (not ksmbd) and rendered into smb.conf', /=sambashare/.test(smb) && /path='\/mnt\/usb'/.test(smb) && /:[1-9]/.test(smb), smb);
+    const u2 = await L.usb.loadUsb();
+    await L.usb.setSmb(false, '/mnt/usb', u2.smb.id, u2.smb.server);
+    await sleep(1500);
+    ok('usb: turning sharing off removes the samba4 share', dx('uci show samba4 | grep -c "=sambashare"') === '0');
+  }
 
-  console.log(res.every(Boolean) ? '=== ALL LIBRARY CHECKS PASSED ===' : '=== SOME LIBRARY CHECKS FAILED ===');
+  console.log(res.every(Boolean) ? '=== ALL LIBRARY CHECKS PASSED' + (skipped ? ' (' + skipped + ' skipped)' : '') + ' ===' : '=== SOME LIBRARY CHECKS FAILED ===');
   process.exit(res.every(Boolean) ? 0 : 1);
 })().catch((e) => { console.log('LIBRARY CHECKS CRASHED', e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : e); process.exit(1); });

@@ -5,14 +5,24 @@
 # Set the password first: package install scripts add system users, and a
 # passwd run that overlaps them has been seen to wait on the account-file lock.
 printf 'test1234\ntest1234\n' | passwd root >/dev/null 2>&1
+# One package the feed does not have makes apk refuse the whole list, so what
+# does not install together is tried one by one. What is still missing is named
+# on stderr; checks that need it are skipped or fail.
+add_all() { # install command, then packages
+  cmd=$1; shift
+  $cmd "$@" >/dev/null 2>&1 && return
+  missing=
+  for p in "$@"; do $cmd "$p" >/dev/null 2>&1 || missing="$missing $p"; done
+  [ -z "$missing" ] || echo "WARNING: could not install:$missing" >&2
+}
 # opkg on 23.05 / 24.10, apk on 25.12+ and snapshot
 if command -v apk >/dev/null 2>&1; then
   apk update >/dev/null 2>&1
-  apk add uhttpd uhttpd-mod-ubus rpcd rpcd-mod-file rpcd-mod-luci wifi-scripts mwan3 samba4-server ddns-scripts ddns-scripts-noip cgi-io >/dev/null 2>&1
+  add_all "apk add" uhttpd uhttpd-mod-ubus rpcd rpcd-mod-file rpcd-mod-luci wifi-scripts mwan3 samba4-server ddns-scripts ddns-scripts-noip cgi-io
   /etc/init.d/rpcd enable; /etc/init.d/uhttpd enable
 else
   opkg update >/dev/null 2>&1
-  opkg install mwan3 samba4-server ddns-scripts ddns-scripts-noip cgi-io >/dev/null 2>&1
+  add_all "opkg install" mwan3 samba4-server ddns-scripts ddns-scripts-noip cgi-io
 fi
 uci set rpcd.ut=login
 uci set rpcd.ut.username=ut
