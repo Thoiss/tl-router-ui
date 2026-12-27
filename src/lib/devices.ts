@@ -41,7 +41,7 @@ function values(r: unknown): Record<string, any> {
 
 interface Reservation { id: string; mac: string; ip: string; name: string; dns: string; }
 
-async function loadReservations(): Promise<Reservation[]> {
+export async function loadReservations(): Promise<Reservation[]> {
   const v = values(await uciGet('dhcp'));
   const out: Reservation[] = [];
   for (const [id, s] of Object.entries<any>(v)) {

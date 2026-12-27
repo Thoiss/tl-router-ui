@@ -1,6 +1,6 @@
 // A DNS server for one device, next to its fixed IP. Two layers:
 //   1. DHCP: the device's `host` entry carries a tag, and a `config tag` section
-//      gives that tag option 6. This wins from the DNS servers of the LAN page.
+//      gives that tag option 6. This wins from the DNS servers of the DHCP page.
 //   2. Firewall, for devices that ignore DHCP (a built-in 8.8.8.8): their DNS
 //      traffic is redirected to the server by MAC. DNS over IPv6 is refused,
 //      so they fall back to IPv4.

@@ -44,8 +44,12 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - Same layout as Wireless, and next to it in the menu.
 - Wireless can turn off your main network and leave the guest network on.
 
-**LAN**
-- Choose which DNS servers devices get through DHCP.
+**Internet (WAN)**
+- Set a primary and secondary DNS server for the router itself.
+
+**DHCP**
+- Address range, lease time, DNS servers, gateway and other DHCP options per network, also for the guest network.
+- See which addresses are handed out, and make one fixed.
 
 **Removed**
 - The UPnP and Parental Controls screens.

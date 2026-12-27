@@ -1,5 +1,5 @@
 // usage: node ui-checks.cjs <container> <port>   (run.sh does this, last: it
-// deletes dhcp.lan to force a failed save, and ends by restarting rpcd)
+// breaks one save on purpose, and ends by restarting rpcd)
 const { chromium } = require('playwright-core');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -70,12 +70,13 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   ok('config backup downloads', !!dl && size > 500, dl ? name + ', ' + size + ' bytes' : 'no download; toast: ' + (await lastToast()));
 
   // 4. a failed save must not leak into the next apply
-  dx('uci delete dhcp.lan; uci commit dhcp');
   const lanBefore = dx('uci get network.lan.ipaddr'); // '192.168.1.1' or, on 25.12+, '192.168.1.1/24'
   await nav('lan', 'LAN');
   await pg.locator('.form-row:has-text("Router address") input').first().fill('192.168.9.1');
+  await pg.route('**/ubus', (r) => (/"apply"/.test(r.request().postData() || '') ? r.abort() : r.continue()));   // after the change is staged
   await pg.locator('.form-actions button:has-text("Apply")').click();
   const t4 = await lastToast();
+  await pg.unroute('**/ubus');
   const dialog = await pg.$('.dlg');
   await nav('admin', 'Administration');
   await pg.locator('.form-row:has-text("Router name") input').fill(HN);

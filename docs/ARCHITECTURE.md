@@ -90,7 +90,8 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | Wireless, Guest | `uci wireless` (+ `network`, `dhcp`, `firewall` for guest provisioning), `network.wireless status` |
 | Extend Wi-Fi | `iwinfo scan` on every radio; joins as a client (`sta`) on the radio that heard the network, `wwan` (DHCP) added to the `wan` firewall zone (routed/NAT, no relayd bridge); applied with rollback-confirm |
 | Network Protection | `uci adblock`, `uci banip` enable flags; link to AdGuard Home when present |
-| Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp` (LAN: DNS servers for devices are DHCP option 6 in `dhcp.lan.dhcp_option`); WAN protocols dhcp / pppoe / static |
+| DHCP | `uci dhcp`: one `dhcp` section per static network outside the masquerading zones; gateway, DNS, domain and NTP are options 3, 6, 15 and 42 in `dhcp_option`. Off is `dhcpv4 disabled`, so IPv6 keeps working. After an apply `service list` tells if dnsmasq still runs; if not, the change is rolled back at once. Addresses: `luci-rpc getDHCPLeases` + `host` sections |
+| Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp`; WAN protocols dhcp / pppoe / static |
 | Dynamic DNS, QoS, Dual WAN | `uci ddns`, `sqm`, `mwan3` + their init scripts |
 | Bandwidth limits (QoS page) | `/etc/nftables.d/90-untangled-limits.nft`, included by fw4: one chain after its forward chain that drops what is above the rate, per MAC or per network device. The `# limit` lines in it are the stored settings; every save runs `fw4 check` first and is undone if that fails (`src/lib/limits.ts`) |
 | Port Forwarding, Firewall, DMZ | `uci firewall` redirects and zones |

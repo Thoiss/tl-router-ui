@@ -24,6 +24,7 @@
   import UsbApps from '../screens/UsbApps.svelte';
   import Firmware from '../screens/Firmware.svelte';
   import Lan from '../screens/Lan.svelte';
+  import Dhcp from '../screens/Dhcp.svelte';
   import Ipv6 from '../screens/Ipv6.svelte';
   import Administration from '../screens/Administration.svelte';
   import Software from '../screens/Software.svelte';
@@ -62,6 +63,7 @@
     usb: UsbApps,
     firmware: Firmware,
     lan: Lan,
+    dhcp: Dhcp,
     ipv6: Ipv6,
     admin: Administration,
     software: Software,
