@@ -17,6 +17,7 @@ trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/www/tl-router-ui" "$T/etc/apk/keys" "$T/etc/apk/repositories.d"
 cp -r "$OPENWRT/files/." "$T/"
 cp -r "$DIST/." "$T/www/tl-router-ui/"
+cat "$ROOT/COPYRIGHT" "$ROOT/LICENSE" > "$T/www/tl-router-ui/LICENSE.txt"
 cp "$KEY" "$T/etc/apk/keys/tl-router-ui.pem"
 cp "$OPENWRT/tl-router-ui.list" "$T/etc/apk/repositories.d/tl-router-ui.list"
 find "$T" -type f -exec chmod 644 {} +

@@ -95,7 +95,7 @@ A plugin is its own `.apk`/`.ipk` that:
   `uci-defaults`/postinst script (and removes it on uninstall),
 - ships an rpcd ACL fragment for any ubus object or `file` command it needs that
   the core ACL does not already grant,
-- declares `DEPENDS:=+untangled`.
+- declares `DEPENDS:=+tl-router-ui`.
 
 **Trust.** A plugin runs with the full session of the logged-in user and can call
 anything the ACL allows that user. Install plugins only from feeds you trust.
