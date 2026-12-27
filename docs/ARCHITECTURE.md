@@ -84,7 +84,7 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 
 | Screen | ubus / source |
 |---|---|
-| Network Map, Devices | `system board/info`, CPU usage from `/proc/stat`, `network.interface dump`, `network.device status`, `luci-rpc getHostHints` + `getDHCPLeases`; Wi-Fi band and signal from `hostapd.<ifname> get_clients`, falling back to `iwinfo assoclist`; reservations and blocks in `uci dhcp`/`firewall`; a DNS server for one device is a `dhcp` tag with option 6 plus `untangled_dns_<mac>_*` firewall sections (DNAT of port 53, IPv6 DNS refused; `src/lib/deviceDns.ts`); Wake-on-LAN via `etherwake`; online state, last network, throughput history and device removal from the `untangled.devices` service (5.4) |
+| Network Map, Devices | `system board/info`, CPU usage from `/proc/stat`, `network.interface dump`, `network.device status`, `luci-rpc getHostHints` + `getDHCPLeases`; Wi-Fi band and signal from `hostapd.<ifname> get_clients`, falling back to `iwinfo assoclist`; reservations and blocks in `uci dhcp`/`firewall`; own DNS servers for one device are a `dhcp` tag with option 6 plus `untangled_dns_<mac>_*` firewall sections (DNAT of port 53 to the primary, except to the secondary, IPv6 DNS refused; `src/lib/deviceDns.ts`); Wake-on-LAN via `etherwake`; online state, last network, throughput history and device removal from the `untangled.devices` service (5.4) |
 | Traffic Monitor | `network.device status` counters polled at 1 s; per device `untangled.devices list` every 2 s |
 | Usage History | `vnstat --json`, `nlbw` (each degrades independently) |
 | Wireless, Guest | `uci wireless` (+ `network`, `dhcp`, `firewall` for guest provisioning), `network.wireless status` |
@@ -111,7 +111,7 @@ Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the sc
 
 | Method | Does |
 |---|---|
-| `list` | every device seen: online, last network (SSID and band, or LAN port), last seen, IP, byte counters |
+| `list` | every device seen: online, last network (SSID and band, or LAN port), first and last seen, IP, byte counters |
 | `history {minutes}` | WAN throughput, one sample a minute, up to 24 h |
 | `remove {mac, refuse}` | disconnects the device and deletes its lease, `dhcp` host entry and `Block:` rule. With `refuse`: MAC deny list on every access point, `ip ignore` host entry `untangled_refused_<mac>`, and a `Block:` rule |
 | `allow {mac}` | undoes a refusal, restoring allow lists it was taken off |

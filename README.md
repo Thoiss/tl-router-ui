@@ -31,8 +31,9 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 **Devices**
 - Search, and sorting on every column.
 - A fixed IP that is already in use is refused, with a message that says who has it.
-- A DNS server per device. The router hands it out and also redirects devices that have their own DNS server built in.
+- A primary and secondary DNS server per device. The router hands it out and also redirects devices that have their own DNS server built in.
 - Blocking internet also ends the connections a device already has open.
+- See when a device was first seen.
 - Devices can be removed from the network.
 
 **Traffic**

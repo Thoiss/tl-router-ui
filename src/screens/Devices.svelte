@@ -29,8 +29,11 @@
     catch { error = 'Could not read the device list from the router.'; }
     finally { loading = false; }
   }
+  /** The DNS servers as typed, in the form of `dns`. */
+  const drafted = (r: DeviceRow) => [r.draftDns, r.draftDns2].map((d) => d.trim()).filter(Boolean).join(' ');
+  const clearError = (r: DeviceRow) => { if (ipError.mac === r.mac) ipError = { mac: '', msg: '', dns: false }; };
   // Keep the status current, but never replace a row somebody is working on.
-  const inUse = () => !!busy || !!editing || !!removing || !!menuOpen || rows.some((r) => r.reservedIp && (r.draftIp !== r.reservedIp || r.draftDns !== r.dns));
+  const inUse = () => !!busy || !!editing || !!removing || !!menuOpen || rows.some((r) => r.reservedIp && (r.draftIp !== r.reservedIp || drafted(r) !== r.dns));
   async function refresh() {
     if (inUse()) return;
     try {
@@ -46,31 +49,33 @@
     const fail = (msg: string) => { ipError = { mac: r.mac, msg, dns: false }; };
     ipError = { mac: '', msg: '', dns: false };
     if (!isIpv4(ip)) { fail('Enter a valid IP address (e.g. 192.168.1.50).'); return; }
-    if (ip === r.dns) { fail(`${ip} is the DNS server set for this device. Choose another address.`); return; }
+    if (r.dns.split(' ').includes(ip)) { fail(`${ip} is a DNS server set for this device. Choose another address.`); return; }
     busy = r.mac;
     try {
       const taken = await ipTakenBy(r.mac, ip);
       if (taken) { fail(`${taken} Choose another address.`); return; }
       await reserveIp(r.mac, ip, r.name, r.reserveId, r.dns);
       toast(`Fixed IP ${ip} set for ${r.name}`);
-      const typed = r.draftDns !== r.dns ? r.draftDns : null;   // not saved yet: keep it
+      const typed = drafted(r) !== r.dns ? { draftDns: r.draftDns, draftDns2: r.draftDns2 } : null;   // not saved yet: keep it
       await load();
-      if (typed !== null) rows = rows.map((x) => (x.mac === r.mac ? { ...x, draftDns: typed } : x));
+      if (typed !== null) rows = rows.map((x) => (x.mac === r.mac ? { ...x, ...typed } : x));
     } catch { toast('Could not set the fixed IP'); }
     finally { busy = ''; }
   }
-  /** Give a device with a fixed IP its own DNS server, or '' for the default. */
-  async function saveDns(r: DeviceRow, value: string) {
+  /** Give a device with a fixed IP its own DNS servers, or '' for the default. */
+  async function saveDns(r: DeviceRow, dns: string) {
     if (!r.reservedIp) return;
-    const dns = value.trim();
+    const servers = dns.split(/\s+/).filter(Boolean);
     const fail = (msg: string) => { ipError = { mac: r.mac, msg, dns: true }; };
     ipError = { mac: '', msg: '', dns: false };
-    if (dns && !isIpv4(dns)) { fail('Enter one IPv4 address (e.g. 1.1.1.1), or leave it empty for the default.'); return; }
-    if (dns && dns === r.reservedIp) { fail('A device cannot be its own DNS server here: its lookups would go round in circles.'); return; }
+    if (dns && !r.draftDns.trim()) { fail('Enter the primary DNS server too.'); return; }
+    if (servers.length > 2 || !servers.every(isIpv4)) { fail('Enter one IPv4 address in each field (e.g. 1.1.1.1), or leave both empty for the default.'); return; }
+    if (servers.length === 2 && servers[0] === servers[1]) { fail('The secondary DNS server is the same as the primary one.'); return; }
+    if (servers.includes(r.reservedIp)) { fail('A device cannot be its own DNS server here: its lookups would go round in circles.'); return; }
     busy = r.mac;
     try {
       await reserveIp(r.mac, r.reservedIp, r.name, r.reserveId, dns);
-      toast(dns ? `${r.name} now uses DNS server ${dns}` : `${r.name} uses the default DNS server`);
+      toast(dns ? `${r.name} now uses DNS server ${servers.join(' and ')}` : `${r.name} uses the default DNS server`);
       const typed = r.draftIp !== r.reservedIp ? r.draftIp : null;   // not saved yet: keep it
       await load();
       if (typed !== null) rows = rows.map((x) => (x.mac === r.mac ? { ...x, draftIp: typed } : x));
@@ -147,14 +152,15 @@
     : rows;
 
   // Without a chosen column the list keeps the order of loadDevices().
-  type SortKey = 'name' | 'network' | 'status' | 'ip' | 'fixed' | 'dns';
+  type SortKey = 'name' | 'network' | 'status' | 'first' | 'ip' | 'fixed' | 'dns';
   const columns: { key: SortKey; label: string; help?: string }[] = [
     { key: 'name', label: 'Device' },
     { key: 'network', label: 'Last network' },
     { key: 'status', label: 'Status' },
+    { key: 'first', label: 'First seen', help: 'When the router first saw this device. Devices that were there before UnTangled was installed show the time of that installation. After “Remove from network” it starts again.' },
     { key: 'ip', label: 'IP address' },
     { key: 'fixed', label: 'Fixed IP', help: 'Always give this device the same local address. Useful for port forwarding, printers, servers and NAS.' },
-    { key: 'dns', label: 'DNS', help: 'The DNS server this device has to use, whatever is set on the device itself. “default”: it follows the DNS setting of the LAN page. To change it, give the device a fixed IP first.' }
+    { key: 'dns', label: 'DNS', help: 'The DNS servers this device has to use, whatever is set on the device itself: a primary and maybe a secondary one. “default”: it follows the DHCP page. To change it, give the device a fixed IP first.' }
   ];
   let sortKey: SortKey | null = null;
   let sortDir: 1 | -1 = 1;
@@ -169,9 +175,10 @@
       case 'name': return r.name;
       case 'network': return r.band === 'wired' ? `Wired ${r.port}` : r.ssid || r.band !== '?' ? `${r.ssid || 'Wi-Fi'} ${bandName[r.band]}` : '';
       case 'status': return `${r.refused ? 3 : r.online ? 0 : r.online === null ? 1 : 2}${r.blocked ? 1 : 0}`;
+      case 'first': return r.first ? String(r.first).padStart(12, '0') : '';
       case 'ip': return ipValue(r.ip);
       case 'fixed': return r.refused ? '' : ipValue(r.reservedIp);
-      case 'dns': return r.refused ? '' : ipValue(r.dns) || 'default';
+      case 'dns': return r.refused ? '' : ipValue(r.dns.split(' ')[0]) || 'default';
     }
   }
   function sorted(list: DeviceRow[], key: SortKey | null, dir: 1 | -1): DeviceRow[] {
@@ -182,6 +189,8 @@
       return dir * x.localeCompare(y, undefined, { numeric: true }) || a.name.localeCompare(b.name);
     });
   }
+  const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const clock = (t: number) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   $: view = sorted(shown, sortKey, sortDir);
   $: onlineCount = rows.filter((r) => r.online).length;
   $: statusKnown = !rows.some((r) => r.online === null);
@@ -254,6 +263,7 @@
                   {#if r.blocked}<span class="statechip st-paused">Internet blocked</span>{/if}
                 {/if}
               </td>
+              <td class="nw">{#if r.first}{day(r.first)}<small class="time">{clock(r.first)}</small>{:else}<span class="hint">—</span>{/if}</td>
               <td class="mono nw">{r.ip || '—'}</td>
               <td>
                 {#if r.refused}
@@ -275,15 +285,23 @@
                 {#if r.refused}
                   <span class="hint">—</span>
                 {:else}
-                  <span class="dnsval mono" class:own={r.dns} title={r.reservedIp ? undefined : 'Reserve a fixed IP to choose a DNS server for this device'}>{r.dns || 'default'}</span>
+                  <span class="dnsval mono" class:own={r.dns} title={r.reservedIp ? undefined : 'Reserve a fixed IP to choose a DNS server for this device'}>{r.dns.replace(' ', ', ') || 'default'}</span>
                   {#if r.reservedIp}
                     <div class="fixip dnsedit">
-                      <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns} placeholder="e.g. 1.1.1.1" spellcheck="false" aria-label={`DNS server for ${r.name}`}
+                      <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns} placeholder="Primary" spellcheck="false" aria-label={`Primary DNS server for ${r.name}`}
                         aria-invalid={ipError.mac === r.mac && ipError.dns} on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '', dns: false })}
-                        on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, r.draftDns); }} />
-                      <button class="btn sm" on:click={() => saveDns(r, r.draftDns)} disabled={busy === r.mac || r.draftDns.trim() === r.dns}>Save</button>
-                      {#if r.dns}<button class="btn sm ghost" title="Back to the default DNS server" on:click={() => saveDns(r, '')} disabled={busy === r.mac}>✕</button>{/if}
+                        on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, drafted(r)); }} />
+                      <button class="btn sm" on:click={() => saveDns(r, drafted(r))} disabled={busy === r.mac || drafted(r) === r.dns}>Save</button>
+                      {#if r.dns}<button class="btn sm ghost" title="Back to the default DNS servers" on:click={() => saveDns(r, '')} disabled={busy === r.mac}>✕</button>{/if}
                     </div>
+                    {#if r.draftDns.trim() || r.draftDns2.trim()}
+                      <div class="fixip dnsedit">
+                        <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns2} placeholder="Secondary" spellcheck="false" aria-label={`Secondary DNS server for ${r.name}`}
+                          title="Optional. The device may use either one at any time, so a second server that does not block ads lets some through."
+                          aria-invalid={ipError.mac === r.mac && ipError.dns} on:input={() => clearError(r)}
+                          on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, drafted(r)); }} />
+                      </div>
+                    {/if}
                   {/if}
                   {#if ipError.mac === r.mac && ipError.dns}<div class="iperr" role="alert">{ipError.msg}</div>{/if}
                 {/if}
@@ -293,7 +311,7 @@
             </tr>
           {/each}
           {#if !shown.length}
-            <tr><td colspan="7" style="color:var(--muted);padding:22px">{rows.length ? `No devices match “${query.trim()}”.` : 'No devices seen yet.'}</td></tr>
+            <tr><td colspan="8" style="color:var(--muted);padding:22px">{rows.length ? `No devices match “${query.trim()}”.` : 'No devices seen yet.'}</td></tr>
           {/if}
         </tbody>
       </table>
@@ -304,7 +322,7 @@
   <details class="adv" style="max-width:900px"><summary>Advanced details</summary><div class="advb">
     <b>Status</b> comes from the router: Wi-Fi devices are online while connected, wired ones for up to 5 minutes after their last traffic.
     <b>Fixed IP</b> is a <span class="mono">config host</span> entry in <span class="mono">/etc/config/dhcp</span> (static DHCP lease by MAC).
-    <b>DNS</b> for one device is a <span class="mono">config tag</span> in the same file, plus firewall sections named <span class="mono">untangled_dns_…</span> that redirect its DNS traffic to that server and refuse DNS over IPv6. Encrypted DNS (DoH, such as “secure DNS” in a browser, or DoT) cannot be redirected; switch that off on the device.
+    <b>DNS</b> for one device is a <span class="mono">config tag</span> in the same file, plus firewall sections named <span class="mono">untangled_dns_…</span> that redirect its DNS traffic to the primary server, except what it sends to the secondary one, and refuse DNS over IPv6. Encrypted DNS (DoH, such as “secure DNS” in a browser, or DoT) cannot be redirected; switch that off on the device.
     <b>Block internet</b> is a <span class="mono">config rule</span> in <span class="mono">/etc/config/firewall</span> (<span class="mono">src * → dest wan</span>, <span class="mono">src_mac</span>, target <span class="mono">REJECT</span>), named <span class="mono">Block: …</span>; connections the device has open are ended at the same time.
     <b>Wake</b> runs <span class="mono">etherwake</span> on the router, so that package must be installed.
     <b>Remove from network</b> disconnects the device and deletes its lease, fixed IP, name and block. Kept off, its MAC is also put on the deny list of every Wi-Fi network, ignored by DHCP and blocked from the internet. A wired device with a hand-set address can then still reach your local network; unplug it.
@@ -319,6 +337,7 @@
 <style>
   .devtable tr.offline .cname b { color: var(--muted); }
   .nw { white-space: nowrap; }
+  .time { display: block; color: var(--muted); font-size: 12px; }
   .act { text-align: right; width: 44px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .devtable th, .devtable td { padding-left: 8px; padding-right: 8px; }

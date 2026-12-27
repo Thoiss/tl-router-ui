@@ -24,14 +24,16 @@ export interface DeviceRow {
   reservedIp: string | null;   // fixed IP, if a dhcp host entry exists
   reserveId: string | null;    // dhcp section id
   draftIp: string;             // editable value bound in the UI
-  dns: string;                 // its own DNS server, '' when it follows the network
+  dns: string;                 // its own DNS servers, primary first; '' when it follows the network
   draftDns: string;
+  draftDns2: string;
+  first: number | null;        // epoch seconds, when the router first saw it
   blocked: boolean;
   blockId: string | null;      // firewall rule id
   refused: boolean;            // removed and kept off the network
 }
 
-const blank = { dns: '', draftDns: '', reservedIp: null, reserveId: null, blocked: false, blockId: null, refused: false };
+const blank = { dns: '', draftDns: '', draftDns2: '', reservedIp: null, reserveId: null, blocked: false, blockId: null, refused: false };
 
 const text = (v: unknown): string => (v == null ? '' : String(Array.isArray(v) ? v[0] : v));
 
@@ -79,7 +81,7 @@ export async function loadDevices(): Promise<DeviceRow[]> {
   for (const c of clients) {
     byMac.set(c.mac, {
       mac: c.mac, name: c.name, ip: c.ip, online: c.online, ssid: c.ssid, port: c.port,
-      band: c.band, signal: c.signal, kind: c.kind, draftIp: c.ip, ...blank
+      band: c.band, signal: c.signal, kind: c.kind, first: c.first, draftIp: c.ip, ...blank
     });
   }
   const ensure = (mac: string): DeviceRow => {
@@ -87,7 +89,7 @@ export async function loadDevices(): Promise<DeviceRow[]> {
     if (!row) {
       row = {
         mac, name: mac, ip: '', online: false, ssid: '', port: '',
-        band: '?', signal: 0, kind: 'd-generic', draftIp: '', ...blank
+        band: '?', signal: 0, kind: 'd-generic', first: null, draftIp: '', ...blank
       };
       byMac.set(mac, row);
     }
@@ -103,7 +105,8 @@ export async function loadDevices(): Promise<DeviceRow[]> {
       continue;
     }
     row.reservedIp = r.ip; row.reserveId = r.id;
-    row.dns = row.draftDns = r.dns;
+    row.dns = r.dns;
+    [row.draftDns = '', row.draftDns2 = ''] = r.dns.split(' ');
     if (!row.ip) row.ip = r.ip;
     row.draftIp = r.ip || row.draftIp;
     if ((!row.name || row.name === row.mac) && r.name) row.name = r.name;
@@ -149,7 +152,7 @@ export async function ipTakenBy(mac: string, ip: string): Promise<string> {
 }
 
 /** Reserve (or update) a fixed IP for a device via a dhcp `host` entry, and set
- *  or clear (`dns` '') the DNS server it has to use. */
+ *  or clear (`dns` '') the DNS servers it has to use: "primary secondary". */
 export async function reserveIp(mac: string, ip: string, name: string, existingId: string | null, dns = ''): Promise<void> {
   const v: Record<string, unknown> = { mac: mac.toUpperCase(), ip };
   const hn = name.trim().replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');

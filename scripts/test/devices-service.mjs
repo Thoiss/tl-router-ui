@@ -109,6 +109,14 @@ console.log('who is online');
   const p = r.call('list').devices[PHONE];
   eq('gone from Wi-Fi: offline, last network kept', [p.online, p.net, p.last, p.down], [false, 'Home', r.now - 60, null]);
 }
+console.log('first seen');
+{
+  const r = boot(); r.sample();
+  const t0 = r.now; r.now += 60; r.sample();
+  eq('the time a device was first seen stays', r.call('list').devices[PHONE].first, t0);
+  r.now += 5000000; r.sample();
+  eq('the clock is set after boot: moved along', r.call('list').devices[PHONE].first, t0 + 5000000);
+}
 console.log('address changed on the device');
 {
   const near = (ip, mac = NAS) => `${ip} dev br-lan lladdr ${mac} STALE\n`;
