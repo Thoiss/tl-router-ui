@@ -132,7 +132,7 @@ A plugin is an ES module exporting `{ id, title, group, icon, mount(container, a
 
 ## 7. Packaging
 
-Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `untangled` (core: UI + ACL + uci-defaults; HTTP only), `untangled-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect) and `untangled-mesh` (rpcd helper + dawn/umdns). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed opkg/apk feed (install steps and key in README).
+Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `untangled` (core: UI + ACL + uci-defaults; HTTP only), `untangled-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect) and `untangled-mesh` (rpcd helper + dawn/umdns). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed apk feed for OpenWrt 25.12 on GitHub Pages (steps in the README, key in keys/). System → Software → Update now installs from that feed only, also over a copy that was put on the router by hand.
 
 ---
 

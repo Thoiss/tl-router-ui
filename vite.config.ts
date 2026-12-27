@@ -12,13 +12,13 @@ const ROUTER = process.env.ROUTER || '192.168.1.1';
 // router). Keeping the connections open makes dev load match the browser's.
 const routerAgent = new Agent({ keepAlive: true, rejectUnauthorized: false });
 
-// Single source of truth for the app version: package.json.
+// The app version: package.json, or APP_VERSION when a release is built from a tag.
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
 export default defineConfig({
   plugins: [svelte()],
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version)
+    __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || pkg.version)
   },
   // Relative base so the built app can be served from /untangled/ as well as /.
   base: './',

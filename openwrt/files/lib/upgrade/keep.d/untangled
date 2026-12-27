@@ -1,1 +1,3 @@
 /etc/untangled-devices.json
+/etc/apk/repositories.d/untangled.list
+/etc/apk/keys/untangled.pem

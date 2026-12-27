@@ -71,12 +71,13 @@ listener configured, so it can never lock you out of the HTTP UI.
 
 ## Package signing
 
-The feed and release packages are signed with the project's usign / apk key
-(usign fingerprint `ebd6eddd72aa9d25`). Trusting the key is what lets `opkg`
-and `apk` verify the packages came from this project and were not altered in
-transit; it grants nothing else. The public key is in `keys/` and on the
-feed site under `/keys/`. If you would rather not trust it, download the
-`.ipk`/`.apk` from a release and install it by file.
+The feed index (`packages.adb`) is signed with the key of this fork; the index
+holds the hash of every package, so `apk` refuses a package that was altered.
+The public key is in `keys/` and on the feed site under `/keys/`. Trusting it
+grants nothing else. Update now works only when the feed file names this fork's
+feed and no other, because the original project uses the same package names.
+The version shown for a copy installed by hand comes from `version.json` on the
+feed site and is not signed; it is only shown, `apk` decides what is installed.
 
 ## Verifying this yourself
 
@@ -85,4 +86,4 @@ snapshot) with `scripts/acl-probe.sh`, run by the maintainer before a release
 (it is not yet part of the CI workflow): an allow-list probe (every command the UI runs)
 and a deny probe (`/bin/sh -c`, `/etc/shadow`, path traversal, non-granted
 init scripts, `sysupgrade` with other arguments, `apk add`, `file.list`,
-`file.remove`). Issues: https://github.com/bidhata/untangled/issues
+`file.remove`). Issues: https://github.com/Thoiss/tl-router-ui/issues

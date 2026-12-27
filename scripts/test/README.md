@@ -2,7 +2,7 @@
 
 These scripts check UnTangled against a real OpenWRT root filesystem running in
 docker (procd, ubusd, rpcd, uhttpd, fw4 — the real services, not a mock). They
-are run by hand before a release; CI does not run them.
+are run by hand before a release. CI runs only the Update now check.
 
 ## One-time setup
 
@@ -32,19 +32,21 @@ non-zero if any check fails and leaves the container running so you can look
 | `ui-validation.cjs` | Drives the real UI in headless Chromium: LAN, WAN and port-forward forms refuse bad input; the Extend Wi-Fi screen reports a failed scan cleanly. |
 | `ui-checks.cjs` | UI regressions: session restore, scheduled reboot file, time zone, config backup download, failed-save isolation, USB sharing guard, DDNS provider, Network Doctor, logout. Runs last: it removes `dhcp.lan` to force a failed save and restarts rpcd. |
 
-## The self-update check
+## The Update now check
 
 ```sh
-scripts/test/update-check.sh        # container "untangled-update" on port 18081
+scripts/test/update-check.sh
 ```
 
-Packages the current code as version 0.0.1, installs it on a fresh router with
-the **live signed feed** configured, then clicks **Check for updates → Update
-now** in a browser (`ui-update.cjs`) and verifies the router and the page both
-end up on the feed's version. Needs internet. It tests core + mesh over HTTP;
-with `untangled-full` installed the HTTPS redirect is on, so browse over HTTPS
-(`SCHEME=https`, publish port 443). `PM=apk` runs the same script against a
-snapshot router. `ui-update.cjs` also has `nofeed` and `current` modes.
+Copies version S to a fresh OpenWrt 25.12 with the command from the README, then
+presses **Check for updates → Update now** in a browser: S → A → B. It also
+checks that every file was replaced, no `.apk-new` files stay behind, settings
+survive, and that a wrong signature or the feed of the original project is
+refused. The feed is a copy of the real site inside the machine, with throwaway
+keys. Needs port 443.
+
+GitHub runs it (workflow **Test Update now**) on pushes to `main`, and before
+every release.
 
 ## Other scripts
 
@@ -53,15 +55,10 @@ snapshot router. `ui-update.cjs` also has `nofeed` and `current` modes.
 - `router-prep.sh`, `router-seed.sh` — run inside the container by
   `router-boot.sh`: networking so the host can reach it, then packages and
   synthetic state (two fake radios, a second WAN, an IPv6 WAN, a tmpfs "drive").
-- `build-ipk.sh <version> <outdir>` — build the real `.ipk` packages with the
-  OpenWRT SDK, the way the release workflow does. Run it before pushing a change
-  to `openwrt/Makefile` or the package payload, then `opkg install` the result
-  in a booted router.
-- `feed-install-apk.sh` — the same for the apk feed, on a 25.12+ or snapshot
-  router.
-- `feed-install.sh` — run inside a prepared router after a release to prove the
-  published signed feed installs on a stock image:
-  `docker cp scripts/test/feed-install.sh <name>:/root/ && docker exec <name> sh /root/feed-install.sh`
+- `../build-apk.sh <version> <outdir> < private-key.pem` — build the signed feed
+  with the OpenWrt SDK, as the release does.
+- `feed-install-apk.sh` — run inside a 25.12 router after a release to prove the
+  published feed installs without copying files first.
 - `../acl-probe.sh <name>` — the rpcd ACL allow/deny suite. It logs in with an
   empty root password, so run it on a router whose root password is unset
   (`docker exec <name> passwd -d root`).

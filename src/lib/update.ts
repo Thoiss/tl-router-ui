@@ -9,16 +9,27 @@
 //         for <name> = untangled | untangled-full | untangled-mesh
 // so this can never install or upgrade an arbitrary package. The feed itself is
 // signed and the router verifies it, exactly as on the command line.
+//
+// Only the feed of this fork counts. The original project has a feed with the
+// same package names; updating from that one would replace this version.
 import { call } from './ubus';
 
 export type PackageManager = 'opkg' | 'apk';
 const OURS = ['untangled', 'untangled-full', 'untangled-mesh'];
+const FEED = 'https://thoiss.github.io/tl-router-ui/25.12/';
+/** The one line that belongs in FEED_FILE (openwrt/untangled.list holds it too). */
+export const FEED_LINE = `${FEED}packages.adb`;
+export const FEED_FILE = '/etc/apk/repositories.d/untangled.list';
 
+/** ours: only our feed. other: there is another feed in the file, alone or next
+ *  to ours. unknown: the file could not be read. */
+export type FeedState = 'ours' | 'none' | 'other' | 'unknown';
+
+/** `from` is empty when UnTangled was copied to the router by hand. */
 export interface UpdateItem { name: string; from: string; to: string; }
 export interface UpdateCheck {
   pm: PackageManager | null;
-  /** Is the UnTangled feed configured? null = could not tell. */
-  feed: boolean | null;
+  feed: FeedState;
   installed: { name: string; version: string }[];
   items: UpdateItem[];
   /** Plain-language reason the check could not complete, if it could not. */
@@ -70,17 +81,37 @@ async function installed(): Promise<{ pm: PackageManager | null; list: { name: s
   return { pm: null, list: [] };
 }
 
-/** Whether the UnTangled feed is set up (the README's install steps add it). */
-async function feedConfigured(pm: PackageManager): Promise<boolean | null> {
-  const path = pm === 'opkg' ? '/etc/opkg/customfeeds.conf' : '/etc/apk/repositories.d/untangled.list';
+/** Whose feed is in this file? Anything but our exact address is not ours. */
+export function feedState(pm: PackageManager, text: string): FeedState {
+  const lines = text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  if (pm === 'apk') return lines.some((l) => l !== FEED_LINE) ? 'other' : lines.length ? 'ours' : 'none';
+  // opkg keeps every custom feed in one file, and this fork publishes none for it.
+  return lines.some((l) => /bidhata\.github\.io/i.test(l)) ? 'other' : 'none';
+}
+
+async function feedConfigured(pm: PackageManager): Promise<FeedState> {
   try {
-    const r = await call<any>('file', 'read', { path });
-    const lines = String(r?.data ?? '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-    return lines.some((l) => /untangled/i.test(l));
+    const r = await call<any>('file', 'read', { path: pm === 'apk' ? FEED_FILE : '/etc/opkg/customfeeds.conf' });
+    return feedState(pm, String(r?.data ?? ''));
   } catch (e: any) {
-    if (e?.code === 4) return false;   // file absent: feed never added
-    return null;                        // unreadable for another reason: unknown
+    return e?.code === 4 ? 'none' : 'unknown';   // 4: there is no such file
   }
+}
+
+/** What `apk update` says about our feed when it could not use it. */
+export function feedTrouble(output: string): 'untrusted' | 'failed' | '' {
+  const line = output.split('\n').find((l) => l.includes(FEED) && /warning|error|untrusted/i.test(l));
+  return !line ? '' : /untrusted|signature/i.test(line) ? 'untrusted' : 'failed';
+}
+
+/** The newest core version in our feed. apk cannot tell for a package it does not
+ *  know, so the browser asks the feed's site. Only shown on screen: what gets
+ *  installed comes through apk, which checks the signature. */
+async function newestInFeed(): Promise<string> {
+  const res = await fetch(`${FEED}version.json`, { cache: 'no-store' });
+  const v = res.ok ? String((await res.json())?.untangled ?? '') : '';
+  if (!/^\d[\w.]*-r\d+$/.test(v)) throw new Error('no version');
+  return v;
 }
 
 /**
@@ -89,11 +120,12 @@ async function feedConfigured(pm: PackageManager): Promise<boolean | null> {
  */
 export async function checkForUpdate(): Promise<UpdateCheck> {
   const { pm, list } = await installed();
-  const base: UpdateCheck = { pm, feed: null, installed: list, items: [], problem: '' };
+  const base: UpdateCheck = { pm, feed: 'unknown', installed: list, items: [], problem: '' };
   if (!pm) return { ...base, problem: "Could not find the router's package manager (opkg or apk)." };
 
   base.feed = await feedConfigured(pm);
-  if (base.feed === false) return base;
+  if (base.feed === 'unknown') base.problem = `Could not read ${FEED_FILE}, so it is not clear where an update would come from. Nothing was changed.`;
+  if (base.feed !== 'ours') return base;
 
   let refreshed: Exec;
   try {
@@ -105,6 +137,22 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
         ? 'The router took too long to reach the package feed. Check its internet connection and try again.'
         : 'Could not refresh the package list from the router.';
     return { ...base, problem: why };
+  }
+
+  const trouble = feedTrouble(`${refreshed.stdout}\n${refreshed.stderr}`);
+  if (trouble === 'untrusted') {
+    return { ...base, problem: 'The package feed is not signed with the key this router trusts, so nothing can be installed from it.' };
+  }
+
+  // Copied by hand: apk does not know the package yet. Installing it from the
+  // feed hands these files over to apk; from then on updates are ordinary ones.
+  if (pm === 'apk' && !list.some((p) => p.name === 'untangled')) {
+    if (trouble) return { ...base, problem: 'Could not reach the package feed. Check that the router is online and try again.' };
+    try {
+      return { ...base, items: [{ name: 'untangled', from: '', to: await newestInFeed() }] };
+    } catch {
+      return { ...base, problem: 'Could not look up the newest version. Check that this device is online and try again.' };
+    }
   }
 
   const up = await run(pm, pm === 'opkg' ? ['list-upgradable'] : ['list', '--upgradable']);
@@ -158,7 +206,7 @@ export async function applyUpdate(check: UpdateCheck, onStep: (msg: string) => v
         // A read sent while rpcd is reloading can hang as well; never wait on one for long.
         const state = await Promise.race([installed(), sleep(6000).then(() => null)]);
         const now = state?.list.find((p) => p.name === item.name);
-        done = !!now && now.version === item.to;
+        done = !!now && (now.version === item.to || !item.from);
       } catch { /* rpcd still coming back */ }
       if (finished !== null) graceLeft--;
     }

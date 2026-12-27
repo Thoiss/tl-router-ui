@@ -9,10 +9,11 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=untangled
-PKG_VERSION:=0.1.0
+PKG_VERSION:=2026.12.1
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-or-later
-PKG_MAINTAINER:=Krish Paul <me@krishnendu.com>
+# Fork of UnTangled by Krish Paul, https://github.com/bidhata/untangled
+PKG_MAINTAINER:=Thoiss <https://github.com/Thoiss/tl-router-ui>
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -21,7 +22,7 @@ define Package/untangled
   CATEGORY:=Network
   SUBMENU:=Web Servers/Proxies
   TITLE:=UnTangled web interface (core)
-  URL:=https://github.com/bidhata/untangled
+  URL:=https://github.com/Thoiss/tl-router-ui
   # Minimal: serve static files + /ubus, with session auth and file ops.
   DEPENDS:=+uhttpd +uhttpd-mod-ubus +rpcd +rpcd-mod-file +rpcd-mod-luci \
 	+ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci +ucode-mod-uloop
@@ -40,7 +41,7 @@ define Package/untangled-full
   CATEGORY:=Network
   SUBMENU:=Web Servers/Proxies
   TITLE:=UnTangled web interface (full feature set)
-  URL:=https://github.com/bidhata/untangled
+  URL:=https://github.com/Thoiss/tl-router-ui
   # Pulls the optional capabilities. HTTPS needs a TLS stack + self-signed cert
   # generator. `px5g` is a real virtual name (every px5g-* variant PROVIDES it).
   # The TLS library has NO such name: libustream-{mbedtls,openssl,wolfssl} only
@@ -73,7 +74,7 @@ define Package/untangled-mesh
   CATEGORY:=Network
   SUBMENU:=Web Servers/Proxies
   TITLE:=UnTangled Mesh Wi-Fi (backend)
-  URL:=https://github.com/bidhata/untangled
+  URL:=https://github.com/Thoiss/tl-router-ui
   # Device-side helper for the Mesh Wi-Fi screen (which ships in the core UI and
   # degrades gracefully until this is installed). dawn = seamless 802.11r/k/v
   # roaming; umdns = mesh node discovery. For a WIRELESS 802.11s backhaul also
@@ -93,6 +94,20 @@ endef
 
 # The SPA is prebuilt with Vite; nothing to compile in the buildroot.
 define Build/Compile
+endef
+
+# Runs before the files are unpacked, on installs and upgrades. apk never
+# overwrites a file in /etc that it does not own: it puts the new one next to it
+# as *.apk-new. So files that were copied by hand go first. The service stops
+# too, or procd would keep the old program running. Settings are not touched.
+define Package/untangled/preinst
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+[ -x /etc/init.d/untangled-devices ] && /etc/init.d/untangled-devices stop 2>/dev/null
+rm -f /etc/init.d/untangled-devices /etc/uci-defaults/90-untangled
+rm -f /etc/init.d/untangled-devices.apk-new /etc/uci-defaults/90-untangled.apk-new
+[ "$${PKG_UPGRADE}" = 1 ] || rm -rf /www/untangled/assets
+exit 0
 endef
 
 define Package/untangled/install

@@ -4,7 +4,7 @@
 
 ### My personal fork of UnTangled, a web interface for OpenWrt
 
-![OpenWrt](https://img.shields.io/badge/OpenWrt-23.05%2B-00B5E2)
+![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-00B5E2)
 ![Built with Svelte 5](https://img.shields.io/badge/built%20with-Svelte%205-FF3E00)
 ![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)
 
@@ -16,7 +16,7 @@
 > **I forked [bidhata/untangled](https://github.com/bidhata/untangled) to modify it for personal use.**
 > UnTangled itself is made by [Krish Paul](https://github.com/bidhata). This fork adds the changes I want on my own router. It is not an official version and comes without support.
 >
-> Looking for a maintained version with packages and updates? Use the **[original project](https://github.com/bidhata/untangled)**.
+> Looking for the maintained version, also for older OpenWrt versions? Use the **[original project](https://github.com/bidhata/untangled)**.
 
 ## What is UnTangled?
 
@@ -59,6 +59,9 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - Search for a newer OpenWrt and install it with your packages, settings and UnTangled itself (attended sysupgrade, as in LuCI).
 - Installing an image file works again.
 
+**Software**
+- Update now uses this fork's own signed feed, and also takes over a copy that was installed by hand.
+
 **Removed**
 - The UPnP and Parental Controls screens.
 
@@ -78,48 +81,64 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - **A single LAN port or Wi-Fi name** can only be limited when it has its own network, such as a guest network.
 - **Testing** was done in OpenWrt containers, not on a range of physical routers. The IPv6 rules load, but were not tested with real IPv6 traffic.
 
-## Install
+## First install
 
-This fork has no package feed, so you build it yourself. You need [Node.js](https://nodejs.org/), git and SSH access to the router. Tested on OpenWrt 25.12.7.
+You need OpenWrt 25.12 on the router, SSH access and about 8 MB of free flash. The commands work in Windows PowerShell and in any other terminal. Use your router's address in place of `192.168.1.1`.
 
-**Router requirements:** OpenWrt 23.05 or newer and about 8 MB of free flash. The packages it needs are part of a standard 25.12 image. Older versions also need `ucode-mod-uloop`.
+**1. Download** `untangled.tar.gz` from the [latest release](https://github.com/Thoiss/tl-router-ui/releases/latest) and open a terminal in that folder:
 
-On your computer (Linux, macOS or WSL), with your router's address in place of `192.168.1.1`:
-
-**1. Build**
-
-```sh
-git clone -b feat/unifi-style https://github.com/Thoiss/untangled.git
-cd untangled
-npm install
-npm run build
+```powershell
+cd ~/Downloads
 ```
 
-**2. Put the files together**
+**2. Copy it to the router**
 
-```sh
-mkdir -p build/www/untangled
-cp -r openwrt/files/. build/
-cp -r dist/. build/www/untangled/
+```powershell
+scp -O untangled.tar.gz root@192.168.1.1:/tmp/
 ```
 
-**3. Copy them to the router.** The capital `-O` is needed, because OpenWrt has no SFTP server by default.
+If `scp` does not know the option `-O`, leave it out: older versions need nothing special.
 
-```sh
-ssh root@192.168.1.1 "rm -rf /www/untangled/assets"
-scp -O -r build/* root@192.168.1.1:/
+**3. Unpack and start**
+
+```powershell
+ssh root@192.168.1.1 "rm -rf /www/untangled/assets && tar -xzf /tmp/untangled.tar.gz -C / && sh /etc/uci-defaults/90-untangled && /etc/init.d/untangled-devices enable && /etc/init.d/untangled-devices restart"
 ```
 
-**4. Start the service**
+**4. Open** `http://192.168.1.1/untangled/` and sign in with your router account.
 
-```sh
-ssh root@192.168.1.1 "chmod +x /usr/sbin/untangled-devices /etc/init.d/untangled-devices && sh /etc/uci-defaults/90-untangled && /etc/init.d/untangled-devices enable && /etc/init.d/untangled-devices restart"
+**5. Press Update now once** under System → Software. This installs UnTangled as a package, so the router keeps track of it from then on.
+
+This also replaces an older copy, and the package feed of the original project if you had that. Your settings stay as they are.
+
+## Update
+
+System → Software → **Check for updates** → **Update now**. The page reloads when it is done, and your settings are not changed.
+
+- Updates come from [this fork's own feed](https://thoiss.github.io/tl-router-ui/), and the router checks their signature.
+- If the router also has the feed of the original project, Update now stops and says so. Otherwise the original could replace this version.
+- After a firmware upgrade UnTangled may say "copied by hand" again. Press Update now once more.
+
+**Going back.** Remove UnTangled first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Do not press Update now then: it brings back the newest version. Your settings stay.
+
+```powershell
+ssh root@192.168.1.1 "apk del untangled; rm -f /etc/apk/repositories.d/untangled.list /etc/apk/keys/untangled.pem"
 ```
 
-Open `http://192.168.1.1/untangled/` and sign in with your router account. A `Command failed … (Not found)` message in step 4 is normal the first time: the service was not running yet.
+## Make a release
 
-> [!WARNING]
-> If you also use the original package feed, do not press **Update now** under System → Software. It installs the original version over this one.
+1. Merge your changes into `main`. The workflow **Test Update now** has to pass.
+2. Tag that commit with year.month.number, higher than the last one:
+
+```powershell
+git tag v2026.12.1
+```
+
+```powershell
+git push origin v2026.12.1
+```
+
+The workflow **Release** tests the update button again, signs the packages and publishes the feed. It stops when a test fails, or when the secret `APK_KEY` is missing or does not match [`keys/untangled.pem`](keys/untangled.pem). About the key: [`keys/README.md`](keys/README.md).
 
 ## Develop
 

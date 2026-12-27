@@ -1,0 +1,40 @@
+name: Test Update now
+
+# Presses "Update now" on a real OpenWrt 25.12 in docker: from a copy-by-hand
+# install to version A, then to B, plus feeds that must be refused. Uses
+# throwaway keys and a feed inside the runner, never the real key.
+# The release workflow runs this first and stops if it fails.
+on:
+  push:
+    branches: [main, feat/own-feed]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: node scripts/test/devices-service.mjs
+      - name: Get a browser
+        run: npm i --no-save playwright-core@1.56.1 && npx playwright-core install --with-deps chromium
+      - name: Test the button
+        run: scripts/test/update-check.sh "$RUNNER_TEMP/update"
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: update-test
+          path: |
+            ${{ runner.temp }}/update/*.png
+            ${{ runner.temp }}/update/*.log

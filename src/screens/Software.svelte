@@ -4,7 +4,7 @@
   import { getFirmware, listPackages, type FwInfo, type SoftwareList } from '../lib/software';
   import { toast } from '../lib/toast';
   import { go } from '../lib/stores';
-  import { checkForUpdate, applyUpdate, type UpdateCheck } from '../lib/update';
+  import { checkForUpdate, applyUpdate, FEED_FILE, FEED_LINE, type UpdateCheck } from '../lib/update';
 
   let fw: FwInfo | null = null;
   let list: SoftwareList = { available: false, managed: false, packages: [] };
@@ -96,13 +96,16 @@
       {:else if upd}
         {#if upd.problem}
           <div class="caution"><Icon name="i-pkg" size={20} /><span>{upd.problem}</span></div>
-        {:else if upd.feed === false}
+        {:else if upd.feed === 'other'}
+          <div class="caution"><Icon name="i-pkg" size={20} /><span>This router also gets UnTangled packages from another feed, such as the one of the original project. An update could replace this version with the original, so nothing is installed. Make sure <span class="mono">{FEED_FILE}</span> has only this line: <span class="mono" style="word-break:break-all">{FEED_LINE}</span></span></div>
+        {:else if upd.feed === 'none'}
           <div class="caution"><Icon name="i-pkg" size={20} /><span>The UnTangled package feed is not set up on this router, so there is nowhere to update from. Add it once from the command line (the install steps in the README), then updates work from here.</span></div>
         {:else if upd.items.length && target}
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px">
               <div style="font-weight:700">Version {target.to.replace(/-r?\d+$/, '')} is available</div>
-              <div class="hint mono">{upd.items.map((i) => `${i.name} ${i.from} → ${i.to}`).join(' · ')}</div>
+              <div class="hint mono">{upd.items.map((i) => `${i.name} ${i.from || 'copied by hand'} → ${i.to}`).join(' · ')}</div>
+              {#if !target.from}<div class="hint">UnTangled was copied to this router by hand. This installs it as a package, so the router keeps track of it from now on.</div>{/if}
             </div>
             <button class="btn primary" on:click={update}>Update now</button>
           </div>
@@ -112,7 +115,7 @@
             <button class="btn" on:click={check}>Check again</button>
           </div>
         {/if}
-        {#if upd.problem || upd.feed === false}<div class="form-actions" style="margin-top:12px"><button class="btn" on:click={check}>Check again</button></div>{/if}
+        {#if upd.problem || upd.feed !== 'ours'}<div class="form-actions" style="margin-top:12px"><button class="btn" on:click={check}>Check again</button></div>{/if}
       {/if}
       {#if updError}<p class="hint" style="color:var(--crit);margin:10px 0 0">{updError}</p>{/if}
     </div>

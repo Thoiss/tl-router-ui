@@ -1,7 +1,8 @@
 # Packaging UnTangled for OpenWRT
 
 UnTangled ships as a prebuilt static SPA served by `uhttpd`, talking to `ubus`/`rpcd`.
-Three packages are built from one source:
+Three packages are built from one source. For a release or a signed feed use
+`scripts/build-apk.sh`; the steps below are for building by hand.
 
 | Package | What it adds | Typical new bytes on disk* |
 |---|---|---|
@@ -45,18 +46,16 @@ Copy the `openwrt/` folder as `package/untangled` in an OpenWRT tree (or SDK), t
 make package/untangled/compile V=s      # builds untangled, untangled-full and untangled-mesh
 ```
 
-Produces `untangled_<ver>_all.ipk` / `untangled-<ver>.apk` (core), the same for `untangled-full` (meta) and `untangled-mesh` (mesh backend).
-- **23.05 and 24.10** use `.ipk` (opkg).
-- **25.12 and newer, and snapshot (main)**, use `.apk` (apk).
-Same payload, different archive format — installed size is identical.
+Produces `untangled-<ver>.apk` (core), the same for `untangled-full` (meta) and `untangled-mesh` (mesh backend).
+This fork builds and publishes for OpenWrt 25.12 (apk) only.
 
 ## 4. Install
 
 ```sh
 # minimal, HTTP-only:
-opkg install untangled           # or: apk add untangled
+apk add untangled
 # full feature set (HTTPS by default, Wi-Fi scan, firmware/backup, Wake-on-LAN):
-opkg install untangled-full      # or: apk add untangled-full
+apk add untangled-full
 ```
 
 The core package is HTTP-only. `untangled-full` pulls in TLS + `px5g` and its
