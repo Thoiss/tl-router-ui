@@ -159,4 +159,4 @@ Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `untan
 | Plugin discovery | static `plugins/index.json` shipped with core |
 | Minimum target | see README requirements |
 
-Roadmap and next items: [README.md](../README.md#status--roadmap).
+Roadmap and next items: see the [original project](https://github.com/bidhata/untangled#status--roadmap).
