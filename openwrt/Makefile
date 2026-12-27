@@ -1,5 +1,5 @@
 # OpenWRT packages for TL Router UI. Build the SPA first (npm run build), copy
-# dist/ into ./files/www/untangled/, then build in an OpenWRT buildroot/SDK.
+# dist/ into ./files/www/tl-router-ui/, then build in an OpenWRT buildroot/SDK.
 #
 # Three packages from one source:
 #   untangled       - minimal core: serve the UI + ubus/auth (HTTP). Tiny.
@@ -100,19 +100,26 @@ endef
 # overwrites a file in /etc that it does not own: it puts the new one next to it
 # as *.apk-new. So files that were copied by hand go first. The service stops
 # too, or procd would keep the old program running. Settings are not touched.
+# Up to 2026.12.1 the page itself was in /www/untangled, which now only refers to
+# /www/tl-router-ui: apk removes its own old files, hand copies are removed here.
 define Package/untangled/preinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
 [ -x /etc/init.d/untangled-devices ] && /etc/init.d/untangled-devices stop 2>/dev/null
 rm -f /etc/init.d/untangled-devices /etc/uci-defaults/90-untangled
 rm -f /etc/init.d/untangled-devices.apk-new /etc/uci-defaults/90-untangled.apk-new
-[ "$${PKG_UPGRADE}" = 1 ] || rm -rf /www/untangled/assets
+[ "$${PKG_UPGRADE}" = 1 ] && exit 0
+rm -rf /www/tl-router-ui/assets /www/untangled/assets /www/untangled/plugins/mesh /www/untangled/plugins/ping
+rm -f /www/untangled/plugins/index.json
+rmdir /www/untangled/plugins 2>/dev/null
 exit 0
 endef
 
 define Package/untangled/install
-	$(INSTALL_DIR) $(1)/www/untangled
-	$(CP) ./files/www/untangled/. $(1)/www/untangled/
+	$(INSTALL_DIR) $(1)/www/tl-router-ui $(1)/www/untangled
+	$(CP) ./files/www/tl-router-ui/. $(1)/www/tl-router-ui/
+	# The old address, refers to the new one.
+	$(INSTALL_DATA) ./files/www/untangled/index.html $(1)/www/untangled/index.html
 	# Opt-in "default page": Administration can put this first in uhttpd's
 	# index_page list so http://router/ opens TL Router UI (LuCI untouched).
 	$(INSTALL_DATA) ./files/www/untangled-home.html $(1)/www/untangled-home.html

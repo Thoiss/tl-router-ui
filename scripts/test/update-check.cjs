@@ -37,7 +37,7 @@ const setFeed = (...lines) => sh(`printf '%s\\n' ${lines.map((l) => `'${l}'`).jo
 const installed = () => sh("apk list --installed 2>/dev/null | sed -n 's/^\\(untangled[a-z-]*-[0-9][^ ]*\\) .*/\\1/p'");
 const pid = () => sh('pgrep -f "ucode.*untangled-devices" | head -1');
 const settings = () => sh('cd /etc/config && for c in *; do uci -q show "$c"; done | sort | sha256sum; cat /etc/passwd /etc/shadow | sha256sum');
-const stateOfFiles = () => sh('sha256sum /etc/init.d/untangled-devices /usr/sbin/untangled-devices /www/untangled/index.html');
+const stateOfFiles = () => sh('sha256sum /etc/init.d/untangled-devices /usr/sbin/untangled-devices /www/tl-router-ui/index.html');
 
 function filesMatch(version) {
   const root = `${W}/tree-${version}`, wrong = [];
@@ -58,7 +58,10 @@ function filesMatch(version) {
   const panel = page.locator('.panel:has(h2:text-is("TL Router UI updates"))');
   const shot = (n) => page.screenshot({ path: `${W}/${n}.png` });
 
-  await page.goto(`http://127.0.0.1:${PORT}/untangled/`);
+  // The old address, as in a bookmark or on the page of an older version.
+  await page.goto(`http://127.0.0.1:${PORT}/untangled/?updated=1#software`);
+  await page.waitForURL((u) => u.pathname === '/tl-router-ui/');
+  ok('the old address refers to the new one, query and screen included', page.url().endsWith('/tl-router-ui/?updated=1#software'), page.url());
   await page.fill('input[autocomplete="username"]', 'ut');
   await page.fill('input[type="password"]', 'test1234');
   await page.press('input[type="password"]', 'Enter');
@@ -94,7 +97,8 @@ function filesMatch(version) {
     ok(`all ${f.count} files are those of ${version}, the init script too`, !f.wrong.length, f.wrong.join('\n'));
     const left = sh("find /etc /lib /usr /www -name '*.apk-new' -o -name '.apk.*' | grep -v '^/lib/apk'");
     ok('no .apk-new files left behind', !left, left);
-    ok('one set of page files', sh('ls /www/untangled/assets | wc -l') === '2', sh('ls /www/untangled/assets'));
+    ok('one set of page files', sh('ls /www/tl-router-ui/assets | wc -l') === '2', sh('ls /www/tl-router-ui/assets'));
+    ok('only the reference is left at the old address', sh('find /www/untangled -type f') === '/www/untangled/index.html', sh('find /www/untangled'));
     ok('the page runs the new version, still signed in', (await page.innerText('.nav-foot')).includes(version), await page.innerText('.nav-foot'));
     ok('the device service was restarted and answers', !!pid() && pid() !== oldPid && /"now"/.test(sh('ubus call untangled.devices list')), `pid ${oldPid} -> ${pid()}`);
     ok('the service starts at boot', !!sh('ls /etc/rc.d/S*untangled-devices'));

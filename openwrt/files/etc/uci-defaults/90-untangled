@@ -12,8 +12,8 @@ uci -q commit uhttpd
 # Last-Modified were IDENTICAL across versions: after an upgrade a browser got
 # "304 Not Modified" and kept running the old interface from its cache. This
 # script runs on every install and upgrade, so stamp the un-hashed files now.
-touch /www/untangled/index.html /www/untangled-home.html 2>/dev/null
-touch /www/untangled/plugins/index.json /www/untangled/plugins/*/*.js 2>/dev/null
+touch /www/tl-router-ui/index.html /www/untangled/index.html /www/untangled-home.html 2>/dev/null
+touch /www/tl-router-ui/plugins/index.json /www/tl-router-ui/plugins/*/*.js 2>/dev/null
 
 # rpcd ACL groups (untangled, untangled-readonly) are installed under
 # /usr/share/rpcd/acl.d/. Assign them to a login in /etc/config/rpcd, e.g.:

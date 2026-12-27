@@ -1,7 +1,7 @@
 #!/bin/sh
 # usage: scripts/test/router-boot.sh <name> <hostport> [image]
 # Boots a real OpenWRT rootfs in docker, makes it reachable from this machine at
-# http://127.0.0.1:<hostport>/untangled/, installs the CURRENT build (dist/ +
+# http://127.0.0.1:<hostport>/tl-router-ui/, installs the CURRENT build (dist/ +
 # the rpcd ACL from this tree) and seeds it for the checks (see router-seed.sh).
 # Run `npm run build` first. Remove it afterwards with: docker rm -f <name>
 set -e
@@ -21,8 +21,9 @@ GW=$(docker inspect "$N" --format '{{range .NetworkSettings.Networks}}{{.Gateway
 docker cp "$HERE/router-prep.sh" "$N:/root/router-prep.sh"
 docker cp "$HERE/router-seed.sh" "$N:/root/router-seed.sh"
 docker exec "$N" sh /root/router-prep.sh "$IP" "$GW"
-docker exec "$N" mkdir -p /www/untangled
-docker cp "$ROOT/dist/." "$N:/www/untangled/"
+docker exec "$N" mkdir -p /www/tl-router-ui /www/untangled
+docker cp "$ROOT/dist/." "$N:/www/tl-router-ui/"
+docker cp "$ROOT/openwrt/files/www/untangled/index.html" "$N:/www/untangled/"
 docker cp "$ROOT/openwrt/files/usr/share/rpcd/acl.d/untangled.json" "$N:/usr/share/rpcd/acl.d/"
 docker cp "$ROOT/openwrt/files/www/untangled-home.html" "$N:/www/"
 docker cp "$ROOT/openwrt/files/usr/sbin/untangled-devices" "$N:/usr/sbin/"
@@ -33,7 +34,7 @@ docker exec "$N" sh /root/router-seed.sh >/dev/null
 # Boot time varies with host load; poll up to a minute instead of failing hard.
 CODE=000
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
-  CODE=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$P/untangled/" || true)
+  CODE=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$P/tl-router-ui/" || true)
   [ "$CODE" = 200 ] && break
   sleep 5
 done

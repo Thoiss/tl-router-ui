@@ -28,7 +28,7 @@ is still installed. Without `samba4-server` (25.12.7 has none) the SMB checks sh
 
 `run.sh` builds the app, boots a fresh router, and runs three suites. It exits
 non-zero if any check fails and leaves the container running so you can look
-(`http://127.0.0.1:18080/untangled/`, login `ut` / `test1234`).
+(`http://127.0.0.1:18080/tl-router-ui/`, login `ut` / `test1234`).
 
 | Suite | What it does |
 |---|---|

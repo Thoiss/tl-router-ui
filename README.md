@@ -20,7 +20,7 @@
 
 ## What is TL Router UI?
 
-A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. It uses what OpenWrt already has (UCI, ubus, rpcd and uhttpd) and sends no telemetry. The [original README](https://github.com/bidhata/untangled#readme) describes all features.
+A friendly web interface for OpenWrt that runs next to LuCI, at `/tl-router-ui/`. It uses what OpenWrt already has (UCI, ubus, rpcd and uhttpd) and sends no telemetry. The [original README](https://github.com/bidhata/untangled#readme) describes all features.
 
 ## What I changed
 
@@ -85,7 +85,7 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 
 You need OpenWrt 25.12 on the router, SSH access and about 8 MB of free flash. The commands work in Windows PowerShell and in any other terminal. Use your router's address in place of `192.168.1.1`.
 
-**1. Download** `untangled.tar.gz` from the [latest release](https://github.com/Thoiss/tl-router-ui/releases/latest) and open a terminal in that folder:
+**1. Download** `tl-router-ui.tar.gz` from the [latest release](https://github.com/Thoiss/tl-router-ui/releases/latest) and open a terminal in that folder:
 
 ```powershell
 cd ~/Downloads
@@ -94,7 +94,7 @@ cd ~/Downloads
 **2. Copy it to the router**
 
 ```powershell
-scp -O untangled.tar.gz root@192.168.1.1:/tmp/
+scp -O tl-router-ui.tar.gz root@192.168.1.1:/tmp/
 ```
 
 If `scp` does not know the option `-O`, leave it out: older versions need nothing special.
@@ -102,14 +102,16 @@ If `scp` does not know the option `-O`, leave it out: older versions need nothin
 **3. Unpack and start**
 
 ```powershell
-ssh root@192.168.1.1 "rm -rf /www/untangled/assets && tar -xzf /tmp/untangled.tar.gz -C / && sh /etc/uci-defaults/90-untangled && /etc/init.d/untangled-devices enable && /etc/init.d/untangled-devices restart"
+ssh root@192.168.1.1 "rm -rf /www/tl-router-ui/assets /www/untangled/assets && tar -xzf /tmp/tl-router-ui.tar.gz -C / && sh /etc/uci-defaults/90-untangled && /etc/init.d/untangled-devices enable && /etc/init.d/untangled-devices restart"
 ```
 
-**4. Open** `http://192.168.1.1/untangled/` and sign in with your router account.
+**4. Open** `http://192.168.1.1/tl-router-ui/` and sign in with your router account. The old address `/untangled/` sends you there too.
 
 **5. Press Update now once** under System → Software. This installs TL Router UI as a package, so the router keeps track of it from then on.
 
 This also replaces an older copy, and the package feed of the original project if you had that. Your settings stay as they are.
+
+The package, its service and its settings files are still called `untangled`, the name of the original project. That way routers that already have it keep getting updates.
 
 ## Update
 
@@ -119,7 +121,7 @@ System → Software → **Check for updates** → **Update now**. The page reloa
 - If the router also has the feed of the original project, Update now stops and says so. Otherwise the original could replace this version.
 - After a firmware upgrade TL Router UI may say "copied by hand" again. Press Update now once more.
 
-**Going back.** Remove TL Router UI first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Do not press Update now then: it brings back the newest version. Your settings stay.
+**Going back.** Remove TL Router UI first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Version 2026.12.1 has other file names and the address `/untangled/`: follow [its own README](https://github.com/Thoiss/tl-router-ui/tree/v2026.12.1#first-install). Do not press Update now then: it brings back the newest version. Your settings stay.
 
 ```powershell
 ssh root@192.168.1.1 "apk del untangled; rm -f /etc/apk/repositories.d/untangled.list /etc/apk/keys/untangled.pem"

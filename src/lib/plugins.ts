@@ -1,6 +1,6 @@
 // Runtime plugin registry. Plugins are self-contained ES modules discovered
 // from plugins/index.json and loaded with dynamic import(), so installing a
-// plugin package (which drops files under /www/untangled/plugins/) enriches
+// plugin package (which drops files under /www/tl-router-ui/plugins/) enriches
 // the UI without rebuilding the core. LuCI-style, but framework-agnostic.
 import { writable } from 'svelte/store';
 import type { NavGroup, NavItem } from './nav';

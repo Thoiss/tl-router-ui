@@ -34,7 +34,7 @@ const flat = (s) => s.replace(/\n/g, ' | ');
     await pg.waitForTimeout(900);
   };
 
-  await pg.goto('http://127.0.0.1:' + PORT + '/untangled/');
+  await pg.goto('http://127.0.0.1:' + PORT + '/tl-router-ui/');
   await pg.fill('input[autocomplete="username"]', 'ut');
   await pg.fill('input[type="password"]', 'test1234');
   await pg.keyboard.press('Enter');

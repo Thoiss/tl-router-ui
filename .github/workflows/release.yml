@@ -70,7 +70,7 @@ jobs:
           mkdir -p _site/25.12
           printf '%s\n' "$APK_KEY" | scripts/build-apk.sh "$VERSION" _site/25.12
       - name: File for the first install over scp
-        run: mkdir -p assets && scripts/build-scp.sh assets/untangled.tar.gz
+        run: mkdir -p assets && scripts/build-scp.sh assets/tl-router-ui.tar.gz
       - name: Site
         run: |
           mkdir -p _site/keys _site/screenshots
@@ -115,11 +115,11 @@ jobs:
           path: assets
       - uses: softprops/action-gh-release@v2
         with:
-          files: assets/untangled.tar.gz
+          files: assets/tl-router-ui.tar.gz
           fail_on_unmatched_files: true
           generate_release_notes: true
           body: |
             **Already installed?** System → Software → **Check for updates** → **Update now**.
 
-            **First install** (OpenWrt 25.12): download `untangled.tar.gz` and follow
+            **First install** (OpenWrt 25.12): download `tl-router-ui.tar.gz` and follow
             [the README](https://github.com/Thoiss/tl-router-ui#first-install).

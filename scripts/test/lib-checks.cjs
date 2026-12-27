@@ -266,13 +266,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const efiImg = A.selectImage(imgs, { target: 'x86/64', filesystem: 'squashfs', efi: true });
   ok('upgrade: image fits the way the router starts', efiImg.type === 'combined-efi' && efiImg.filesystem === 'squashfs' && !A.selectImage(imgs, { target: 'x86/64', filesystem: 'ubifs', efi: false }));
   await L.firmware.setKeepSelf(L.firmware.UPGRADE_KEEP);
-  dx('/etc/init.d/untangled-devices enable; mkdir -p /www/untangled/assets; touch /www/untangled/assets/a.js; sysupgrade -b /tmp/keep-test.tgz');
-  const inBackup = () => dx('tar tzf /tmp/keep-test.tgz | grep -c untangled/assets/a.js; tar tzf /tmp/keep-test.tgz | grep -E "acl.d/untangled.json|sbin/untangled-devices|init.d/untangled-devices|rc.d/S96untangled" | wc -l').replace(/\s+/g, ' ');
+  dx('/etc/init.d/untangled-devices enable; mkdir -p /www/tl-router-ui/assets; touch /www/tl-router-ui/assets/a.js; sysupgrade -b /tmp/keep-test.tgz');
+  const inBackup = () => dx('tar tzf /tmp/keep-test.tgz | grep -c tl-router-ui/assets/a.js; tar tzf /tmp/keep-test.tgz | grep -E "acl.d/untangled.json|sbin/untangled-devices|init.d/untangled-devices|rc.d/S96untangled" | wc -l').replace(/\s+/g, ' ');
   const kept = inBackup();
   await L.firmware.setKeepSelf('');
   dx('sysupgrade -b /tmp/keep-test.tgz');
   ok('upgrade: TL Router UI goes along, and not in an ordinary backup', kept === '1 4' && inBackup() === '0 0', kept + ' / ' + inBackup());
-  dx('rm -f /tmp/keep-test.tgz /www/untangled/assets/a.js');
+  dx('rm -f /tmp/keep-test.tgz /www/tl-router-ui/assets/a.js');
 
   // ---- USB / SMB with samba4 as the installed server
   const u = await L.usb.loadUsb();

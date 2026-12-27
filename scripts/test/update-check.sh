@@ -35,7 +35,7 @@ for v in $S $A $B; do
   F="$W/openwrt-$v/files"
   echo "# test $v" | tee -a "$F/etc/init.d/untangled-devices" "$F/etc/uci-defaults/90-untangled" >/dev/null
   echo "// test $v" | tee -a "$F/usr/sbin/untangled-devices" "$W/dist-$v/plugins/mesh/mesh.js" "$W/dist-$v/plugins/ping/ping.js" >/dev/null
-  echo "<!-- test $v -->" | tee -a "$F/www/untangled-home.html" "$W/dist-$v/index.html" >/dev/null
+  echo "<!-- test $v -->" | tee -a "$F/www/untangled-home.html" "$F/www/untangled/index.html" "$W/dist-$v/index.html" >/dev/null
   echo "/etc/none-$v" >> "$F/lib/upgrade/keep.d/untangled"
   sed -i "0,/\"description\": \"/s//\"description\": \"$v /" "$F/usr/share/rpcd/acl.d/untangled.json"
 done
@@ -80,11 +80,14 @@ EOT
 # What someone has who used the original project's feed before.
 docker exec $N sh -c "echo 'https://bidhata.github.io/untangled/snapshot/packages.adb' > /etc/apk/repositories.d/untangled.list"
 docker cp "$W/bad.pem" $N:/etc/apk/keys/untangled.pem
-docker cp "$W/scp.tar.gz" $N:/root/untangled.tar.gz
+docker cp "$W/scp.tar.gz" $N:/root/tl-router-ui.tar.gz
+# What a hand copy of 2026.12.1 left behind, when the page was in /www/untangled.
+docker exec $N sh -c 'mkdir -p /www/untangled/assets /www/untangled/plugins/mesh /www/untangled/plugins/ping
+  cd /www/untangled && echo old | tee index.html assets/old.js plugins/index.json plugins/mesh/mesh.js plugins/ping/ping.js >/dev/null'
 # The command from the README ("First install"), word for word.
-CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'untangled.tar.gz')
+CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'tl-router-ui.tar.gz')
 [ -n "$CMD" ] || { echo "the install command is not in the README" >&2; exit 1; }
-docker exec $N sh -c "cp /root/untangled.tar.gz /tmp/ && $CMD"
+docker exec $N sh -c "cp /root/tl-router-ui.tar.gz /tmp/ && $CMD"
 
 echo "== button"
 sysctl -n net.ipv4.ip_unprivileged_port_start | grep -qx 0 || [ "$(id -u)" = 0 ] || sudo sysctl -q -w net.ipv4.ip_unprivileged_port_start=0

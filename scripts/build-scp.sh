@@ -14,9 +14,9 @@ KEY=${KEY:-$ROOT/keys/untangled.pem}
 
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-mkdir -p "$T/www/untangled" "$T/etc/apk/keys" "$T/etc/apk/repositories.d"
+mkdir -p "$T/www/tl-router-ui" "$T/etc/apk/keys" "$T/etc/apk/repositories.d"
 cp -r "$OPENWRT/files/." "$T/"
-cp -r "$DIST/." "$T/www/untangled/"
+cp -r "$DIST/." "$T/www/tl-router-ui/"
 cp "$KEY" "$T/etc/apk/keys/untangled.pem"
 cp "$OPENWRT/untangled.list" "$T/etc/apk/repositories.d/untangled.list"
 find "$T" -type f -exec chmod 644 {} +

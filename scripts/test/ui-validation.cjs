@@ -23,7 +23,7 @@ const ok = (name, pass, info = '') => { res.push(!!pass); console.log((pass ? 'P
   const lastToast = async () => { await pg.waitForTimeout(800); return pg.evaluate(() => window.__toasts[window.__toasts.length - 1] || ''); };
   const nav = async (id, h1) => { await pg.evaluate((i) => { location.hash = '#' + i; }, id); await pg.waitForSelector('h1:has-text("' + h1 + '")'); await pg.waitForTimeout(900); };
 
-  await pg.goto('http://127.0.0.1:' + PORT + '/untangled/');
+  await pg.goto('http://127.0.0.1:' + PORT + '/tl-router-ui/');
   await pg.fill('input[autocomplete="username"]', 'ut');
   await pg.fill('input[type="password"]', 'test1234');
   await pg.keyboard.press('Enter');

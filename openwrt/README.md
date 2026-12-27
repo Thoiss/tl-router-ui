@@ -26,14 +26,15 @@ npm run build:gz              # also writes dist/**/*.gz
 ## 2. Stage files for the package
 
 ```sh
-mkdir -p openwrt/files/www/untangled
-cp -r dist/* openwrt/files/www/untangled/     # plain assets; skip *.gz for apk/ipk
+mkdir -p openwrt/files/www/tl-router-ui
+cp -r dist/* openwrt/files/www/tl-router-ui/     # plain assets; skip *.gz for apk/ipk
 ```
 
 `openwrt/files/` also contains:
 - `usr/share/rpcd/acl.d/untangled.json` — ACL groups `untangled` (full) and `untangled-readonly`.
 - `etc/uci-defaults/90-untangled` — sets uhttpd's `/ubus` prefix on first boot.
 - `usr/sbin/untangled-devices` + `etc/init.d/untangled-devices` — the service behind device status, throughput history and removing a device; `lib/upgrade/keep.d/untangled` keeps its device list across a sysupgrade.
+- `www/untangled/index.html` — the old address, refers to `/tl-router-ui/`.
 - `www/untangled-home.html` — the optional landing page used by the "default page" toggle.
 
 Sibling payload directories: `openwrt/files-full/` (`91-untangled-https`, the HTTPS redirect for `untangled-full`) and `openwrt/files-mesh/` (the `untangled.mesh` rpcd helper + `92-untangled-mesh`).
@@ -87,7 +88,7 @@ configs that hold credentials. Details: [`docs/SECURITY.md`](../docs/SECURITY.md
 ## Coexisting with LuCI
 
 Both read the same UCI config, so TL Router UI installs safely alongside LuCI. Serve
-TL Router UI at `/untangled/` (or make it the default document root) and keep LuCI at
+TL Router UI at `/tl-router-ui/` (or make it the default document root) and keep LuCI at
 `/cgi-bin/luci` as a fallback while TL Router UI matures.
 
 ## Dev against a real router
