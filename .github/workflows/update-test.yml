@@ -26,9 +26,10 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: node scripts/test/devices-service.mjs
-      - name: Get a browser
-        run: npm i --no-save playwright-core@1.56.1 && npx playwright-core install --with-deps chromium
+      - run: npm i --no-save playwright-core@1.56.1
       - name: Test the button
+        env:
+          BROWSER: chrome   # comes with the runner
         run: scripts/test/update-check.sh "$RUNNER_TEMP/update"
       - name: Keep screenshots and logs
         if: always()

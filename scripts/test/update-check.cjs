@@ -49,7 +49,7 @@ function filesMatch(version) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP thoiss.github.io 127.0.0.1'] });
+  const browser = await chromium.launch({ channel: process.env.BROWSER || undefined, args: ['--host-resolver-rules=MAP thoiss.github.io 127.0.0.1'] });
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, ignoreHTTPSErrors: true })).newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
