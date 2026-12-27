@@ -25,7 +25,7 @@ coverage/
 # `. .gh_token` to get GH_TOKEN into the shell.
 .gh_token
 
-# Package-signing PRIVATE keys — never commit. Only keys/untangled.pem (public)
+# Package-signing PRIVATE keys — never commit. Only keys/tl-router-ui.pem (public)
 # belongs in the repo; the private key lives in the GitHub secret APK_KEY.
 *private-key*.pem
 keys/*.key

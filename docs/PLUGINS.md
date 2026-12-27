@@ -107,5 +107,5 @@ Two plugins ship inside the core package:
 - `public/plugins/ping/ping.js` — a **System → Ping Test** screen that runs `ping`
   on the router via `file.exec`; demonstrates nav + palette + ubus + core styling.
 - `public/plugins/mesh/mesh.js` — the **Mesh Wi-Fi** screen; its device-side
-  backend is the `untangled.mesh` rpcd helper from the separate `untangled-mesh`
-  package, and the screen degrades to an "install untangled-mesh" card without it.
+  backend is the `untangled.mesh` rpcd helper from the separate `tl-router-ui-mesh`
+  package, and the screen degrades to an "install tl-router-ui-mesh" card without it.

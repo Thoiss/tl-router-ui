@@ -11,7 +11,7 @@
 import { uciAdd, uciDelete, uciGet, uciSet } from './ubus';
 import type { LanCfg } from './lan';
 
-/** Section name prefix; the untangled-devices service removes these by name. */
+/** Section name prefix; the tl-router-ui-devices service removes these by name. */
 export const DNS_PREFIX = 'untangled_dns_';
 const sectionId = (mac: string) => DNS_PREFIX + mac.toLowerCase().replace(/:/g, '');
 

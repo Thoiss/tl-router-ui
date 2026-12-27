@@ -220,7 +220,7 @@ function deviceStatus() {
   };
 }
 
-// The untangled-devices service.
+// The tl-router-ui-devices service.
 function tracked() {
   const t = Math.floor(Date.now() / 1000);
   const out: Record<string, object> = {};

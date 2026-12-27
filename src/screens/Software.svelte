@@ -56,14 +56,14 @@
       updState = 'done';
       toast('TL Router UI updated — reloading');
       // Load the new version under a fresh URL so the browser cannot answer
-      // from its cache of the old page (see 90-untangled for why it would).
+      // from its cache of the old page (see 90-tl-router-ui for why it would).
       setTimeout(() => location.replace(`${location.pathname}?updated=${Date.now()}${location.hash}`), 1500);
     } catch (e) {
       updState = 'ready';
       updError = e instanceof Error ? e.message : 'The update did not finish.';
     }
   }
-  $: target = upd?.items.find((i) => i.name === 'untangled') ?? upd?.items[0];
+  $: target = upd?.items.find((i) => i.name === 'tl-router-ui') ?? upd?.items[0];
 
 </script>
 
@@ -97,7 +97,7 @@
         {#if upd.problem}
           <div class="caution"><Icon name="i-pkg" size={20} /><span>{upd.problem}</span></div>
         {:else if upd.feed === 'other'}
-          <div class="caution"><Icon name="i-pkg" size={20} /><span>This router also gets TL Router UI packages from another feed, such as the one of the original project. An update could replace this version with the original, so nothing is installed. Make sure <span class="mono">{FEED_FILE}</span> has only this line: <span class="mono" style="word-break:break-all">{FEED_LINE}</span></span></div>
+          <div class="caution"><Icon name="i-pkg" size={20} /><span>The feed file of TL Router UI also names another feed, so nothing is installed. Make sure <span class="mono">{FEED_FILE}</span> has only this line: <span class="mono" style="word-break:break-all">{FEED_LINE}</span></span></div>
         {:else if upd.feed === 'none'}
           <div class="caution"><Icon name="i-pkg" size={20} /><span>The TL Router UI package feed is not set up on this router, so there is nowhere to update from. Add it once from the command line (the install steps in the README), then updates work from here.</span></div>
         {:else if upd.items.length && target}

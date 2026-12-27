@@ -1,4 +1,16 @@
 #!/bin/sh
+# Up to 2026.12.1 the service, this script, the feed and its key were called
+# untangled. Clear those away, or two services would answer to the same ubus name.
+# The old one writes its device list when it stops, so wait for that.
+[ -x /etc/init.d/untangled-devices ] && /etc/init.d/untangled-devices disable 2>/dev/null
+ubus call service delete '{"name":"untangled-devices"}' >/dev/null 2>&1
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+	pgrep -f /usr/sbin/untangled-devices >/dev/null || break
+	sleep 1
+done
+rm -f /etc/init.d/untangled-devices /usr/sbin/untangled-devices /etc/uci-defaults/90-untangled
+rm -f /etc/apk/repositories.d/untangled.list /etc/apk/keys/untangled.pem
+
 # Ensure uhttpd exposes the /ubus JSON-RPC endpoint TL Router UI talks to.
 uci -q batch <<'EOF'
 set uhttpd.main.ubus_prefix='/ubus'

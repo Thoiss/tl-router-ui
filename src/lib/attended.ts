@@ -48,13 +48,13 @@ export function newerReleases(latest: string[], version: string): string[] {
     .sort((a, b) => Number(branchOf(b) === own) - Number(branchOf(a) === own) || compareVersions(a, b));
 }
 
-// Installed as a dependency of the untangled packages, so not in the list of
+// Installed as a dependency of the tl-router-ui packages, so not in the list of
 // packages someone chose, while the interface needs them after the upgrade.
 const NEEDS = ['cgi-io', 'etherwake', 'dawn', 'umdns', 'rpcd-mod-file', 'rpcd-mod-iwinfo', 'rpcd-mod-luci', 'rpcd-mod-rpcsys',
   'uhttpd-mod-ubus', 'ucode', 'ucode-mod-fs', 'ucode-mod-ubus', 'ucode-mod-uci', 'ucode-mod-uloop'];
-const OURS = /^untangled(-full|-mesh)?$/;
+const OURS = /^tl-router-ui(-full|-mesh)?$/;
 
-/** The packages to ask for. The server does not know the untangled ones; their files are kept instead. */
+/** The packages to ask for. The server does not know the tl-router-ui ones; their files are kept instead. */
 export function packagesToRequest(chosen: string[], all: string[]): string[] {
   const list = chosen.filter((p) => !OURS.test(p));
   if (list.length !== chosen.length) list.push(...NEEDS.filter((p) => all.includes(p)));

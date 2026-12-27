@@ -1,5 +1,5 @@
 // usage: node scripts/test/devices-service.mjs
-// Runs openwrt/files/usr/sbin/untangled-devices against a simulated router, no
+// Runs openwrt/files/usr/sbin/tl-router-ui-devices against a simulated router, no
 // docker needed. ucode is close enough to JavaScript that the real file runs
 // after rewriting its imports and for-in loops; builtins, ubus, uci, uloop and
 // the file system are stand-ins. This checks the LOGIC, not ucode itself: run
@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const FILE = fileURLToPath(new URL('../../openwrt/files/usr/sbin/untangled-devices', import.meta.url));
+const FILE = fileURLToPath(new URL('../../openwrt/files/usr/sbin/tl-router-ui-devices', import.meta.url));
 const src = readFileSync(FILE, 'utf8').replace(/\r\n/g, '\n');
 let failed = 0;
 const eq = (name, got, want) => {

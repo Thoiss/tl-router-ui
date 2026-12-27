@@ -103,12 +103,12 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | USB Storage | `/proc/mounts`, `uci ksmbd`, `uci minidlna` |
 | Software | `apk list --installed` or `opkg list-installed`, read-only |
 | System Log | `log read` |
-| Mesh Wi-Fi (plugin) | `untangled.mesh` rpcd helper from the `untangled-mesh` package |
+| Mesh Wi-Fi (plugin) | `untangled.mesh` rpcd helper from the `tl-router-ui-mesh` package |
 
 Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the screen unmounts.
 
 ### 5.4 The `untangled.devices` service
-`/usr/sbin/untangled-devices` is a small ucode daemon in the core package (started by procd). It exists because rpcd only knows the present. Once a minute it notes who is online and the internet throughput; it also removes devices.
+`/usr/sbin/tl-router-ui-devices` is a small ucode daemon in the core package (started by procd). It exists because rpcd only knows the present. Once a minute it notes who is online and the internet throughput; it also removes devices.
 
 | Method | Does |
 |---|---|
@@ -132,7 +132,7 @@ A plugin is an ES module exporting `{ id, title, group, icon, mount(container, a
 
 ## 7. Packaging
 
-Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `untangled` (core: UI + ACL + uci-defaults; HTTP only), `untangled-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect) and `untangled-mesh` (rpcd helper + dawn/umdns). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed apk feed for OpenWrt 25.12 on GitHub Pages (steps in the README, key in keys/). System → Software → Update now installs from that feed only, also over a copy that was put on the router by hand.
+Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `tl-router-ui` (core: UI + ACL + uci-defaults; HTTP only), `tl-router-ui-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect) and `tl-router-ui-mesh` (rpcd helper + dawn/umdns). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed apk feed for OpenWrt 25.12 on GitHub Pages (steps in the README, key in keys/). System → Software → Update now installs from that feed only, also over a copy that was put on the router by hand.
 
 ---
 

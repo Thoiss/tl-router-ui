@@ -18,7 +18,7 @@ export interface WanStatus {
 export interface Client {
   id: string; name: string; mac: string; ip: string;
   kind: DeviceKind; band: Band; signal: number;
-  online: boolean | null;   // null: the router cannot tell (no untangled-devices service)
+  online: boolean | null;   // null: the router cannot tell (no tl-router-ui-devices service)
   ssid: string;             // Wi-Fi network it is on, or was last on; '' for a cable or unknown
   port: string;             // LAN port or Wi-Fi interface, when known
   first: number | null;     // epoch seconds, when the router first saw it; null = unknown
@@ -216,7 +216,7 @@ interface Assoc { band: Band; signal: number; ssid: string; ifname: string; }
 // Sources, in order, per AP interface:
 //   1. hostapd.<ifname> get_clients — present on every OpenWRT Wi-Fi router
 //      (wpad), needs no rpcd module; carries freq (→ band) and signal.
-//   2. iwinfo assoclist — needs rpcd-mod-iwinfo (untangled-full only).
+//   2. iwinfo assoclist — needs rpcd-mod-iwinfo (tl-router-ui-full only).
 // Interface names come from `network.wireless status`; if that fails we fall
 // back to listing the hostapd.* ubus objects directly.
 async function getWirelessAssoc(): Promise<{

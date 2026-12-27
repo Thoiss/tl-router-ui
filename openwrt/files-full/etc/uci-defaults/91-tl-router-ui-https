@@ -1,5 +1,5 @@
 #!/bin/sh
-# untangled-full: serve the UI over HTTPS by default.
+# tl-router-ui-full: serve the UI over HTTPS by default.
 # uhttpd creates a self-signed certificate on start when px5g is installed
 # (cert/key paths come from the stock /etc/config/uhttpd). We only turn on the
 # HTTP->HTTPS redirect when an HTTPS listener is configured, so a box without

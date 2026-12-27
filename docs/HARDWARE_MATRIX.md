@@ -63,7 +63,7 @@ combo fails (e.g. "iPhone 15 fine, Intel AX210 drops on FT").
 
 ## 2. Mesh (unified SSID + dawn roaming)
 
-`untangled-mesh` ships the `untangled.mesh` rpcd helper. Phase-1 reality: single
+`tl-router-ui-mesh` ships the `untangled.mesh` rpcd helper. Phase-1 reality: single
 router reports itself; multi-node discovery (umdns), 802.11s backhaul
 (+`wpad-mesh`), and the dumb-AP bridging/DHCP-disable step are **deferred and
 need ≥2 routers to validate**.

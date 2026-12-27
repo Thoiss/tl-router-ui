@@ -81,7 +81,7 @@ Things worth knowing when adding checks:
 - `docker cp` into the container's `/tmp` is lost (tmpfs); copy into `/root`.
 - A DMZ rule sends all inbound WAN traffic elsewhere, which here includes your
   own connection to the test router. Remove it with `docker exec`.
-- An install script that reloads rpcd (`untangled`, `untangled-mesh`) makes
+- An install script that reloads rpcd (`tl-router-ui`, `tl-router-ui-mesh`) makes
   uhttpd drop or hang the reply to the call that started it; judge the result
   by reading state back, never by waiting on that call.
 - All packaged files carry the SDK's fixed build date and opkg overwrites in

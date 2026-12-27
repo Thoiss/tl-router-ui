@@ -33,8 +33,8 @@ for v in $S $A $B; do
   APP_VERSION=$v npx vite build --outDir "$W/dist-$v" --emptyOutDir > /dev/null
   cp -r openwrt "$W/openwrt-$v"
   F="$W/openwrt-$v/files"
-  echo "# test $v" | tee -a "$F/etc/init.d/untangled-devices" "$F/etc/uci-defaults/90-untangled" >/dev/null
-  echo "// test $v" | tee -a "$F/usr/sbin/untangled-devices" "$W/dist-$v/plugins/mesh/mesh.js" "$W/dist-$v/plugins/ping/ping.js" >/dev/null
+  echo "# test $v" | tee -a "$F/etc/init.d/tl-router-ui-devices" "$F/etc/uci-defaults/90-tl-router-ui" >/dev/null
+  echo "// test $v" | tee -a "$F/usr/sbin/tl-router-ui-devices" "$W/dist-$v/plugins/mesh/mesh.js" "$W/dist-$v/plugins/ping/ping.js" >/dev/null
   echo "<!-- test $v -->" | tee -a "$F/www/untangled-home.html" "$F/www/untangled/index.html" "$W/dist-$v/index.html" >/dev/null
   echo "/etc/none-$v" >> "$F/lib/upgrade/keep.d/untangled"
   sed -i "0,/\"description\": \"/s//\"description\": \"$v /" "$F/usr/share/rpcd/acl.d/untangled.json"
@@ -77,13 +77,18 @@ add_list rpcd.ut.read=untangled
 add_list rpcd.ut.write=untangled
 EOT
   uci commit rpcd'
-# What someone has who used the original project's feed before.
-docker exec $N sh -c "echo 'https://bidhata.github.io/untangled/snapshot/packages.adb' > /etc/apk/repositories.d/untangled.list"
+# The feed and key of 2026.12.1, under the old name. This key must not be trusted any more.
+docker exec $N sh -c "echo https://thoiss.github.io/tl-router-ui/25.12/packages.adb > /etc/apk/repositories.d/untangled.list"
 docker cp "$W/bad.pem" $N:/etc/apk/keys/untangled.pem
 docker cp "$W/scp.tar.gz" $N:/root/tl-router-ui.tar.gz
 # What a hand copy of 2026.12.1 left behind, when the page was in /www/untangled.
 docker exec $N sh -c 'mkdir -p /www/untangled/assets /www/untangled/plugins/mesh /www/untangled/plugins/ping
   cd /www/untangled && echo old | tee index.html assets/old.js plugins/index.json plugins/mesh/mesh.js plugins/ping/ping.js >/dev/null'
+docker cp openwrt/files/usr/sbin/tl-router-ui-devices $N:/usr/sbin/untangled-devices
+docker cp openwrt/files/etc/init.d/tl-router-ui-devices $N:/etc/init.d/untangled-devices
+docker exec $N sh -c 'sed -i s/tl-router-ui-devices/untangled-devices/ /etc/init.d/untangled-devices
+  chmod +x /usr/sbin/untangled-devices /etc/init.d/untangled-devices
+  /etc/init.d/untangled-devices enable; /etc/init.d/untangled-devices start'
 # The command from the README ("First install"), word for word.
 CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'tl-router-ui.tar.gz')
 [ -n "$CMD" ] || { echo "the install command is not in the README" >&2; exit 1; }

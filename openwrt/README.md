@@ -6,8 +6,8 @@ Three packages are built from one source. For a release or a signed feed use
 
 | Package | What it adds | Typical new bytes on disk* |
 |---|---|---|
-| **`untangled`** | Core: serve the UI + `/ubus`, session auth, file ops. **HTTP only.** | ~100 KB app (compressed on flash) + ~95 KB deps (if not already present) |
-| **`untangled-full`** | Core **+** Wi-Fi scan, firmware/backup, **HTTPS by default** | + up to ~300 KB (often ~0 — a TLS stack is usually already on Wi-Fi images) |
+| **`tl-router-ui`** | Core: serve the UI + `/ubus`, session auth, file ops. **HTTP only.** | ~100 KB app (compressed on flash) + ~95 KB deps (if not already present) |
+| **`tl-router-ui-full`** | Core **+** Wi-Fi scan, firmware/backup, **HTTPS by default** | + up to ~300 KB (often ~0 — a TLS stack is usually already on Wi-Fi images) |
 
 \* Installed (uncompressed) sizes. Real flash use is lower: the overlay
 (JFFS2/UBIFS) and SquashFS compress files, so the plain ~330 KB of app assets
@@ -32,34 +32,34 @@ cp -r dist/* openwrt/files/www/tl-router-ui/     # plain assets; skip *.gz for a
 
 `openwrt/files/` also contains:
 - `usr/share/rpcd/acl.d/untangled.json` — ACL groups `untangled` (full) and `untangled-readonly`.
-- `etc/uci-defaults/90-untangled` — sets uhttpd's `/ubus` prefix on first boot.
-- `usr/sbin/untangled-devices` + `etc/init.d/untangled-devices` — the service behind device status, throughput history and removing a device; `lib/upgrade/keep.d/untangled` keeps its device list across a sysupgrade.
+- `etc/uci-defaults/90-tl-router-ui` — sets uhttpd's `/ubus` prefix on first boot.
+- `usr/sbin/tl-router-ui-devices` + `etc/init.d/tl-router-ui-devices` — the service behind device status, throughput history and removing a device; `lib/upgrade/keep.d/untangled` keeps its device list across a sysupgrade.
 - `www/untangled/index.html` — the old address, refers to `/tl-router-ui/`.
 - `www/untangled-home.html` — the optional landing page used by the "default page" toggle.
 
-Sibling payload directories: `openwrt/files-full/` (`91-untangled-https`, the HTTPS redirect for `untangled-full`) and `openwrt/files-mesh/` (the `untangled.mesh` rpcd helper + `92-untangled-mesh`).
+Sibling payload directories: `openwrt/files-full/` (`91-tl-router-ui-https`, the HTTPS redirect for `tl-router-ui-full`) and `openwrt/files-mesh/` (the `untangled.mesh` rpcd helper + `92-tl-router-ui-mesh`).
 
 ## 3. Build the packages (OpenWRT SDK or buildroot)
 
-Copy the `openwrt/` folder as `package/untangled` in an OpenWRT tree (or SDK), then:
+Copy the `openwrt/` folder as `package/tl-router-ui` in an OpenWRT tree (or SDK), then:
 
 ```sh
-make package/untangled/compile V=s      # builds untangled, untangled-full and untangled-mesh
+make package/tl-router-ui/compile V=s      # builds tl-router-ui, tl-router-ui-full and tl-router-ui-mesh
 ```
 
-Produces `untangled-<ver>.apk` (core), the same for `untangled-full` (meta) and `untangled-mesh` (mesh backend).
+Produces `tl-router-ui-<ver>.apk` (core), the same for `tl-router-ui-full` (meta) and `tl-router-ui-mesh` (mesh backend).
 This fork builds and publishes for OpenWrt 25.12 (apk) only.
 
 ## 4. Install
 
 ```sh
 # minimal, HTTP-only:
-apk add untangled
+apk add tl-router-ui
 # full feature set (HTTPS by default, Wi-Fi scan, firmware/backup, Wake-on-LAN):
-apk add untangled-full
+apk add tl-router-ui-full
 ```
 
-The core package is HTTP-only. `untangled-full` pulls in TLS + `px5g` and its
+The core package is HTTP-only. `tl-router-ui-full` pulls in TLS + `px5g` and its
 `uci-defaults` turns on uhttpd's HTTP→HTTPS redirect (307), using the self-signed
 certificate uhttpd generates on first boot — same as `luci-ssl`. The redirect is
 only enabled if uhttpd already has a `listen_https` entry, so it cannot lock you

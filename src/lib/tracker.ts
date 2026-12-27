@@ -1,5 +1,5 @@
 // Client for the router-side `untangled.devices` service
-// (openwrt/files/usr/sbin/untangled-devices): what the router remembers about
+// (openwrt/files/usr/sbin/tl-router-ui-devices): what the router remembers about
 // its devices, the throughput history, and removing a device. Every read
 // answers null when the service is not there, so screens can fall back to what
 // plain rpcd knows and say what is missing.
@@ -20,7 +20,7 @@ export interface Tracked {
 }
 
 export const SERVICE_HINT =
-  'This needs the untangled-devices service on the router. It comes with the TL Router UI package; check that it is running with: /etc/init.d/untangled-devices restart';
+  'This needs the tl-router-ui-devices service on the router. It comes with the TL Router UI package; check that it is running with: /etc/init.d/tl-router-ui-devices restart';
 
 const text = (v: unknown): string => (v == null ? '' : String(v));
 const count = (v: unknown): number | null => (typeof v === 'number' ? v : null);

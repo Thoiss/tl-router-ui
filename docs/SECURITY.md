@@ -30,7 +30,7 @@ account. Give it only to people you would give the root password.
 - **Updating TL Router UI itself**: the Software screen can refresh the package
   lists and upgrade the three TL Router UI packages, and nothing else. The grants
   are the exact command lines `opkg update`, `opkg list-upgradable`,
-  `opkg upgrade untangled` / `untangled-full` / `untangled-mesh` (and the apk
+  `opkg upgrade tl-router-ui` / `tl-router-ui-full` / `tl-router-ui-mesh` (and the apk
   equivalents, `apk add --upgrade <name>`). A second package name, another
   package, or any option (`--force-…`, `--allow-untrusted`) is rejected. The
   packages still come from the signed feed, which the router verifies as it
@@ -52,7 +52,7 @@ account. Give it only to people you would give the root password.
   reload/restart`, `network.interface.* up/down`, `network.wireless up/down`,
   `session destroy`, and the `untangled.mesh` helper's methods (which rewrite
   SSID, key and 802.11r on the AP interfaces when you join or lead a mesh;
-  the helper ships only with the `untangled-mesh` package).
+  the helper ships only with the `tl-router-ui-mesh` package).
 
 ## What the read-only role can do
 
@@ -62,7 +62,7 @@ credentials (Wi-Fi keys, PPPoE passwords, WireGuard private keys).
 
 ## Transport
 
-`untangled-full` turns on `uhttpd`'s HTTP-to-HTTPS redirect (307) with the
+`tl-router-ui-full` turns on `uhttpd`'s HTTP-to-HTTPS redirect (307) with the
 self-signed certificate `px5g` generates on first boot, the same way
 `luci-ssl` works. The core package is HTTP-only on purpose (it pulls no TLS
 library) and is meant for installs behind an existing HTTPS front-end or on a

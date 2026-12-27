@@ -102,29 +102,29 @@ If `scp` does not know the option `-O`, leave it out: older versions need nothin
 **3. Unpack and start**
 
 ```powershell
-ssh root@192.168.1.1 "rm -rf /www/tl-router-ui/assets /www/untangled/assets && tar -xzf /tmp/tl-router-ui.tar.gz -C / && sh /etc/uci-defaults/90-untangled && /etc/init.d/untangled-devices enable && /etc/init.d/untangled-devices restart"
+ssh root@192.168.1.1 "apk del untangled untangled-full untangled-mesh >/dev/null 2>&1; rm -rf /www/tl-router-ui/assets /www/untangled/assets && tar -xzf /tmp/tl-router-ui.tar.gz -C / && sh /etc/uci-defaults/90-tl-router-ui && /etc/init.d/tl-router-ui-devices enable && /etc/init.d/tl-router-ui-devices restart"
 ```
 
 **4. Open** `http://192.168.1.1/tl-router-ui/` and sign in with your router account. The old address `/untangled/` sends you there too.
 
 **5. Press Update now once** under System → Software. This installs TL Router UI as a package, so the router keeps track of it from then on.
 
-This also replaces an older copy, and the package feed of the original project if you had that. Your settings stay as they are.
+**Coming from version 2026.12.1, an older copy or the original project?** Do these same steps once. Update now in the old version cannot do it, because the package had another name then. The steps remove the old package, service and feed. Your settings stay as they are.
 
-The package, its service and its settings files are still called `untangled`, the name of the original project. That way routers that already have it keep getting updates.
+Some internal names, such as `/etc/untangled-devices.json`, are still those of the original project. That keeps your settings, and makes it easier to take over changes from the original.
 
 ## Update
 
 System → Software → **Check for updates** → **Update now**. The page reloads when it is done, and your settings are not changed.
 
 - Updates come from [this fork's own feed](https://thoiss.github.io/tl-router-ui/), and the router checks their signature.
-- If the router also has the feed of the original project, Update now stops and says so. Otherwise the original could replace this version.
+- The package has its own name, so an update of the original project cannot replace this version. Do not install the two side by side: they share files.
 - After a firmware upgrade TL Router UI may say "copied by hand" again. Press Update now once more.
 
 **Going back.** Remove TL Router UI first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Version 2026.12.1 has other file names and the address `/untangled/`: follow [its own README](https://github.com/Thoiss/tl-router-ui/tree/v2026.12.1#first-install). Do not press Update now then: it brings back the newest version. Your settings stay.
 
 ```powershell
-ssh root@192.168.1.1 "apk del untangled; rm -f /etc/apk/repositories.d/untangled.list /etc/apk/keys/untangled.pem"
+ssh root@192.168.1.1 "/etc/init.d/tl-router-ui-devices stop; apk del tl-router-ui tl-router-ui-full tl-router-ui-mesh; rm -f /etc/apk/repositories.d/tl-router-ui.list /etc/apk/keys/tl-router-ui.pem"
 ```
 
 ## Make a release
@@ -140,7 +140,7 @@ git tag v2026.12.1
 git push origin v2026.12.1
 ```
 
-The workflow **Release** tests the update button again, signs the packages and publishes the feed. It stops when a test fails, or when the secret `APK_KEY` is missing or does not match [`keys/untangled.pem`](keys/untangled.pem). About the key: [`keys/README.md`](keys/README.md).
+The workflow **Release** tests the update button again, signs the packages and publishes the feed. It stops when a test fails, or when the secret `APK_KEY` is missing or does not match [`keys/tl-router-ui.pem`](keys/tl-router-ui.pem). About the key: [`keys/README.md`](keys/README.md).
 
 ## Develop
 

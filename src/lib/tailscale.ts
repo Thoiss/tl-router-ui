@@ -42,7 +42,7 @@ async function exec(command: string, params: string[]): Promise<ExecResult | str
   } catch (e) {
     const code = e instanceof UbusError ? e.code : -1;
     if (code === 4) return `The \`${command}\` command was not found on the router (rpcd looks in /usr/sbin, /usr/bin, /sbin, /bin).`;
-    if (code === 6) return `The router's access rules (rpcd ACL) do not allow running \`${command}\`. Reinstall or update the untangled package.`;
+    if (code === 6) return `The router's access rules (rpcd ACL) do not allow running \`${command}\`. Reinstall or update the tl-router-ui package.`;
     if (code === 7) return `\`${command}\` did not respond in time.`;
     return `Could not run \`${command}\`: ${(e as Error).message}`;
   }
