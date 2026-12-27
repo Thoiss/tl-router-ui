@@ -13,6 +13,9 @@ uci -q delete rpcd.ut; uci -q delete rpcd.ro
 uci set rpcd.ut=login; uci set rpcd.ut.username=ut; uci set rpcd.ut.password="\$p\$root"; uci add_list rpcd.ut.read=untangled; uci add_list rpcd.ut.write=untangled
 uci set rpcd.ro=login; uci set rpcd.ro.username=ro; uci set rpcd.ro.password="\$p\$root"; uci add_list rpcd.ro.read=untangled-readonly; uci add_list rpcd.ro.write=untangled-readonly
 uci commit rpcd; /etc/init.d/rpcd restart; sleep 1
+# rpcd says "Not found" for a program that is not there, before it looks at the ACL.
+# The 25.12.7 feed has no samba4-server, so put a stand-in there.
+[ -e /etc/init.d/samba4 ] || { printf "#!/bin/sh\n" > /etc/init.d/samba4; chmod +x /etc/init.d/samba4; }
 mkdir -p /etc/crontabs /etc/openvpn; echo "# untangled acl test" > /etc/crontabs/root' >/dev/null
 rpc() { # rpc <sid> <obj> <method> <json-params>  -> runs inside the container; rpcd enforces the file ACL from ubus_rpc_session
   p=$(printf %s "$4" | sed "s/^{/{\"ubus_rpc_session\":\"$1\",/")

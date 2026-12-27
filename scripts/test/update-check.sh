@@ -1,7 +1,7 @@
 #!/bin/sh
 # usage: scripts/test/update-check.sh [workdir]
 # Proves the "Update now" button on a real OpenWrt 25.12 (apk) in docker. The
-# "Test Update now" workflow runs it on every push and before every release.
+# "Tests" workflow runs it on every pull request and before every release.
 #
 #   version S  copied to the router by hand, as the README says
 #   version A  installed over it with the button

@@ -47,7 +47,7 @@ jobs:
 
   test:
     needs: check
-    uses: ./.github/workflows/update-test.yml
+    uses: ./.github/workflows/test.yml
 
   build:
     name: Build and sign
@@ -120,6 +120,14 @@ jobs:
           generate_release_notes: true
           body: |
             **Already installed?** System → Software → **Check for updates** → **Update now**.
+            With version 2026.12.1 or older, do the first install once instead: the package has a new name.
 
             **First install** (OpenWrt 25.12): download `tl-router-ui.tar.gz` and follow
             [the README](https://github.com/Thoiss/tl-router-ui#first-install).
+
+  verify:
+    name: Check the published feed
+    needs: [check, release]
+    uses: ./.github/workflows/feed-check.yml
+    with:
+      version: ${{ needs.check.outputs.version }}

@@ -1,8 +1,8 @@
 # Tests against a real OpenWRT image
 
 These scripts check TL Router UI against a real OpenWRT root filesystem running in
-docker (procd, ubusd, rpcd, uhttpd, fw4 — the real services, not a mock). They
-are run by hand before a release. CI runs only the Update now check.
+docker (procd, ubusd, rpcd, uhttpd, fw4 — the real services, not a mock). GitHub
+runs them on every pull request, on `main` and before every release (workflow **Tests**).
 
 ## One-time setup
 
@@ -49,9 +49,6 @@ survive, and that a wrong signature or the feed of the original project is
 refused. The feed is a copy of the real site inside the machine, with throwaway
 keys. Needs port 443.
 
-GitHub runs it (workflow **Test Update now**) on pushes to `main`, and before
-every release.
-
 ## Other scripts
 
 - `router-boot.sh <name> <port> [image]` — just boot and seed a router with the
@@ -61,6 +58,9 @@ every release.
   synthetic state (two fake radios, a second WAN, an IPv6 WAN, a tmpfs "drive").
 - `../build-apk.sh <version> <outdir> < private-key.pem` — build the signed feed
   with the OpenWrt SDK, as the release does.
+- `names-check.sh` — finds names of the original project that a merge brought back.
+- `feed-check.sh [version]` — installs the published release on a clean router, as
+  the README says, and checks the real feed and key. The release runs it last.
 - `feed-install-apk.sh` — run inside a 25.12 router after a release to prove the
   published feed installs without copying files first.
 - `../acl-probe.sh <name>` — the rpcd ACL allow/deny suite. It logs in with an

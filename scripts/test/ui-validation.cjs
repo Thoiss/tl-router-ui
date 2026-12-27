@@ -8,7 +8,7 @@ const res = [];
 const ok = (name, pass, info = '') => { res.push(!!pass); console.log((pass ? 'PASS' : 'FAIL') + '  ' + name + (info ? '  -- ' + String(info).replace(/\n/g, ' | ') : '')); };
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ channel: process.env.BROWSER || undefined });
   const pg = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));

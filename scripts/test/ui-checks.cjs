@@ -13,7 +13,7 @@ const skip = (name, why) => { skipped++; console.log('SKIP  ' + name + '  -- ' +
 const flat = (s) => s.replace(/\n/g, ' | ');
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ channel: process.env.BROWSER || undefined });
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
   const pg = await ctx.newPage();
   const errs = [];
