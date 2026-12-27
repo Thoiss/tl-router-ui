@@ -39,6 +39,11 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - Bandwidth limits per device or per network, without extra packages.
 - Live traffic per device, and a throughput history of up to 24 hours.
 
+**Guest Network**
+- Choose the bands, security, hidden SSID and channel.
+- Moved to Network, below Wireless.
+- Wireless can turn off your main network and leave the guest network on.
+
 **LAN**
 - Choose which DNS servers devices get through DHCP.
 

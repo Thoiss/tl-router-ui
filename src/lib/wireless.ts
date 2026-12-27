@@ -7,11 +7,12 @@ export interface WifiRadio {
   id: string;        // wifi-device section (e.g. radio0)
   band: WBand;
   bandLabel: string;
-  disabled: boolean;
+  disabled: boolean; // the whole radio, so every network on it
   channel: string;   // 'auto' or a number
   htmode: string;
   // primary AP interface on this radio
   ifaceId: string;   // wifi-iface section (e.g. default_radio0)
+  mainOff: boolean;  // only this network; a guest network on the radio stays on
   ssid: string;
   encryption: string;
   key: string;
@@ -64,6 +65,7 @@ export async function loadWireless(): Promise<WifiRadio[]> {
       channel: String(dev.channel ?? 'auto'),
       htmode: String(dev.htmode ?? ''),
       ifaceId: ap?.__name ?? '',
+      mainOff: truthy(ap?.disabled),
       ssid: ap?.ssid ?? '',
       encryption: ap?.encryption ?? 'none',
       key: ap?.key ?? '',
@@ -80,6 +82,7 @@ export async function loadWireless(): Promise<WifiRadio[]> {
 export async function saveWireless(r: WifiRadio): Promise<void> {
   if (r.ifaceId) {
     await uciSet('wireless', r.ifaceId, {
+      disabled: r.mainOff ? '1' : '0',
       ssid: r.ssid,
       encryption: r.encryption,
       key: r.encryption === 'none' ? '' : r.key,

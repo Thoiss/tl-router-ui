@@ -16,7 +16,6 @@ export const nav: NavGroup[] = [
     items: [
       { id: 'map', label: 'Network Map', icon: 'i-map' },
       { id: 'devices', label: 'Devices', icon: 'i-clients' },
-      { id: 'guest', label: 'Guest Network', icon: 'i-guest' },
       { id: 'traffic', label: 'Traffic Monitor', icon: 'i-qos' },
       { id: 'usage', label: 'Usage History', icon: 'i-qos' },
       { id: 'extend', label: 'Extend Wi-Fi', icon: 'i-ext' },
@@ -28,6 +27,7 @@ export const nav: NavGroup[] = [
     items: [
       { id: 'lan', label: 'LAN', icon: 'i-lan' },
       { id: 'wireless', label: 'Wireless', icon: 'i-wifi' },
+      { id: 'guest', label: 'Guest Network', icon: 'i-guest' },
       { id: 'wan', label: 'Internet (WAN)', icon: 'i-wan' },
       { id: 'ddns', label: 'Dynamic DNS', icon: 'i-wan' },
       { id: 'qos', label: 'QoS & Bandwidth', icon: 'i-qos' },

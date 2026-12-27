@@ -8,6 +8,8 @@ export * as vpn from '../../src/lib/vpn';
 export * as dualwan from '../../src/lib/dualwan';
 export * as ipv6 from '../../src/lib/ipv6';
 export * as usb from '../../src/lib/usb';
+export * as wireless from '../../src/lib/wireless';
+export * as guest from '../../src/lib/guest';
 export * as lan from '../../src/lib/lan';
 export * as limits from '../../src/lib/limits';
 export * as devices from '../../src/lib/devices';
