@@ -77,6 +77,9 @@ add_list rpcd.ut.read=untangled
 add_list rpcd.ut.write=untangled
 EOT
   uci commit rpcd'
+# What someone has who used the original project's feed before.
+docker exec $N sh -c "echo 'https://bidhata.github.io/untangled/snapshot/packages.adb' > /etc/apk/repositories.d/untangled.list"
+docker cp "$W/bad.pem" $N:/etc/apk/keys/untangled.pem
 docker cp "$W/scp.tar.gz" $N:/root/untangled.tar.gz
 # The command from the README ("First install"), word for word.
 CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'untangled.tar.gz')

@@ -80,11 +80,11 @@ function filesMatch(version) {
     ok(`${title}: no Update now button, nothing changed`, !/Update now/.test(txt) && [installed(), stateOfFiles()].join('\n') === before, txt);
   };
   const update = async (version, name, want) => {
-    const before = settings(), oldPid = pid();
+    const before = settings(), oldPid = pid(), url = page.url();
     const txt = await check(name);
     ok(`offers version ${version}`, txt.includes(`Version ${version} is available`) && want.test(txt), txt);
     await panel.locator('button:text-is("Update now")').click();
-    try { await page.waitForURL(/[?&]updated=\d+/, { timeout: 120000 }); }
+    try { await page.waitForURL((u) => /[?&]updated=\d+/.test(u.search) && u.search !== new URL(url).search, { timeout: 120000 }); }
     catch { await shot(`${name}-failed`); ok('the update finishes', false, await panel.innerText()); return; }
     await page.waitForSelector('.nav-foot', { timeout: 30000 });
     await wait(3000);
