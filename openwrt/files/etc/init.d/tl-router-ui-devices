@@ -1,12 +1,12 @@
 #!/bin/sh /etc/rc.common
-# Remembers devices and internet throughput for UnTangled, and removes devices.
+# Remembers devices and internet throughput for TL Router UI, and removes devices.
 START=96
 STOP=10
 USE_PROCD=1
 
 start_service() {
 	procd_open_instance
-	procd_set_param command /usr/sbin/untangled-devices
+	procd_set_param command /usr/sbin/tl-router-ui-devices
 	procd_set_param respawn 3600 5 0
 	procd_set_param stderr 1
 	procd_set_param term_timeout 10

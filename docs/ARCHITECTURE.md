@@ -1,4 +1,4 @@
-# UnTangled — Architecture
+# TL Router UI — Architecture
 
 *A web interface for OpenWRT, offered as an easier alternative to LuCI, for non-technical and technical users alike.*
 
@@ -20,7 +20,7 @@ Target platform: OpenWRT 23.05 or newer (opkg on stable releases, apk on snapsho
 
 ### Non-goals
 - Replacing the OpenWRT backend. UCI, ubus, rpcd and uhttpd are reused unchanged.
-- Replacing LuCI. UnTangled installs beside it and touches no LuCI files.
+- Replacing LuCI. TL Router UI installs beside it and touches no LuCI files.
 - Proprietary vendor features (AiProtection, AiMesh). OpenWRT equivalents are mapped where they exist (adblock, banIP, SQM, dawn).
 - Fleet or multi-router management.
 
@@ -41,14 +41,14 @@ Target platform: OpenWRT 23.05 or newer (opkg on stable releases, apk on snapsho
 ```text
 Browser (SPA)  ──HTTP(S)──▶  uhttpd  ──▶  /ubus  (JSON-RPC, uhttpd-mod-ubus)
                                │               │
-                        static /www/untangled  ▼
+                     static /www/tl-router-ui  ▼
                                              ubusd ◀── rpcd (session login + ACL,
                                                │         plugins: file, iwinfo, luci, rpcsys)
                              ┌─────────────────┼──────────────────┐
                           netifd           UCI (/etc/config)   system / hostapd / log
 ```
 
-**Kept as-is:** ubusd, netifd, UCI, rpcd, uhttpd. **Replaced:** the UI, a static single-page app under `/www/untangled/` that talks to `POST /ubus` only. The one non-/ubus endpoint is `cgi-io` (`/cgi-bin/cgi-upload`, `/cgi-bin/cgi-download`) for firmware upload and backup download, shipped with the full package.
+**Kept as-is:** ubusd, netifd, UCI, rpcd, uhttpd. **Replaced:** the UI, a static single-page app under `/www/tl-router-ui/` that talks to `POST /ubus` only. The one non-/ubus endpoint is `cgi-io` (`/cgi-bin/cgi-upload`, `/cgi-bin/cgi-download`) for firmware upload and backup download, shipped with the full package.
 
 **Why this shape, and what was rejected**
 - *Fork or re-theme LuCI* — rejected: the task-based flows need different screens, not different CSS, and LuCI's Lua/ucode page model would carry its complexity into every screen.
@@ -68,7 +68,7 @@ Two liabilities of the rollback flow: closing the tab during the countdown rever
 
 ## 4. Frontend
 
-Svelte 5 + Vite + TypeScript, no component library, no CDN, no web fonts; one hashed JS chunk and one CSS file under a 300 KB gzipped ceiling (measured size in README). Served at `/untangled/`; an optional Administration toggle makes it uhttpd's index page. Dev: `ROUTER=<ip> npm run dev` proxies `/ubus` to a real router; without `ROUTER` a mock backend serves fixtures.
+Svelte 5 + Vite + TypeScript, no component library, no CDN, no web fonts; one hashed JS chunk and one CSS file under a 300 KB gzipped ceiling (measured size in README). Served at `/tl-router-ui/` (`/untangled/`, the address up to 2026.12.1, refers to it); an optional Administration toggle makes it uhttpd's index page. Dev: `ROUTER=<ip> npm run dev` proxies `/ubus` to a real router; without `ROUTER` a mock backend serves fixtures.
 
 ---
 
@@ -103,12 +103,12 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | USB Storage | `/proc/mounts`, `uci ksmbd`, `uci minidlna` |
 | Software | `apk list --installed` or `opkg list-installed`, read-only |
 | System Log | `log read` |
-| Mesh Wi-Fi (plugin) | `untangled.mesh` rpcd helper from the `untangled-mesh` package |
+| Mesh Wi-Fi (plugin) | `untangled.mesh` rpcd helper from the `tl-router-ui-mesh` package |
 
 Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the screen unmounts.
 
 ### 5.4 The `untangled.devices` service
-`/usr/sbin/untangled-devices` is a small ucode daemon in the core package (started by procd). It exists because rpcd only knows the present. Once a minute it notes who is online and the internet throughput; it also removes devices.
+`/usr/sbin/tl-router-ui-devices` is a small ucode daemon in the core package (started by procd). It exists because rpcd only knows the present. Once a minute it notes who is online and the internet throughput; it also removes devices.
 
 | Method | Does |
 |---|---|
@@ -132,7 +132,7 @@ A plugin is an ES module exporting `{ id, title, group, icon, mount(container, a
 
 ## 7. Packaging
 
-Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `untangled` (core: UI + ACL + uci-defaults; HTTP only), `untangled-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect) and `untangled-mesh` (rpcd helper + dawn/umdns). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed apk feed for OpenWrt 25.12 on GitHub Pages (steps in the README, key in keys/). System → Software → Update now installs from that feed only, also over a copy that was put on the router by hand.
+Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `tl-router-ui` (core: UI + ACL + uci-defaults; HTTP only), `tl-router-ui-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect) and `tl-router-ui-mesh` (rpcd helper + dawn/umdns). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed apk feed for OpenWrt 25.12 on GitHub Pages (steps in the README, key in keys/). System → Software → Update now installs from that feed only, also over a copy that was put on the router by hand.
 
 ---
 
@@ -154,7 +154,7 @@ Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `untan
 | Decision | Choice |
 |---|---|
 | Framework | Svelte 5 + Vite + TypeScript (bundle size) |
-| Serve path | `/untangled/` beside LuCI; optional default-page toggle |
+| Serve path | `/tl-router-ui/` beside LuCI; optional default-page toggle |
 | Traffic history | poll-only live counters; history via optional vnstat + nlbwmon |
 | Privileged operations | path-scoped `file.exec` grants in the ACL; no custom rpcd helper except `untangled.mesh` |
 | Package manager UI | read-only list; install and remove left to opkg/apk |

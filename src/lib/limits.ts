@@ -57,7 +57,7 @@ function over(mbps: number): string {
 
 export function renderLimits(limits: Limit[]): string {
   const head = [
-    '# Bandwidth limits, written by UnTangled (QoS page). Changes made here by',
+    '# Bandwidth limits, written by TL Router UI (QoS page). Changes made here by',
     '# hand are lost at the next save.'
   ];
   const sets: string[] = [], learn: string[] = [], rules: string[] = [];

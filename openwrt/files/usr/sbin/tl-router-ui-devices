@@ -1,5 +1,5 @@
 #!/usr/bin/ucode -S
-// untangled-devices: the router's memory of its devices. rpcd can only answer
+// tl-router-ui-devices: the router's memory of its devices. rpcd can only answer
 // "what is true right now"; this keeps what the Network Map, Devices and
 // Traffic Monitor screens need over time, and removes a device from the network.
 //
@@ -69,7 +69,7 @@ st = null;
 uloop.init();
 let conn = ubus.connect();
 if (!conn) {
-	warn('untangled-devices: cannot connect to ubus\n');
+	warn('tl-router-ui-devices: cannot connect to ubus\n');
 	exit(1);
 }
 

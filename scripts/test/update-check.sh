@@ -1,7 +1,7 @@
 #!/bin/sh
 # usage: scripts/test/update-check.sh [workdir]
 # Proves the "Update now" button on a real OpenWrt 25.12 (apk) in docker. The
-# "Test Update now" workflow runs it on every push and before every release.
+# "Tests" workflow runs it on every pull request and before every release.
 #
 #   version S  copied to the router by hand, as the README says
 #   version A  installed over it with the button
@@ -10,7 +10,7 @@
 # Every version has different contents in every file, so a file that was not
 # replaced shows. The feed is a copy of the real site on this machine: same
 # address (https://thoiss.github.io), own certificate and throwaway signing keys.
-# Needs: linux, docker, node, npm ci, playwright-core with chromium, port 443.
+# Needs: linux, docker, node, npm ci, playwright-core with chromium.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
@@ -33,9 +33,9 @@ for v in $S $A $B; do
   APP_VERSION=$v npx vite build --outDir "$W/dist-$v" --emptyOutDir > /dev/null
   cp -r openwrt "$W/openwrt-$v"
   F="$W/openwrt-$v/files"
-  echo "# test $v" | tee -a "$F/etc/init.d/untangled-devices" "$F/etc/uci-defaults/90-untangled" >/dev/null
-  echo "// test $v" | tee -a "$F/usr/sbin/untangled-devices" "$W/dist-$v/plugins/mesh/mesh.js" "$W/dist-$v/plugins/ping/ping.js" >/dev/null
-  echo "<!-- test $v -->" | tee -a "$F/www/untangled-home.html" "$W/dist-$v/index.html" >/dev/null
+  echo "# test $v" | tee -a "$F/etc/init.d/tl-router-ui-devices" "$F/etc/uci-defaults/90-tl-router-ui" >/dev/null
+  echo "// test $v" | tee -a "$F/usr/sbin/tl-router-ui-devices" "$W/dist-$v/plugins/mesh/mesh.js" "$W/dist-$v/plugins/ping/ping.js" >/dev/null
+  echo "<!-- test $v -->" | tee -a "$F/www/untangled-home.html" "$F/www/untangled/index.html" "$W/dist-$v/index.html" >/dev/null
   echo "/etc/none-$v" >> "$F/lib/upgrade/keep.d/untangled"
   sed -i "0,/\"description\": \"/s//\"description\": \"$v /" "$F/usr/share/rpcd/acl.d/untangled.json"
 done
@@ -77,17 +77,24 @@ add_list rpcd.ut.read=untangled
 add_list rpcd.ut.write=untangled
 EOT
   uci commit rpcd'
-# What someone has who used the original project's feed before.
-docker exec $N sh -c "echo 'https://bidhata.github.io/untangled/snapshot/packages.adb' > /etc/apk/repositories.d/untangled.list"
+# The feed and key of 2026.12.1, under the old name. This key must not be trusted any more.
+docker exec $N sh -c "echo https://thoiss.github.io/tl-router-ui/25.12/packages.adb > /etc/apk/repositories.d/untangled.list"
 docker cp "$W/bad.pem" $N:/etc/apk/keys/untangled.pem
-docker cp "$W/scp.tar.gz" $N:/root/untangled.tar.gz
+docker cp "$W/scp.tar.gz" $N:/root/tl-router-ui.tar.gz
+# What a hand copy of 2026.12.1 left behind, when the page was in /www/untangled.
+docker exec $N sh -c 'mkdir -p /www/untangled/assets /www/untangled/plugins/mesh /www/untangled/plugins/ping
+  cd /www/untangled && echo old | tee index.html assets/old.js plugins/index.json plugins/mesh/mesh.js plugins/ping/ping.js >/dev/null'
+docker cp openwrt/files/usr/sbin/tl-router-ui-devices $N:/usr/sbin/untangled-devices
+docker cp openwrt/files/etc/init.d/tl-router-ui-devices $N:/etc/init.d/untangled-devices
+docker exec $N sh -c 'sed -i s/tl-router-ui-devices/untangled-devices/ /etc/init.d/untangled-devices
+  chmod +x /usr/sbin/untangled-devices /etc/init.d/untangled-devices
+  /etc/init.d/untangled-devices enable; /etc/init.d/untangled-devices start'
 # The command from the README ("First install"), word for word.
-CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'untangled.tar.gz')
+CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'tl-router-ui.tar.gz')
 [ -n "$CMD" ] || { echo "the install command is not in the README" >&2; exit 1; }
-docker exec $N sh -c "cp /root/untangled.tar.gz /tmp/ && $CMD"
+docker exec $N sh -c "cp /root/tl-router-ui.tar.gz /tmp/ && $CMD"
 
 echo "== button"
-sysctl -n net.ipv4.ip_unprivileged_port_start | grep -qx 0 || [ "$(id -u)" = 0 ] || sudo sysctl -q -w net.ipv4.ip_unprivileged_port_start=0
 rc=0
 node "$HERE/update-check.cjs" "$W" $N 18081 $S $A $B || rc=1
 docker exec $N logread > "$W/router.log" 2>&1 || true

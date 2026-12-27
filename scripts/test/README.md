@@ -1,8 +1,8 @@
 # Tests against a real OpenWRT image
 
-These scripts check UnTangled against a real OpenWRT root filesystem running in
-docker (procd, ubusd, rpcd, uhttpd, fw4 — the real services, not a mock). They
-are run by hand before a release. CI runs only the Update now check.
+These scripts check TL Router UI against a real OpenWRT root filesystem running in
+docker (procd, ubusd, rpcd, uhttpd, fw4 — the real services, not a mock). GitHub
+runs them on every pull request, on `main` and before every release (workflow **Tests**).
 
 ## One-time setup
 
@@ -22,9 +22,13 @@ docker rm -f untangled-test         # when done
 scripts/test/run.sh box25 18082 ghcr.io/openwrt/rootfs:x86_64-25.12.6
 ```
 
+A package that the OpenWrt feed does not have is named in a warning, and the rest
+is still installed. Without `samba4-server` (25.12.7 has none) the SMB checks show
+`SKIP`.
+
 `run.sh` builds the app, boots a fresh router, and runs three suites. It exits
 non-zero if any check fails and leaves the container running so you can look
-(`http://127.0.0.1:18080/untangled/`, login `ut` / `test1234`).
+(`http://127.0.0.1:18080/tl-router-ui/`, login `ut` / `test1234`).
 
 | Suite | What it does |
 |---|---|
@@ -43,10 +47,7 @@ presses **Check for updates → Update now** in a browser: S → A → B. It als
 checks that every file was replaced, no `.apk-new` files stay behind, settings
 survive, and that a wrong signature or the feed of the original project is
 refused. The feed is a copy of the real site inside the machine, with throwaway
-keys. Needs port 443.
-
-GitHub runs it (workflow **Test Update now**) on pushes to `main`, and before
-every release.
+keys.
 
 ## Other scripts
 
@@ -57,6 +58,9 @@ every release.
   synthetic state (two fake radios, a second WAN, an IPv6 WAN, a tmpfs "drive").
 - `../build-apk.sh <version> <outdir> < private-key.pem` — build the signed feed
   with the OpenWrt SDK, as the release does.
+- `names-check.sh` — finds names of the original project that a merge brought back.
+- `feed-check.sh [version]` — installs the published release on a clean router, as
+  the README says, and checks the real feed and key. The release runs it last.
 - `feed-install-apk.sh` — run inside a 25.12 router after a release to prove the
   published feed installs without copying files first.
 - `../acl-probe.sh <name>` — the rpcd ACL allow/deny suite. It logs in with an
@@ -77,7 +81,7 @@ Things worth knowing when adding checks:
 - `docker cp` into the container's `/tmp` is lost (tmpfs); copy into `/root`.
 - A DMZ rule sends all inbound WAN traffic elsewhere, which here includes your
   own connection to the test router. Remove it with `docker exec`.
-- An install script that reloads rpcd (`untangled`, `untangled-mesh`) makes
+- An install script that reloads rpcd (`tl-router-ui`, `tl-router-ui-mesh`) makes
   uhttpd drop or hang the reply to the call that started it; judge the result
   by reading state back, never by waiting on that call.
 - All packaged files carry the SDK's fixed build date and opkg overwrites in

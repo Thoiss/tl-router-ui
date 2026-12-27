@@ -20,7 +20,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || pkg.version)
   },
-  // Relative base so the built app can be served from /untangled/ as well as /.
+  // Relative base so the built app can be served from /tl-router-ui/ as well as /.
   base: './',
   build: {
     target: 'es2020',

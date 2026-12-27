@@ -9,18 +9,19 @@ staging_dir/host/bin/openssl ec -in private-key.pem -pubout -out public-key.pem 
 cmp public-key.pem /feed/verify.pem || { echo "the signing key does not belong to the public key" >&2; exit 1; }
 
 quiet() { "$@" > /tmp/build.log 2>&1 || { tail -60 /tmp/build.log; exit 1; }; }
-mkdir /tmp/feed && cp -r /feed/untangled /tmp/feed/
-echo "src-link untangled /tmp/feed" > feeds.conf
-quiet ./scripts/feeds update untangled
-quiet ./scripts/feeds install -p untangled -a
+mkdir /tmp/feed && cp -r /feed/tl-router-ui /tmp/feed/
+# The SDK does not accept a dash in the name of a feed.
+echo "src-link tl_router_ui /tmp/feed" > feeds.conf
+quiet ./scripts/feeds update tl_router_ui
+quiet ./scripts/feeds install -p tl_router_ui -a
 echo "CONFIG_SIGNED_PACKAGES=y" >> .config
 quiet make defconfig
-quiet make package/untangled/compile V=s
+quiet make package/tl-router-ui/compile V=s
 quiet make package/index V=s
 
-cd bin/packages/*/untangled
-ls untangled-[0-9]*.apk packages.adb > /dev/null
-mkdir /tmp/trusted && cp /feed/verify.pem /tmp/trusted/untangled.pem
+cd bin/packages/*/tl_router_ui
+ls tl-router-ui-[0-9]*.apk packages.adb > /dev/null
+mkdir /tmp/trusted && cp /feed/verify.pem /tmp/trusted/tl-router-ui.pem
 # The index is what carries the signature; it lists the hash of every package.
 /builder/staging_dir/host/bin/apk verify --keys-dir /tmp/trusted packages.adb
-cp untangled*.apk packages.adb index.json /out/
+cp tl-router-ui*.apk packages.adb index.json /out/

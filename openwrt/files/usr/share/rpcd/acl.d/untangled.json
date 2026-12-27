@@ -1,6 +1,6 @@
 {
   "untangled": {
-    "description": "UnTangled web interface - administrative access. uci is unrestricted (it is a router admin UI); file/exec grants are path-scoped to exactly what the UI calls.",
+    "description": "TL Router UI web interface - administrative access. uci is unrestricted (it is a router admin UI); file/exec grants are path-scoped to exactly what the UI calls.",
     "read": {
       "ubus": {
         "session": [
@@ -94,7 +94,7 @@
         "/etc/opkg/customfeeds.conf": [
           "read"
         ],
-        "/etc/apk/repositories.d/untangled.list": [
+        "/etc/apk/repositories.d/tl-router-ui.list": [
           "read"
         ]
       },
@@ -290,13 +290,13 @@
         "/bin/opkg list-upgradable": [
           "exec"
         ],
-        "/bin/opkg upgrade untangled": [
+        "/bin/opkg upgrade tl-router-ui": [
           "exec"
         ],
-        "/bin/opkg upgrade untangled-full": [
+        "/bin/opkg upgrade tl-router-ui-full": [
           "exec"
         ],
-        "/bin/opkg upgrade untangled-mesh": [
+        "/bin/opkg upgrade tl-router-ui-mesh": [
           "exec"
         ],
         "/usr/bin/apk update": [
@@ -305,13 +305,13 @@
         "/usr/bin/apk list --upgradable": [
           "exec"
         ],
-        "/usr/bin/apk add --upgrade untangled": [
+        "/usr/bin/apk add --upgrade tl-router-ui": [
           "exec"
         ],
-        "/usr/bin/apk add --upgrade untangled-full": [
+        "/usr/bin/apk add --upgrade tl-router-ui-full": [
           "exec"
         ],
-        "/usr/bin/apk add --upgrade untangled-mesh": [
+        "/usr/bin/apk add --upgrade tl-router-ui-mesh": [
           "exec"
         ]
       },
@@ -323,7 +323,7 @@
     }
   },
   "untangled-readonly": {
-    "description": "UnTangled - read-only (dashboards, status, logs). No file access; uci limited to 'system' so no credentials are readable.",
+    "description": "TL Router UI - read-only (dashboards, status, logs). No file access; uci limited to 'system' so no credentials are readable.",
     "read": {
       "ubus": {
         "session": [

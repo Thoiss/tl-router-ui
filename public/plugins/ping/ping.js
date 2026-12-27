@@ -1,4 +1,4 @@
-// Example UnTangled plugin — loaded at runtime, not part of the core build.
+// Example TL Router UI plugin — loaded at runtime, not part of the core build.
 // A plugin is a self-contained ES module exporting a descriptor whose mount()
 // renders into a container using the host API. It reuses core CSS classes so
 // it looks native, and never imports core internals (future-proof).
@@ -27,7 +27,7 @@ export default {
         </div>
         <pre class="pg-out mono" style="white-space:pre-wrap;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;margin:8px 0 0;min-height:64px;font-size:12.5px;color:var(--ink)"></pre>
       </div></div>
-      <details class="adv" style="max-width:720px"><summary>About this plugin</summary><div class="advb">Loaded at runtime from <span class="mono">plugins/ping/ping.js</span>. It uses the host API (<span class="mono">api.ubus.call('file','exec', …)</span>) and the core styles — UnTangled itself was not rebuilt to add it.</div></details>
+      <details class="adv" style="max-width:720px"><summary>About this plugin</summary><div class="advb">Loaded at runtime from <span class="mono">plugins/ping/ping.js</span>. It uses the host API (<span class="mono">api.ubus.call('file','exec', …)</span>) and the core styles — TL Router UI itself was not rebuilt to add it.</div></details>
     `;
 
     const host = container.querySelector('.pg-host');

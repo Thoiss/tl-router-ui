@@ -86,7 +86,7 @@
     {:else if activePlugin}
       <PluginHost plugin={activePlugin} />
     {:else}
-      <Placeholder id={$route} title={titles[$route] ?? 'UnTangled'} />
+      <Placeholder id={$route} title={titles[$route] ?? 'TL Router UI'} />
     {/if}
   </main>
 </div>

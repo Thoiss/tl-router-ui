@@ -1,0 +1,26 @@
+name: Check the published feed
+
+# Installs the released file on a clean OpenWrt 25.12 as the README says, and
+# lets apk install from the real feed with the real public key. The release
+# workflow runs this last; by hand it checks the latest release.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Install from the feed
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: sh scripts/test/feed-check.sh "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}

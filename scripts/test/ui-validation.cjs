@@ -8,7 +8,7 @@ const res = [];
 const ok = (name, pass, info = '') => { res.push(!!pass); console.log((pass ? 'PASS' : 'FAIL') + '  ' + name + (info ? '  -- ' + String(info).replace(/\n/g, ' | ') : '')); };
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ channel: process.env.BROWSER || undefined });
   const pg = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
@@ -23,7 +23,7 @@ const ok = (name, pass, info = '') => { res.push(!!pass); console.log((pass ? 'P
   const lastToast = async () => { await pg.waitForTimeout(800); return pg.evaluate(() => window.__toasts[window.__toasts.length - 1] || ''); };
   const nav = async (id, h1) => { await pg.evaluate((i) => { location.hash = '#' + i; }, id); await pg.waitForSelector('h1:has-text("' + h1 + '")'); await pg.waitForTimeout(900); };
 
-  await pg.goto('http://127.0.0.1:' + PORT + '/untangled/');
+  await pg.goto('http://127.0.0.1:' + PORT + '/tl-router-ui/');
   await pg.fill('input[autocomplete="username"]', 'ut');
   await pg.fill('input[type="password"]', 'test1234');
   await pg.keyboard.press('Enter');

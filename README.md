@@ -1,8 +1,8 @@
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="site/logo-dark.svg"><img src="site/logo.svg" alt="UnTangled" width="420"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/logo-dark.svg"><img src="site/logo.svg" alt="TL Router UI" width="420"></picture>
 
-### My personal fork of UnTangled, a web interface for OpenWrt
+### A web interface for OpenWrt, my personal fork of UnTangled
 
 ![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-00B5E2)
 ![Built with Svelte 5](https://img.shields.io/badge/built%20with-Svelte%205-FF3E00)
@@ -18,9 +18,9 @@
 >
 > Looking for the maintained version, also for older OpenWrt versions? Use the **[original project](https://github.com/bidhata/untangled)**.
 
-## What is UnTangled?
+## What is TL Router UI?
 
-A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. It uses what OpenWrt already has (UCI, ubus, rpcd and uhttpd) and sends no telemetry. The [original README](https://github.com/bidhata/untangled#readme) describes all features.
+A friendly web interface for OpenWrt that runs next to LuCI, at `/tl-router-ui/`. It uses what OpenWrt already has (UCI, ubus, rpcd and uhttpd) and sends no telemetry. The [original README](https://github.com/bidhata/untangled#readme) describes all features.
 
 ## What I changed
 
@@ -56,7 +56,7 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - See, add, change and turn off IPv4 and IPv6 routes, under Network.
 
 **Firmware**
-- Search for a newer OpenWrt and install it with your packages, settings and UnTangled itself (attended sysupgrade, as in LuCI).
+- Search for a newer OpenWrt and install it with your packages, settings and TL Router UI itself (attended sysupgrade, as in LuCI).
 - Installing an image file works again.
 
 **Software**
@@ -85,7 +85,7 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 
 You need OpenWrt 25.12 on the router, SSH access and about 8 MB of free flash. The commands work in Windows PowerShell and in any other terminal. Use your router's address in place of `192.168.1.1`.
 
-**1. Download** `untangled.tar.gz` from the [latest release](https://github.com/Thoiss/tl-router-ui/releases/latest) and open a terminal in that folder:
+**1. Download** `tl-router-ui.tar.gz` from the [latest release](https://github.com/Thoiss/tl-router-ui/releases/latest) and open a terminal in that folder:
 
 ```powershell
 cd ~/Downloads
@@ -94,7 +94,7 @@ cd ~/Downloads
 **2. Copy it to the router**
 
 ```powershell
-scp -O untangled.tar.gz root@192.168.1.1:/tmp/
+scp -O tl-router-ui.tar.gz root@192.168.1.1:/tmp/
 ```
 
 If `scp` does not know the option `-O`, leave it out: older versions need nothing special.
@@ -102,43 +102,45 @@ If `scp` does not know the option `-O`, leave it out: older versions need nothin
 **3. Unpack and start**
 
 ```powershell
-ssh root@192.168.1.1 "rm -rf /www/untangled/assets && tar -xzf /tmp/untangled.tar.gz -C / && sh /etc/uci-defaults/90-untangled && /etc/init.d/untangled-devices enable && /etc/init.d/untangled-devices restart"
+ssh root@192.168.1.1 "apk del untangled untangled-full untangled-mesh >/dev/null 2>&1; rm -rf /www/tl-router-ui/assets /www/untangled/assets && tar -xzf /tmp/tl-router-ui.tar.gz -C / && sh /etc/uci-defaults/90-tl-router-ui && /etc/init.d/tl-router-ui-devices enable && /etc/init.d/tl-router-ui-devices restart"
 ```
 
-**4. Open** `http://192.168.1.1/untangled/` and sign in with your router account.
+**4. Open** `http://192.168.1.1/tl-router-ui/` and sign in with your router account. The old address `/untangled/` sends you there too.
 
-**5. Press Update now once** under System → Software. This installs UnTangled as a package, so the router keeps track of it from then on.
+**5. Press Update now once** under System → Software. This installs TL Router UI as a package, so the router keeps track of it from then on.
 
-This also replaces an older copy, and the package feed of the original project if you had that. Your settings stay as they are.
+**Coming from version 2026.12.1, an older copy or the original project?** Do these same steps once. Update now in the old version cannot do it, because the package had another name then. The steps remove the old package, service and feed. Your settings stay as they are.
+
+Some internal names, such as `/etc/untangled-devices.json`, are still those of the original project. That keeps your settings, and makes it easier to take over changes from the original.
 
 ## Update
 
 System → Software → **Check for updates** → **Update now**. The page reloads when it is done, and your settings are not changed.
 
 - Updates come from [this fork's own feed](https://thoiss.github.io/tl-router-ui/), and the router checks their signature.
-- If the router also has the feed of the original project, Update now stops and says so. Otherwise the original could replace this version.
-- After a firmware upgrade UnTangled may say "copied by hand" again. Press Update now once more.
+- The package has its own name, so an update of the original project cannot replace this version. Do not install the two side by side: they share files.
+- After a firmware upgrade TL Router UI may say "copied by hand" again. Press Update now once more.
 
-**Going back.** Remove UnTangled first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Do not press Update now then: it brings back the newest version. Your settings stay.
+**Going back.** Remove TL Router UI first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Version 2026.12.1 has other file names and the address `/untangled/`: follow [its own README](https://github.com/Thoiss/tl-router-ui/tree/v2026.12.1#first-install). Do not press Update now then: it brings back the newest version. Your settings stay.
 
 ```powershell
-ssh root@192.168.1.1 "apk del untangled; rm -f /etc/apk/repositories.d/untangled.list /etc/apk/keys/untangled.pem"
+ssh root@192.168.1.1 "/etc/init.d/tl-router-ui-devices stop; apk del tl-router-ui tl-router-ui-full tl-router-ui-mesh; rm -f /etc/apk/repositories.d/tl-router-ui.list /etc/apk/keys/tl-router-ui.pem"
 ```
 
 ## Make a release
 
-1. Merge your changes into `main`. The workflow **Test Update now** has to pass.
+1. Merge your changes into `main`. The workflow **Tests** has to pass.
 2. Tag that commit with year.month.number, higher than the last one:
 
 ```powershell
-git tag v2026.12.1
+git tag v2026.12.2
 ```
 
 ```powershell
-git push origin v2026.12.1
+git push origin v2026.12.2
 ```
 
-The workflow **Release** tests the update button again, signs the packages and publishes the feed. It stops when a test fails, or when the secret `APK_KEY` is missing or does not match [`keys/untangled.pem`](keys/untangled.pem). About the key: [`keys/README.md`](keys/README.md).
+The workflow **Release** runs all tests again, signs the packages and publishes the feed. Then it installs the published version on a clean OpenWrt as a last check. It stops when a test fails, or when the secret `APK_KEY` is missing or does not match [`keys/tl-router-ui.pem`](keys/tl-router-ui.pem). About the key: [`keys/README.md`](keys/README.md).
 
 ## Develop
 
@@ -151,6 +153,7 @@ npm run build:demo               # demo with made-up data, in dist-demo/
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how it works and where each screen gets its data
 - [`docs/SECURITY.md`](docs/SECURITY.md): what a signed-in session can do on the router
+- [`docs/SYNC.md`](docs/SYNC.md): taking over changes from the original project
 - [`docs/PLUGINS.md`](docs/PLUGINS.md): writing a plugin
 - [`scripts/test/README.md`](scripts/test/README.md): tests against a real OpenWrt image
 
@@ -164,4 +167,4 @@ UniFi is a trademark of Ubiquiti. This project is not connected to Ubiquiti or O
 
 ## License
 
-GPL-2.0-or-later, the same as the original. See [`LICENSE`](LICENSE).
+GPL-2.0-or-later, the same as the original. See [`COPYRIGHT`](COPYRIGHT) and [`LICENSE`](LICENSE).

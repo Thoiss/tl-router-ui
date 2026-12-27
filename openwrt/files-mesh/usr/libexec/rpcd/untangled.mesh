@@ -1,5 +1,5 @@
 #!/bin/sh
-# untangled.mesh — rpcd helper for UnTangled Mesh Wi-Fi.
+# untangled.mesh — rpcd helper for TL Router UI Mesh Wi-Fi.
 #
 # Safe by design: info/status/nodes are read-only. The only write is
 # set_roaming, which adds/removes 802.11r/k/v on the AP interfaces WITHOUT
@@ -7,7 +7,7 @@
 # onboarding (join/leave/apply) is reported as "planned" until that phase
 # lands — it intentionally changes nothing yet.
 #
-# Shipped by the untangled-mesh package; methods are granted in the core
+# Shipped by the tl-router-ui-mesh package; methods are granted in the core
 # rpcd ACL (group "untangled").
 
 . /usr/share/libubox/jshn.sh

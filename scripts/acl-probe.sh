@@ -13,6 +13,9 @@ uci -q delete rpcd.ut; uci -q delete rpcd.ro
 uci set rpcd.ut=login; uci set rpcd.ut.username=ut; uci set rpcd.ut.password="\$p\$root"; uci add_list rpcd.ut.read=untangled; uci add_list rpcd.ut.write=untangled
 uci set rpcd.ro=login; uci set rpcd.ro.username=ro; uci set rpcd.ro.password="\$p\$root"; uci add_list rpcd.ro.read=untangled-readonly; uci add_list rpcd.ro.write=untangled-readonly
 uci commit rpcd; /etc/init.d/rpcd restart; sleep 1
+# rpcd says "Not found" for a program that is not there, before it looks at the ACL.
+# The 25.12.7 feed has no samba4-server, so put a stand-in there.
+[ -e /etc/init.d/samba4 ] || { printf "#!/bin/sh\n" > /etc/init.d/samba4; chmod +x /etc/init.d/samba4; }
 mkdir -p /etc/crontabs /etc/openvpn; echo "# untangled acl test" > /etc/crontabs/root' >/dev/null
 rpc() { # rpc <sid> <obj> <method> <json-params>  -> runs inside the container; rpcd enforces the file ACL from ubus_rpc_session
   p=$(printf %s "$4" | sed "s/^{/{\"ubus_rpc_session\":\"$1\",/")
@@ -72,10 +75,10 @@ expect DENY  "exec /sbin/sysupgrade -n /tmp/evil.bin"    $SID file exec '{"comma
 expect DENY  "exec ping with flag-injection target"      $SID file exec '{"command":"ping","params":["-c","3","-w","5","-f"]}'
 has apk  && expect DENY "exec apk add (not list)"        $SID file exec '{"command":"apk","params":["add","foo"]}'
 has opkg && expect DENY "exec opkg upgrade of another package"  $SID file exec '{"command":"opkg","params":["upgrade","dropbear"]}'
-has opkg && expect DENY "exec opkg upgrade with an extra package" $SID file exec '{"command":"opkg","params":["upgrade","untangled","dropbear"]}'
-has opkg && expect DENY "exec opkg upgrade with an option"       $SID file exec '{"command":"opkg","params":["upgrade","untangled","--force-downgrade"]}'
+has opkg && expect DENY "exec opkg upgrade with an extra package" $SID file exec '{"command":"opkg","params":["upgrade","tl-router-ui","dropbear"]}'
+has opkg && expect DENY "exec opkg upgrade with an option"       $SID file exec '{"command":"opkg","params":["upgrade","tl-router-ui","--force-downgrade"]}'
 has apk  && expect DENY "exec apk add --upgrade of another package" $SID file exec '{"command":"apk","params":["add","--upgrade","dropbear"]}'
-has apk  && expect DENY "exec apk add --allow-untrusted"          $SID file exec '{"command":"apk","params":["add","--allow-untrusted","--upgrade","untangled"]}'
+has apk  && expect DENY "exec apk add --allow-untrusted"          $SID file exec '{"command":"apk","params":["add","--allow-untrusted","--upgrade","tl-router-ui"]}'
 has opkg && expect DENY "exec opkg install (not list)"    $SID file exec '{"command":"opkg","params":["install","foo"]}'
 has apk  && expect ALLOW "exec apk list --installed"      $SID file exec '{"command":"apk","params":["list","--installed"]}'
 has opkg && expect ALLOW "exec opkg list-installed"       $SID file exec '{"command":"opkg","params":["list-installed"]}'

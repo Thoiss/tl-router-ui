@@ -1,4 +1,4 @@
-// Self-update: bring the UnTangled packages (and only those) up to the version
+// Self-update: bring the TL Router UI packages (and only those) up to the version
 // in the signed package feed, from the browser.
 //
 // Deliberately narrow. The rpcd ACL grants exactly these command lines and no
@@ -6,26 +6,26 @@
 //     <pm> update
 //     <pm> list-upgradable            (apk: list --upgradable)
 //     opkg upgrade <name>  /  apk add --upgrade <name>
-//         for <name> = untangled | untangled-full | untangled-mesh
+//         for <name> = tl-router-ui | tl-router-ui-full | tl-router-ui-mesh
 // so this can never install or upgrade an arbitrary package. The feed itself is
 // signed and the router verifies it, exactly as on the command line.
 //
-// Only the feed of this fork counts. The original project has a feed with the
-// same package names; updating from that one would replace this version.
+// Only the feed of this fork counts. The feed file is ours alone, so anything
+// else in it is a mistake: then nothing is installed.
 import { call } from './ubus';
 
 export type PackageManager = 'opkg' | 'apk';
-const OURS = ['untangled', 'untangled-full', 'untangled-mesh'];
+const OURS = ['tl-router-ui', 'tl-router-ui-full', 'tl-router-ui-mesh'];
 const FEED = 'https://thoiss.github.io/tl-router-ui/25.12/';
-/** The one line that belongs in FEED_FILE (openwrt/untangled.list holds it too). */
+/** The one line that belongs in FEED_FILE (openwrt/tl-router-ui.list holds it too). */
 export const FEED_LINE = `${FEED}packages.adb`;
-export const FEED_FILE = '/etc/apk/repositories.d/untangled.list';
+export const FEED_FILE = '/etc/apk/repositories.d/tl-router-ui.list';
 
 /** ours: only our feed. other: there is another feed in the file, alone or next
  *  to ours. unknown: the file could not be read. */
 export type FeedState = 'ours' | 'none' | 'other' | 'unknown';
 
-/** `from` is empty when UnTangled was copied to the router by hand. */
+/** `from` is empty when TL Router UI was copied to the router by hand. */
 export interface UpdateItem { name: string; from: string; to: string; }
 export interface UpdateCheck {
   pm: PackageManager | null;
@@ -42,26 +42,26 @@ async function run(command: string, params: string[]): Promise<Exec> {
   return { code: typeof r?.code === 'number' ? r.code : 0, stdout: String(r?.stdout ?? ''), stderr: String(r?.stderr ?? '') };
 }
 
-// `opkg list-installed` -> "untangled - 0.1.16-1"
+// `opkg list-installed` -> "tl-router-ui - 2026.12.1-1"
 function parseOpkgInstalled(out: string) {
   return out.split('\n').map((l) => l.trim().match(/^(\S+)\s+-\s+(\S+)/)).filter((m): m is RegExpMatchArray => !!m && OURS.includes(m[1]))
     .map((m) => ({ name: m[1], version: m[2] }));
 }
-// `apk list --installed` -> "untangled-full-0.1.16-r1 noarch {untangled} (GPL-2.0-or-later) [installed]"
+// `apk list --installed` -> "tl-router-ui-full-2026.12.1-r1 noarch {tl-router-ui} (GPL-2.0-or-later) [installed]"
 function parseApkInstalled(out: string) {
-  return out.split('\n').map((l) => l.trim().match(/^(untangled(?:-full|-mesh)?)-(\d\S*)\s/)).filter((m): m is RegExpMatchArray => !!m)
+  return out.split('\n').map((l) => l.trim().match(/^(tl-router-ui(?:-full|-mesh)?)-(\d\S*)\s/)).filter((m): m is RegExpMatchArray => !!m)
     .map((m) => ({ name: m[1], version: m[2] }));
 }
-// `opkg list-upgradable` -> "untangled - 0.1.16-1 - 0.1.17-1"
+// `opkg list-upgradable` -> "tl-router-ui - 2026.12.1-1 - 2026.12.2-1"
 export function parseOpkgUpgradable(out: string): UpdateItem[] {
   return out.split('\n').map((l) => l.trim().match(/^(\S+)\s+-\s+(\S+)\s+-\s+(\S+)$/)).filter((m): m is RegExpMatchArray => !!m && OURS.includes(m[1]))
     .map((m) => ({ name: m[1], from: m[2], to: m[3] }));
 }
-// `apk list --upgradable` -> "untangled-0.1.17-r1 noarch {…} (…) [upgradable from: untangled-0.1.16-r1]"
+// `apk list --upgradable` -> "tl-router-ui-2026.12.2-r1 noarch {…} (…) [upgradable from: tl-router-ui-2026.12.1-r1]"
 export function parseApkUpgradable(out: string): UpdateItem[] {
   const items: UpdateItem[] = [];
   for (const line of out.split('\n')) {
-    const m = line.trim().match(/^(untangled(?:-full|-mesh)?)-(\d\S*)\s.*\[upgradable from:\s*(\S+?)\]/);
+    const m = line.trim().match(/^(tl-router-ui(?:-full|-mesh)?)-(\d\S*)\s.*\[upgradable from:\s*(\S+?)\]/);
     if (m && m[3].startsWith(m[1] + '-')) items.push({ name: m[1], to: m[2], from: m[3].slice(m[1].length + 1) });
   }
   return items;
@@ -109,14 +109,14 @@ export function feedTrouble(output: string): 'untrusted' | 'failed' | '' {
  *  installed comes through apk, which checks the signature. */
 async function newestInFeed(): Promise<string> {
   const res = await fetch(`${FEED}version.json`, { cache: 'no-store' });
-  const v = res.ok ? String((await res.json())?.untangled ?? '') : '';
+  const v = res.ok ? String((await res.json())?.['tl-router-ui'] ?? '') : '';
   if (!/^\d[\w.]*-r\d+$/.test(v)) throw new Error('no version');
   return v;
 }
 
 /**
  * Refresh the package lists (this contacts the internet, so it only runs when
- * the person asks) and report which UnTangled packages have a newer version.
+ * the person asks) and report which TL Router UI packages have a newer version.
  */
 export async function checkForUpdate(): Promise<UpdateCheck> {
   const { pm, list } = await installed();
@@ -146,10 +146,10 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
 
   // Copied by hand: apk does not know the package yet. Installing it from the
   // feed hands these files over to apk; from then on updates are ordinary ones.
-  if (pm === 'apk' && !list.some((p) => p.name === 'untangled')) {
+  if (pm === 'apk' && !list.some((p) => p.name === 'tl-router-ui')) {
     if (trouble) return { ...base, problem: 'Could not reach the package feed. Check that the router is online and try again.' };
     try {
-      return { ...base, items: [{ name: 'untangled', from: '', to: await newestInFeed() }] };
+      return { ...base, items: [{ name: 'tl-router-ui', from: '', to: await newestInFeed() }] };
     } catch {
       return { ...base, problem: 'Could not look up the newest version. Check that this device is online and try again.' };
     }
@@ -188,7 +188,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function applyUpdate(check: UpdateCheck, onStep: (msg: string) => void = () => {}): Promise<void> {
   const pm = check.pm;
   if (!pm) throw new Error('No package manager');
-  const order = [...check.items].sort((a, b) => Number(a.name === 'untangled') - Number(b.name === 'untangled'));
+  const order = [...check.items].sort((a, b) => Number(a.name === 'tl-router-ui') - Number(b.name === 'tl-router-ui'));
   for (const item of order) {
     onStep(`Updating ${item.name} to ${item.to}…`);
     // Start the upgrade but do not wait on its reply: when the package's install

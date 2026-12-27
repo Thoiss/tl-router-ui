@@ -37,5 +37,5 @@ echo "--- UI regression checks"
 node "$HERE/ui-checks.cjs" "$N" "$P" || fail=1
 
 [ $fail = 0 ] && echo "=== ALL CHECKS PASSED on $N ===" || echo "=== FAILURES on $N ==="
-echo "container '$N' left running (http://127.0.0.1:$P/untangled/, login ut / test1234); remove with: docker rm -f $N"
+echo "container '$N' left running (http://127.0.0.1:$P/tl-router-ui/, login ut / test1234); remove with: docker rm -f $N"
 exit $fail

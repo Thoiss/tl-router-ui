@@ -1,8 +1,8 @@
-# UnTangled — Hardware & Roaming Support Matrix
+# TL Router UI — Hardware & Roaming Support Matrix
 
 A place to record what has actually been **tested on real hardware**, so field
 reporters don't each burn a weekend rediscovering the same driver/client
-breakage. UnTangled's config can look perfectly valid and still break roaming on
+breakage. TL Router UI's config can look perfectly valid and still break roaming on
 a specific radio-driver + client combo — especially **802.11r (Fast
 Transition)**. If it isn't in a table below with a result, treat it as
 **untested**, not "works".
@@ -13,7 +13,7 @@ Status legend:
 - ❌ **Broken** — known to fail; see the Known-broken section.
 - ❔ **Untested** — no hardware report yet (the default for everything).
 
-> Scope note (from the codebase): UnTangled targets OpenWRT **23.05** (stable,
+> Scope note (from the codebase): TL Router UI targets OpenWRT **23.05** (stable,
 > ipk) and **24.10 / latest** (+ snapshot apk), and has a field report on
 > **25.12** (see §0). Mesh is **not** certified Multi-AP / prplMesh — it's
 > "EasyMesh-like" (unified SSID + `dawn` roaming + wired backhaul today, 802.11s planned
@@ -24,11 +24,11 @@ Status legend:
 
 ## 0. Device / UI support (basic bring-up)
 
-"Does UnTangled install, serve, detect the board, and render on this device?"
+"Does TL Router UI install, serve, detect the board, and render on this device?"
 This is a lighter bar than the roaming/mesh tables below — it does **not** imply
 roaming or mesh works, only that the UI runs and reads the router correctly.
 
-| Board / SoC | Model string (`system.board`) | OpenWRT release | UnTangled | Result | Notes |
+| Board / SoC | Model string (`system.board`) | OpenWRT release | TL Router UI | Result | Notes |
 |---|---|---|---|---|---|
 | JioRouter AX6000 | `JioRouter AX6000 JIDU6101` | 25.12.6 `r33311-981c978eff` | 0.1 | ✅ | Reported by @spdixit. Network Map renders, board model + firmware detected, 24 clients listed, WAN online. Dual-band MediaTek MT798x (`mt76` / `mt798x-wmac`), 2.4 GHz + 5 GHz. Roaming/mesh **not** tested (see §1/§2). Earlier topbar showed stale demo values (`RT-AX88U`/`24.10`) — fixed: topbar now reads live `system.board`. |
 
@@ -43,7 +43,7 @@ opt-in**.
 
 | Board / SoC | Radio | Driver | OpenWRT release | 802.11k | 802.11v | 802.11r (FT) | Notes |
 |---|---|---|---|---|---|---|---|
-| JioRouter AX6000 (JIDU6101) | 2.4 GHz (phy0) | `mt76` (`mt798x-wmac`) | 25.12.6 | ❔ | ❔ | ❔ | MT798x SoC WiFi. Driver confirmed; roaming not tested. Also runs a STA uplink (`phy0-sta0` → `Airtel_sanj_7618`) with persistent `CTRL-EVENT-BEACON-LOSS` — a weak/unstable upstream link, not an UnTangled fault. |
+| JioRouter AX6000 (JIDU6101) | 2.4 GHz (phy0) | `mt76` (`mt798x-wmac`) | 25.12.6 | ❔ | ❔ | ❔ | MT798x SoC WiFi. Driver confirmed; roaming not tested. Also runs a STA uplink (`phy0-sta0` → `Airtel_sanj_7618`) with persistent `CTRL-EVENT-BEACON-LOSS` — a weak/unstable upstream link, not a TL Router UI fault. |
 | JioRouter AX6000 (JIDU6101) | 5 GHz (phy1) | `mt76` (`mt798x-wmac`) | 25.12.6 | ❔ | ❔ | ❔ | MT798x SoC WiFi; ch36, 160 MHz, AP (`Dixit-Home`). Driver confirmed; roaming not tested. |
 | _example: TP-Link EAP615_ | 5 GHz | `ath11k` | 24.10 | ❔ | ❔ | ❔ | |
 | | 2.4 GHz | `ath9k` | 23.05 | ❔ | ❔ | ❔ | |
@@ -63,7 +63,7 @@ combo fails (e.g. "iPhone 15 fine, Intel AX210 drops on FT").
 
 ## 2. Mesh (unified SSID + dawn roaming)
 
-`untangled-mesh` ships the `untangled.mesh` rpcd helper. Phase-1 reality: single
+`tl-router-ui-mesh` ships the `untangled.mesh` rpcd helper. Phase-1 reality: single
 router reports itself; multi-node discovery (umdns), 802.11s backhaul
 (+`wpad-mesh`), and the dumb-AP bridging/DHCP-disable step are **deferred and
 need ≥2 routers to validate**.
@@ -96,7 +96,7 @@ so container tests don't count for this matrix). For each board:
 
 1. Note board/SoC, radio + **driver** (`iw dev` / `logread | grep -i <driver>`),
    and `cat /etc/openwrt_release`.
-2. Enable the feature in UnTangled (Wireless roaming, or the Mesh plugin).
+2. Enable the feature in TL Router UI (Wireless roaming, or the Mesh plugin).
 3. Roam a client between APs (or across a weak-signal boundary) and watch for
    drops / re-auth storms. Note the **client** device too.
 4. Add a row above with ✅/⚠️/❌ and a one-line note. For ❌, add a Known-broken
@@ -147,7 +147,7 @@ publicly documented but likely similar to the 6j01 family.
 
 **No official OpenWrt images** — only community builds from
 [themayankraut](https://github.com/themayankraut/JIO-AX6000-6J11-OpenWRT-SSH).
-UnTangled should work (it's arch-independent), but is completely untested on
+TL Router UI should work (it's arch-independent), but is completely untested on
 this family. If a reporter files a result, this is a new driver family (`ath11k`
 on IPQ95xx) worth a separate roaming-matrix row.
 
@@ -155,5 +155,5 @@ on IPQ95xx) worth a separate roaming-matrix row.
 
 Jio AirFiber also ships **JODU** models (JODU51641, 51642, 52041, 52140, 52240,
 52540) — outdoor 5G/LTE fixed-wireless radios running OE/Yocto Linux, **not
-OpenWrt**. UnTangled cannot target them. Don't confuse JIDU (indoor router)
+OpenWrt**. TL Router UI cannot target them. Don't confuse JIDU (indoor router)
 with JODU (outdoor radio).

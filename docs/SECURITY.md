@@ -1,6 +1,6 @@
 # Security model
 
-UnTangled is a browser app that talks to the router's own `rpcd` over
+TL Router UI is a browser app that talks to the router's own `rpcd` over
 `/ubus` (the same mechanism LuCI uses). What a logged-in session may do is
 decided entirely by the rpcd ACL the package installs:
 `openwrt/files/usr/share/rpcd/acl.d/untangled.json`.
@@ -27,10 +27,10 @@ account. Give it only to people you would give the root password.
   rpcd matches the resolved executable and then the full command line, so
   `sh -c`, `../` traversal and flag injection into the ping plugin are all
   rejected with "Access denied".
-- **Updating UnTangled itself**: the Software screen can refresh the package
-  lists and upgrade the three UnTangled packages, and nothing else. The grants
+- **Updating TL Router UI itself**: the Software screen can refresh the package
+  lists and upgrade the three TL Router UI packages, and nothing else. The grants
   are the exact command lines `opkg update`, `opkg list-upgradable`,
-  `opkg upgrade untangled` / `untangled-full` / `untangled-mesh` (and the apk
+  `opkg upgrade tl-router-ui` / `tl-router-ui-full` / `tl-router-ui-mesh` (and the apk
   equivalents, `apk add --upgrade <name>`). A second package name, another
   package, or any option (`--force-…`, `--allow-untrusted`) is rejected. The
   packages still come from the signed feed, which the router verifies as it
@@ -40,7 +40,7 @@ account. Give it only to people you would give the root password.
   `/etc/config/attendedsysupgrade`. Build firmware sends it the router's board name,
   target, version and package list. The image must match the server's SHA-256 and pass
   the router's own check before it is installed. `/lib/upgrade/keep.d/untangled-self` is
-  written so that UnTangled's own files survive the upgrade.
+  written so that TL Router UI's own files survive the upgrade.
 - **rpc-sys**: only `packagelist`, `upgrade_test`, `upgrade_start`, `upgrade_clean`
   (firmware flashing). `factory` reset is not granted.
 - **cgi-io**: `upload` (firmware image / backup restore to fixed `/tmp`
@@ -52,7 +52,7 @@ account. Give it only to people you would give the root password.
   reload/restart`, `network.interface.* up/down`, `network.wireless up/down`,
   `session destroy`, and the `untangled.mesh` helper's methods (which rewrite
   SSID, key and 802.11r on the AP interfaces when you join or lead a mesh;
-  the helper ships only with the `untangled-mesh` package).
+  the helper ships only with the `tl-router-ui-mesh` package).
 
 ## What the read-only role can do
 
@@ -62,7 +62,7 @@ credentials (Wi-Fi keys, PPPoE passwords, WireGuard private keys).
 
 ## Transport
 
-`untangled-full` turns on `uhttpd`'s HTTP-to-HTTPS redirect (307) with the
+`tl-router-ui-full` turns on `uhttpd`'s HTTP-to-HTTPS redirect (307) with the
 self-signed certificate `px5g` generates on first boot, the same way
 `luci-ssl` works. The core package is HTTP-only on purpose (it pulls no TLS
 library) and is meant for installs behind an existing HTTPS front-end or on a

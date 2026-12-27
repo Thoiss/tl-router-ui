@@ -36,7 +36,7 @@
 
   function open(screen?: string) { if (screen) go(screen); }
 
-  // ---- UnTangled self-update (only on request: checking contacts the internet)
+  // ---- TL Router UI self-update (only on request: checking contacts the internet)
   const appVersion = __APP_VERSION__;
   let upd: UpdateCheck | null = null;
   let updState: 'idle' | 'checking' | 'ready' | 'updating' | 'done' = 'idle';
@@ -49,21 +49,21 @@
   }
   async function update() {
     if (!upd || !upd.items.length) return;
-    if (!confirm('Update UnTangled now? The page reloads when it finishes; your router settings are not changed.')) return;
+    if (!confirm('Update TL Router UI now? The page reloads when it finishes; your router settings are not changed.')) return;
     updState = 'updating'; updError = '';
     try {
       await applyUpdate(upd, (m) => (updStep = m));
       updState = 'done';
-      toast('UnTangled updated — reloading');
+      toast('TL Router UI updated — reloading');
       // Load the new version under a fresh URL so the browser cannot answer
-      // from its cache of the old page (see 90-untangled for why it would).
+      // from its cache of the old page (see 90-tl-router-ui for why it would).
       setTimeout(() => location.replace(`${location.pathname}?updated=${Date.now()}${location.hash}`), 1500);
     } catch (e) {
       updState = 'ready';
       updError = e instanceof Error ? e.message : 'The update did not finish.';
     }
   }
-  $: target = upd?.items.find((i) => i.name === 'untangled') ?? upd?.items[0];
+  $: target = upd?.items.find((i) => i.name === 'tl-router-ui') ?? upd?.items[0];
 
 </script>
 
@@ -81,11 +81,11 @@
   </div></div>
 
   <div class="panel" style="margin-bottom:18px">
-    <div class="panel-h"><h2>UnTangled updates</h2><span class="sub">installed {appVersion}</span></div>
+    <div class="panel-h"><h2>TL Router UI updates</h2><span class="sub">installed {appVersion}</span></div>
     <div class="panel-b">
       {#if updState === 'idle' || updState === 'checking'}
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-          <span class="hint" style="flex:1;min-width:220px">Looks for a newer UnTangled in the package feed. The router needs to be online for this.</span>
+          <span class="hint" style="flex:1;min-width:220px">Looks for a newer TL Router UI in the package feed. The router needs to be online for this.</span>
           <button class="btn primary" on:click={check} disabled={updState === 'checking'}>{updState === 'checking' ? 'Checking…' : 'Check for updates'}</button>
         </div>
       {:else if updState === 'updating'}
@@ -97,21 +97,21 @@
         {#if upd.problem}
           <div class="caution"><Icon name="i-pkg" size={20} /><span>{upd.problem}</span></div>
         {:else if upd.feed === 'other'}
-          <div class="caution"><Icon name="i-pkg" size={20} /><span>This router also gets UnTangled packages from another feed, such as the one of the original project. An update could replace this version with the original, so nothing is installed. Make sure <span class="mono">{FEED_FILE}</span> has only this line: <span class="mono" style="word-break:break-all">{FEED_LINE}</span></span></div>
+          <div class="caution"><Icon name="i-pkg" size={20} /><span>The feed file of TL Router UI also names another feed, so nothing is installed. Make sure <span class="mono">{FEED_FILE}</span> has only this line: <span class="mono" style="word-break:break-all">{FEED_LINE}</span></span></div>
         {:else if upd.feed === 'none'}
-          <div class="caution"><Icon name="i-pkg" size={20} /><span>The UnTangled package feed is not set up on this router, so there is nowhere to update from. Add it once from the command line (the install steps in the README), then updates work from here.</span></div>
+          <div class="caution"><Icon name="i-pkg" size={20} /><span>The TL Router UI package feed is not set up on this router, so there is nowhere to update from. Add it once from the command line (the install steps in the README), then updates work from here.</span></div>
         {:else if upd.items.length && target}
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px">
               <div style="font-weight:700">Version {target.to.replace(/-r?\d+$/, '')} is available</div>
               <div class="hint mono">{upd.items.map((i) => `${i.name} ${i.from || 'copied by hand'} → ${i.to}`).join(' · ')}</div>
-              {#if !target.from}<div class="hint">UnTangled was copied to this router by hand. This installs it as a package, so the router keeps track of it from now on.</div>{/if}
+              {#if !target.from}<div class="hint">TL Router UI was copied to this router by hand. This installs it as a package, so the router keeps track of it from now on.</div>{/if}
             </div>
             <button class="btn primary" on:click={update}>Update now</button>
           </div>
         {:else}
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-            <span style="flex:1;min-width:220px;font-weight:600;color:var(--good)">UnTangled is up to date.</span>
+            <span style="flex:1;min-width:220px;font-weight:600;color:var(--good)">TL Router UI is up to date.</span>
             <button class="btn" on:click={check}>Check again</button>
           </div>
         {/if}

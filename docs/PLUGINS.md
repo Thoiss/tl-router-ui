@@ -1,4 +1,4 @@
-# UnTangled Plugins
+# TL Router UI Plugins
 
 A LuCI-style modular system: installing a plugin **enriches the UI at runtime** —
 new nav entries, screens, and command-palette actions — **without rebuilding the
@@ -13,8 +13,8 @@ framework and survive core upgrades.
 3. Each plugin is merged into the sidebar (under its group), the command palette,
    and the router: visiting `#<plugin-id>` renders the plugin.
 
-On a device, the core app lives at `/www/untangled/`, so plugins live at
-`/www/untangled/plugins/`. A plugin **package** drops its folder there and adds
+On a device, the core app lives at `/www/tl-router-ui/`, so plugins live at
+`/www/tl-router-ui/plugins/`. A plugin **package** drops its folder there and adds
 its entry to `index.json` from its own post-install script. (The core ships a
 static `index.json` listing its two built-in plugins; there is no merge or
 regeneration step.) Plugins load after login, in the app shell.
@@ -90,12 +90,12 @@ against the resolved executable and then the full command line.
 ## Packaging a plugin for OpenWRT
 
 A plugin is its own `.apk`/`.ipk` that:
-- installs files to `/www/untangled/plugins/<id>/`,
-- appends its entry to `/www/untangled/plugins/index.json` in its own
+- installs files to `/www/tl-router-ui/plugins/<id>/`,
+- appends its entry to `/www/tl-router-ui/plugins/index.json` in its own
   `uci-defaults`/postinst script (and removes it on uninstall),
 - ships an rpcd ACL fragment for any ubus object or `file` command it needs that
   the core ACL does not already grant,
-- declares `DEPENDS:=+untangled`.
+- declares `DEPENDS:=+tl-router-ui`.
 
 **Trust.** A plugin runs with the full session of the logged-in user and can call
 anything the ACL allows that user. Install plugins only from feeds you trust.
@@ -107,5 +107,5 @@ Two plugins ship inside the core package:
 - `public/plugins/ping/ping.js` — a **System → Ping Test** screen that runs `ping`
   on the router via `file.exec`; demonstrates nav + palette + ubus + core styling.
 - `public/plugins/mesh/mesh.js` — the **Mesh Wi-Fi** screen; its device-side
-  backend is the `untangled.mesh` rpcd helper from the separate `untangled-mesh`
-  package, and the screen degrades to an "install untangled-mesh" card without it.
+  backend is the `untangled.mesh` rpcd helper from the separate `tl-router-ui-mesh`
+  package, and the screen degrades to an "install tl-router-ui-mesh" card without it.

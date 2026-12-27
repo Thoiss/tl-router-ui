@@ -21,23 +21,23 @@ const ok = (name, pass, info = '') => {
 
 // ---- the feed: https://thoiss.github.io/tl-router-ui/25.12/
 let serving = 'A';
-https.createServer({ key: fs.readFileSync(`${W}/tls.key`), cert: fs.readFileSync(`${W}/tls.crt`) }, (req, res) => {
+const feed = https.createServer({ key: fs.readFileSync(`${W}/tls.key`), cert: fs.readFileSync(`${W}/tls.crt`) }, (req, res) => {
   const m = req.url.match(/^\/tl-router-ui\/25\.12\/([\w.-]+)$/);
   const file = m && path.join(W, `feed-${serving}`, m[1]);
   if (!file || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'access-control-allow-origin': '*', 'content-length': fs.statSync(file).size });
   fs.createReadStream(file).pipe(res);
-}).listen(443, '0.0.0.0');
+});
 
 // ---- the router
-const LIST = '/etc/apk/repositories.d/untangled.list';
+const LIST = '/etc/apk/repositories.d/tl-router-ui.list';
 const OURS = 'https://thoiss.github.io/tl-router-ui/25.12/packages.adb';
 const THEIRS = 'https://bidhata.github.io/untangled/snapshot/packages.adb';
 const setFeed = (...lines) => sh(`printf '%s\\n' ${lines.map((l) => `'${l}'`).join(' ')} > ${LIST}`);
-const installed = () => sh("apk list --installed 2>/dev/null | sed -n 's/^\\(untangled[a-z-]*-[0-9][^ ]*\\) .*/\\1/p'");
-const pid = () => sh('pgrep -f "ucode.*untangled-devices" | head -1');
+const installed = () => sh("apk list --installed 2>/dev/null | sed -n 's/^\\(tl-router-ui[a-z-]*-[0-9][^ ]*\\) .*/\\1/p'");
+const pid = () => sh('pgrep -f "ucode.*tl-router-ui-devices" | head -1');
 const settings = () => sh('cd /etc/config && for c in *; do uci -q show "$c"; done | sort | sha256sum; cat /etc/passwd /etc/shadow | sha256sum');
-const stateOfFiles = () => sh('sha256sum /etc/init.d/untangled-devices /usr/sbin/untangled-devices /www/untangled/index.html');
+const stateOfFiles = () => sh('sha256sum /etc/init.d/tl-router-ui-devices /usr/sbin/tl-router-ui-devices /www/tl-router-ui/index.html');
 
 function filesMatch(version) {
   const root = `${W}/tree-${version}`, wrong = [];
@@ -49,16 +49,25 @@ function filesMatch(version) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: process.env.BROWSER || undefined, args: ['--host-resolver-rules=MAP thoiss.github.io 127.0.0.1'] });
+  // Any free port: 443 can be taken on this machine. The browser and the router
+  // still ask for https://thoiss.github.io and are led to that port.
+  await new Promise((done, fail) => feed.once('error', fail).listen(0, '0.0.0.0', done));
+  const feedPort = feed.address().port;
+  const nat = sh(`ip=$(sed -n 's/ thoiss.github.io$//p' /etc/hosts) && nft "add table ip testfeed; add chain ip testfeed out { type nat hook output priority -100; }; add rule ip testfeed out ip daddr $ip tcp dport 443 dnat to $ip:${feedPort}" && echo done`);
+  if (nat !== 'done') throw new Error(`the router cannot be led to the test feed: ${nat}`);
+  const browser = await chromium.launch({ channel: process.env.BROWSER || undefined, args: [`--host-resolver-rules=MAP thoiss.github.io 127.0.0.1:${feedPort}`] });
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, ignoreHTTPSErrors: true })).newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
-  const panel = page.locator('.panel:has(h2:text-is("UnTangled updates"))');
+  const panel = page.locator('.panel:has(h2:text-is("TL Router UI updates"))');
   const shot = (n) => page.screenshot({ path: `${W}/${n}.png` });
 
-  await page.goto(`http://127.0.0.1:${PORT}/untangled/`);
+  // The old address, as in a bookmark or on the page of an older version.
+  await page.goto(`http://127.0.0.1:${PORT}/untangled/?updated=1#software`);
+  await page.waitForURL((u) => u.pathname === '/tl-router-ui/');
+  ok('the old address refers to the new one, query and screen included', page.url().endsWith('/tl-router-ui/?updated=1#software'), page.url());
   await page.fill('input[autocomplete="username"]', 'ut');
   await page.fill('input[type="password"]', 'test1234');
   await page.press('input[type="password"]', 'Enter');
@@ -89,35 +98,38 @@ function filesMatch(version) {
     await page.waitForSelector('.nav-foot', { timeout: 30000 });
     await wait(3000);
     await shot(`${name}-after`);
-    ok(`apk has version ${version}`, installed() === `untangled-${version}-r1`, installed());
+    ok(`apk has version ${version}`, installed() === `tl-router-ui-${version}-r1`, installed());
     const f = filesMatch(version);
     ok(`all ${f.count} files are those of ${version}, the init script too`, !f.wrong.length, f.wrong.join('\n'));
     const left = sh("find /etc /lib /usr /www -name '*.apk-new' -o -name '.apk.*' | grep -v '^/lib/apk'");
     ok('no .apk-new files left behind', !left, left);
-    ok('one set of page files', sh('ls /www/untangled/assets | wc -l') === '2', sh('ls /www/untangled/assets'));
+    ok('one set of page files', sh('ls /www/tl-router-ui/assets | wc -l') === '2', sh('ls /www/tl-router-ui/assets'));
+    ok('only the reference is left at the old address', sh('find /www/untangled -type f') === '/www/untangled/index.html', sh('find /www/untangled'));
     ok('the page runs the new version, still signed in', (await page.innerText('.nav-foot')).includes(version), await page.innerText('.nav-foot'));
     ok('the device service was restarted and answers', !!pid() && pid() !== oldPid && /"now"/.test(sh('ubus call untangled.devices list')), `pid ${oldPid} -> ${pid()}`);
-    ok('the service starts at boot', !!sh('ls /etc/rc.d/S*untangled-devices'));
+    ok('the service starts at boot', !!sh('ls /etc/rc.d/S*tl-router-ui-devices'));
     ok('remembered devices are still there', /02:11:22:33:44:55/.test(sh('ubus call untangled.devices list')));
     ok('settings are unchanged', settings() === before, 'uci or accounts differ');
-    ok('feed and key are unchanged', sh(`cat ${LIST}`) === OURS && sh('cat /etc/apk/keys/untangled.pem') === fs.readFileSync(`${W}/good.pem`, 'utf8').trim());
+    ok('feed and key are unchanged', sh(`cat ${LIST}`) === OURS && sh('cat /etc/apk/keys/tl-router-ui.pem') === fs.readFileSync(`${W}/good.pem`, 'utf8').trim());
   };
 
   // A setting and a remembered device that have to survive.
   sh(`uci add dhcp host >/dev/null; uci set dhcp.@host[-1].name=keepme; uci set dhcp.@host[-1].mac=02:11:22:33:44:55; uci set dhcp.@host[-1].ip=192.168.1.77; uci commit dhcp
-    /etc/init.d/untangled-devices stop; sleep 1; rm -f /tmp/untangled-devices.json
+    /etc/init.d/tl-router-ui-devices stop; sleep 1; rm -f /tmp/untangled-devices.json
     echo '{"seen":{"02:11:22:33:44:55":{"first":1700000000,"last":1700000001,"net":"","band":"wired","port":"lan1","ip":"192.168.1.77","name":"keepme"}}}' > /etc/untangled-devices.json
-    /etc/init.d/untangled-devices start; sleep 1`);
+    /etc/init.d/tl-router-ui-devices start; sleep 1`);
 
   console.log(`version ${S}, copied by hand`);
-  ok('apk does not know UnTangled, its files are there', !installed() && /"now"/.test(sh('ubus call untangled.devices list')), installed());
-  ok('our feed and key came along', sh(`cat ${LIST}`) === OURS && sh('cat /etc/apk/keys/untangled.pem') === fs.readFileSync(`${W}/good.pem`, 'utf8').trim());
+  ok('apk does not know TL Router UI, its files are there', !installed() && /"now"/.test(sh('ubus call untangled.devices list')), installed());
+  ok('the service, feed and key with the old name are gone', !sh('ls /etc/init.d/untangled-devices /usr/sbin/untangled-devices /etc/rc.d/*untangled-devices /etc/apk/repositories.d/untangled.list /etc/apk/keys/untangled.pem 2>/dev/null'));
+  ok('one device service runs', sh('pgrep -f "ucode.*[-]devices" | wc -l') === '1', sh('ps w | grep devices'));
+  ok('our feed and key came along', sh(`cat ${LIST}`) === OURS && sh('cat /etc/apk/keys/tl-router-ui.pem') === fs.readFileSync(`${W}/good.pem`, 'utf8').trim());
   setFeed(THEIRS); await refuses("only the original project's feed", 'hand-theirs', /another feed/);
   setFeed(OURS, THEIRS); await refuses('both feeds', 'hand-both', /another feed/);
   sh(`rm ${LIST}`); await refuses('no feed', 'hand-none', /not set up/);
   setFeed(OURS);
   serving = 'badA'; await refuses('wrong signature', 'hand-badsig', /not signed with the key/);
-  const forced = sh('apk add --upgrade untangled; echo "exit $?"');
+  const forced = sh('apk add --upgrade tl-router-ui; echo "exit $?"');
   ok('wrong signature: apk itself refuses as well', !/exit 0$/.test(forced) && !installed(), forced);
 
   console.log(`from ${S} to ${A}`);
@@ -128,11 +140,11 @@ function filesMatch(version) {
   setFeed(THEIRS); await refuses("only the original project's feed", 'A-theirs', /another feed/);
   setFeed(OURS);
   serving = 'badB'; await refuses('wrong signature', 'A-badsig', /not signed with the key/);
-  sh('apk add --upgrade untangled');
-  ok('wrong signature: apk itself stays on the old version', installed() === `untangled-${A}-r1`, installed());
+  sh('apk add --upgrade tl-router-ui');
+  ok('wrong signature: apk itself stays on the old version', installed() === `tl-router-ui-${A}-r1`, installed());
 
   console.log(`from ${A} to ${B}`);
-  serving = 'B'; await update(B, 'to-B', new RegExp(`untangled ${A}-r1 → ${B}-r1`));
+  serving = 'B'; await update(B, 'to-B', new RegExp(`tl-router-ui ${A}-r1 → ${B}-r1`));
 
   ok('no errors in the page', !errors.length, errors.join('\n'));
   await browser.close();

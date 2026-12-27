@@ -1,5 +1,5 @@
-// UnTangled Mesh Wi-Fi — the frontend half of the mesh feature. It drives the
-// device-side `untangled.mesh` ubus helper (shipped by the `untangled-mesh`
+// TL Router UI Mesh Wi-Fi — the frontend half of the mesh feature. It drives the
+// device-side `untangled.mesh` ubus helper (shipped by the `tl-router-ui-mesh`
 // package). If that helper isn't installed, the screen degrades to an
 // "install the backend" card — it never errors and never touches config on its
 // own. Loaded at runtime via the plugin system; core is not rebuilt to add it.
@@ -33,10 +33,10 @@ export default {
         <p>Blanket your home in one Wi-Fi name, with devices roaming smoothly between routers.</p></div></div>
       <div class="panel" style="max-width:720px"><div class="panel-b">
         <p style="margin:0 0 6px"><b>Mesh isn't set up on this router yet.</b></p>
-        <p class="hint" style="margin:0 0 10px">Install the <span class="mono">untangled-mesh</span> package to enable it. It adds seamless roaming
+        <p class="hint" style="margin:0 0 10px">Install the <span class="mono">tl-router-ui-mesh</span> package to enable it. It adds seamless roaming
           (<span class="mono">dawn</span>) and mesh discovery (<span class="mono">umdns</span>), and a small helper this screen talks to.</p>
-        <p class="hint" style="margin:0">On each router you want in the mesh: <span class="mono">apk add untangled-mesh</span>
-          (or <span class="mono">opkg install untangled-mesh</span>), then reopen this screen.</p>
+        <p class="hint" style="margin:0">On each router you want in the mesh: <span class="mono">apk add tl-router-ui-mesh</span>
+          (or <span class="mono">opkg install tl-router-ui-mesh</span>), then reopen this screen.</p>
       </div></div>`;
 
     const loading = (msg) => `
@@ -111,7 +111,7 @@ export default {
         <div class="panel-h"><h2>Add another router</h2><span class="sub">extend coverage</span></div>
         <div class="panel-b">
           <ol style="margin:0 0 4px;padding-left:20px;line-height:1.9">
-            <li>Install UnTangled + <span class="mono">untangled-mesh</span> on the second router.</li>
+            <li>Install TL Router UI + <span class="mono">tl-router-ui-mesh</span> on the second router.</li>
             <li>Connect it to this one — by Ethernet (most reliable) or over Wi-Fi.</li>
             <li>On the new router, open Mesh Wi-Fi → <b>Join an existing mesh</b>, then paste this code.</li>
           </ol>
