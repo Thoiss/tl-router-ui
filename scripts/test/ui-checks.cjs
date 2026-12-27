@@ -45,6 +45,9 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   await pg.waitForSelector('.sidebar');
   const who = (await pg.textContent('.topbar .tbtn:last-child')).trim();
   ok('reload keeps session + username', who === 'ut', 'topbar shows "' + who + '"');
+  // Without its own icon the tab keeps the one the browser remembers for this address.
+  const icon = await pg.evaluate(async () => { const i = new Image(); i.src = document.querySelector('link[rel="icon"]').href; await i.decode(); return i.src; }).catch((e) => 'ERR ' + e.message);
+  ok('the browser tab has its own icon', /favicon.*\.svg$/.test(icon) && !icon.startsWith('ERR'), icon);
 
   // 2. scheduled reboot -> crontab perms; Singapore timezone
   // rpcd applies the file mode only when it creates the file, so start without one.
