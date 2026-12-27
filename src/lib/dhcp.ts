@@ -131,13 +131,22 @@ export function dhcpProblem(c: DhcpNet, before: DhcpNet): string {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** One wrong DHCP option and dnsmasq does not start: no DHCP and no DNS at all. */
-async function dnsmasqRuns(): Promise<boolean> {
-  for (const ms of [4000, 1500]) {
-    await wait(ms);
-    const r = await call<any>('service', 'list', { name: 'dnsmasq' }).catch(() => null);
-    const all = Object.values<any>(r?.dnsmasq?.instances ?? {});
-    if (!all.length || all.every((i) => i.running)) return true;   // no answer: cannot tell
+/** Process ids of dnsmasq, 0 for one that is down; null when the router does not tell. */
+async function dnsmasqPids(): Promise<string | null> {
+  const r = await call<any>('service', 'list', { name: 'dnsmasq' }).catch(() => null);
+  const all = Object.values<any>(r?.dnsmasq?.instances ?? {});
+  return all.length ? all.map((i) => (i.running ? i.pid : 0)).join() : null;
+}
+/** One wrong DHCP option and dnsmasq does not start: no DHCP and no DNS at all.
+ *  A slow router takes seconds to restart it, so wait for that before judging. */
+async function dnsmasqRuns(before: string | null): Promise<boolean> {
+  if (before === null) return true;   // cannot tell
+  let now: string | null = before;
+  for (let n = 0; n < 20 && now === before; n++) { await wait(500); now = await dnsmasqPids(); }
+  for (let n = 0; n < 2; n++) {
+    await wait(1500);
+    now = await dnsmasqPids();
+    if (now === null || !now.split(',').includes('0')) return true;
   }
   return false;
 }
@@ -168,8 +177,9 @@ export async function saveDhcp(c: DhcpNet, before: DhcpNet): Promise<boolean> {
     if (Object.keys(v).length) await uciSet('dhcp', before.id, v);
     for (const k of gone) await uciDelete('dhcp', before.id, k);
   }
+  const pids = await dnsmasqPids();
   await uciApplyRollback();
-  if (await dnsmasqRuns()) return true;
+  if (await dnsmasqRuns(pids)) return true;
   await uciRollback();
   return false;
 }
