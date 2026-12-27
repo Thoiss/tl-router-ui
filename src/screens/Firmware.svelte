@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Help from '../components/Help.svelte';
+  import AttendedUpgrade from '../components/AttendedUpgrade.svelte';
   import { firmwareInfo, uploadFirmware, testFirmware, flashFirmware, cleanFirmware, downloadBackup, restoreBackup, type FwInfo } from '../lib/firmware';
   import { formatBytes } from '../lib/net';
   import { toast } from '../lib/toast';
@@ -97,6 +98,8 @@
     </div>
   </div>
 
+  <AttendedUpgrade />
+
   <div class="panel" style="max-width:720px;margin-bottom:16px">
     <div class="panel-h"><h2>Backup &amp; restore</h2></div>
     <div class="panel-b">
@@ -107,7 +110,7 @@
     </div>
   </div>
 
-  <div class="panel" style="max-width:720px"><div class="panel-b">
+  <div class="panel" style="max-width:720px"><div class="panel-h"><h2>Install your own image</h2></div><div class="panel-b">
     <div class="caution" style="margin-bottom:16px">
       <span><b>Flashing replaces the router's software.</b> Use only an image built for <span class="mono">{info?.model}</span>. A wrong image can brick the device. The network drops while it reboots — do not power off.</span>
     </div>
@@ -145,5 +148,5 @@
       </div>
     {/if}
   </div></div>
-  <details class="adv" style="max-width:720px"><summary>Advanced details</summary><div class="advb">Uploads to <span class="mono">/tmp/firmware.img</span> via <span class="mono">cgi-io</span>, validates with <span class="mono">rpc-sys upgrade_test</span>, then runs <span class="mono">rpc-sys upgrade_start</span> (<span class="mono">sysupgrade</span>). Needs the <span class="mono">rpcd-mod-rpcsys</span> and <span class="mono">cgi-io</span> packages.</div></details>
+  <details class="adv" style="max-width:720px"><summary>Advanced details</summary><div class="advb">Uploads to <span class="mono">/tmp/firmware.bin</span> via <span class="mono">cgi-io</span>, validates with <span class="mono">rpc-sys upgrade_test</span>, then runs <span class="mono">rpc-sys upgrade_start</span> (<span class="mono">sysupgrade</span>). Needs the <span class="mono">rpcd-mod-rpcsys</span> and <span class="mono">cgi-io</span> packages.</div></details>
 {/if}

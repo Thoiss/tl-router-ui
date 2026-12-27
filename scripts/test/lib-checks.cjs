@@ -254,6 +254,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // fw4 empties its table on a reload, so names stay behind without rules.
   ok('limits: removed, no rule left', (await L.limits.loadLimits()).limits.length === 0 && dx('nft list ruleset | grep -cE "limit rate over|@untangled_"') === '0' && /passes/.test(dx('fw4 check 2>&1')));
 
+  // ---- Attended sysupgrade: what is asked for, and what survives
+  const A = L.attended;
+  ok('upgrade: only newer releases, own series first', A.newerReleases(['25.12.7', '24.10.8'], '24.10.7').join() === '24.10.8,25.12.7' && !A.newerReleases(['25.12.7', '24.10.8'], '25.12.7').length
+    && A.newerReleases(['25.12.10', '24.10.8'], '25.12.9').join() === '25.12.10' && A.newerReleases(['25.12.0'], '25.12.0-rc2').length === 1);
+  ok('upgrade: untangled left out, what it needs asked for, renames applied', A.packagesToRequest(['untangled-full', 'nano'], ['nano', 'untangled', 'cgi-io', 'ucode-mod-uloop']).join() === 'cgi-io,nano,ucode-mod-uloop'
+    && A.packagesToRequest(['nano'], ['nano', 'cgi-io']).join() === 'nano' && A.applyPackageChanges(['auc', 'nano', 'gone'], [{ source: 'auc', target: 'owut', revision: 5 }, { source: 'gone', revision: 5 }, { source: 'nano', target: 'x', revision: 9 }], 6).join() === 'owut,nano');
+  const imgs = ['combined', 'combined-efi'].flatMap((type) => ['ext4', 'squashfs'].map((filesystem) => ({ type, filesystem })));
+  const efiImg = A.selectImage(imgs, { target: 'x86/64', filesystem: 'squashfs', efi: true });
+  ok('upgrade: image fits the way the router starts', efiImg.type === 'combined-efi' && efiImg.filesystem === 'squashfs' && !A.selectImage(imgs, { target: 'x86/64', filesystem: 'ubifs', efi: false }));
+  await L.firmware.setKeepSelf(L.firmware.UPGRADE_KEEP);
+  dx('/etc/init.d/untangled-devices enable; mkdir -p /www/untangled/assets; touch /www/untangled/assets/a.js; sysupgrade -b /tmp/keep-test.tgz');
+  const inBackup = () => dx('tar tzf /tmp/keep-test.tgz | grep -c untangled/assets/a.js; tar tzf /tmp/keep-test.tgz | grep -E "acl.d/untangled.json|sbin/untangled-devices|init.d/untangled-devices|rc.d/S96untangled" | wc -l').replace(/\s+/g, ' ');
+  const kept = inBackup();
+  await L.firmware.setKeepSelf('');
+  dx('sysupgrade -b /tmp/keep-test.tgz');
+  ok('upgrade: UnTangled goes along, and not in an ordinary backup', kept === '1 4' && inBackup() === '0 0', kept + ' / ' + inBackup());
+  dx('rm -f /tmp/keep-test.tgz /www/untangled/assets/a.js');
+
   // ---- USB / SMB with samba4 as the installed server
   const u = await L.usb.loadUsb();
   ok('usb: detects samba4 and a real mount only', u.smb.installed && u.smb.server === 'samba4' && u.mounts.length === 1 && u.mounts[0].mountpoint === '/mnt/usb', JSON.stringify({ smb: u.smb, mounts: u.mounts.map((m) => m.mountpoint) }));

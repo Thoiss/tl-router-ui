@@ -35,7 +35,13 @@ account. Give it only to people you would give the root password.
   package, or any option (`--force-…`, `--allow-untrusted`) is rejected. The
   packages still come from the signed feed, which the router verifies as it
   does on the command line. There is no general install or remove.
-- **rpc-sys**: only `upgrade_test`, `upgrade_start`, `upgrade_clean`
+- **Upgrading OpenWrt**: after a click on Search for upgrade, the browser (not the
+  router) contacts the OpenWrt build server, `sysupgrade.openwrt.org` or the one set in
+  `/etc/config/attendedsysupgrade`. Build firmware sends it the router's board name,
+  target, version and package list. The image must match the server's SHA-256 and pass
+  the router's own check before it is installed. `/lib/upgrade/keep.d/untangled-self` is
+  written so that UnTangled's own files survive the upgrade.
+- **rpc-sys**: only `packagelist`, `upgrade_test`, `upgrade_start`, `upgrade_clean`
   (firmware flashing). `factory` reset is not granted.
 - **cgi-io**: `upload` (firmware image / backup restore to fixed `/tmp`
   paths) and `download` (the backup archive) only.

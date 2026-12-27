@@ -99,7 +99,7 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | VPN | `uci network` WireGuard interfaces and peers (paste keys; no key generation), `uci openvpn` + profile written with `file write` |
 | Tailscale | `tailscale status/up/down` via `file.exec` |
 | Administration | `uci system`, `luci setPassword`, scheduled reboot in `/etc/crontabs/root`, default-page toggle in `uci uhttpd` |
-| Firmware | upload via `cgi-io`; `rpc-sys upgrade_test` then `upgrade_start`; backup `sysupgrade -b` + `cgi-io` download; restore `sysupgrade -r` |
+| Firmware | attended sysupgrade like LuCI (`src/lib/attended.ts`): `rpc-sys packagelist`, build server `api/v1`, then the same test and flash; own files are kept through `/lib/upgrade/keep.d/untangled-self`. By hand: upload via `cgi-io`; `rpc-sys upgrade_test` then `upgrade_start`; backup `sysupgrade -b` + `cgi-io` download; restore `sysupgrade -r` |
 | USB Storage | `/proc/mounts`, `uci ksmbd`, `uci minidlna` |
 | Software | `apk list --installed` or `opkg list-installed`, read-only |
 | System Log | `log read` |

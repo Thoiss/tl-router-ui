@@ -13,11 +13,11 @@ export async function firmwareInfo(): Promise<FwInfo> {
 
 export interface UploadResult { size: number; checksum: string; sha256sum?: string }
 
-/** Upload the image to /tmp/firmware.img through cgi-io. */
+/** Upload the image through cgi-io, to the one path rpc-sys tests and flashes. */
 export async function uploadFirmware(file: File): Promise<UploadResult> {
   const fd = new FormData();
   fd.append('sessionid', getSession());
-  fd.append('filename', '/tmp/firmware.img');
+  fd.append('filename', '/tmp/firmware.bin');
   fd.append('filemode', '600');
   fd.append('filedata', file, file.name);
   const res = await fetch('/cgi-bin/cgi-upload', { method: 'POST', body: fd });
@@ -42,6 +42,16 @@ export async function flashFirmware(keepSettings: boolean): Promise<void> {
 /** Remove a staged image if the user cancels. */
 export async function cleanFirmware(): Promise<void> {
   await call('rpc-sys', 'upgrade_clean', {}).catch(() => {});
+}
+
+// UnTangled is not in an image from the build server, and copied by hand it is no
+// package either. So its own files go along with the settings: sysupgrade saves
+// what the lists in keep.d name. The new firmware does not have this list itself.
+export const UPGRADE_KEEP = ['/www/untangled', '/www/untangled-home.html', '/usr/share/rpcd/acl.d/untangled.json', '/usr/sbin/untangled-devices',
+  '/etc/init.d/untangled-devices', '/etc/rc.d/*untangled-devices', '/lib/upgrade/keep.d/untangled', '/usr/libexec/rpcd/untangled.mesh', ''].join('\n');
+
+export async function setKeepSelf(data: string): Promise<void> {
+  await call('file', 'write', { path: '/lib/upgrade/keep.d/untangled-self', data, mode: 0o644 });
 }
 
 // ---- Config backup / restore ----------------------------------------------

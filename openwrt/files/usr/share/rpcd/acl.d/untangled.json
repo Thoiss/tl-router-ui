@@ -44,7 +44,11 @@
           "read"
         ],
         "file": [
-          "read"
+          "read",
+          "stat"
+        ],
+        "rpc-sys": [
+          "packagelist"
         ],
         "untangled.mesh": [
           "info",
@@ -71,6 +75,9 @@
         ],
         "/etc/nftables.d/90-untangled-limits.nft": [
           "read"
+        ],
+        "/sys/firmware/efi": [
+          "list"
         ],
         "/proc/mounts": [
           "read"
@@ -166,7 +173,10 @@
         "/etc/openvpn/*.ovpn": [
           "write"
         ],
-        "/tmp/firmware.img": [
+        "/tmp/firmware.bin": [
+          "write"
+        ],
+        "/lib/upgrade/keep.d/untangled-self": [
           "write"
         ],
         "/tmp/untangled-restore.tar.gz": [

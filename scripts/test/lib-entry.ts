@@ -14,6 +14,8 @@ export * as routes from '../../src/lib/routes';
 export * as wan from '../../src/lib/wan';
 export * as lan from '../../src/lib/lan';
 export * as dhcp from '../../src/lib/dhcp';
+export * as attended from '../../src/lib/attended';
+export * as firmware from '../../src/lib/firmware';
 export * as limits from '../../src/lib/limits';
 export * as devices from '../../src/lib/devices';
 export * as validate from '../../src/lib/validate';

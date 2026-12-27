@@ -55,6 +55,10 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 **Static Routes**
 - See, add, change and turn off IPv4 and IPv6 routes, under Network.
 
+**Firmware**
+- Search for a newer OpenWrt and install it with your packages, settings and UnTangled itself (attended sysupgrade, as in LuCI).
+- Installing an image file works again.
+
 **Removed**
 - The UPnP and Parental Controls screens.
 
