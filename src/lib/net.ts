@@ -21,6 +21,7 @@ export interface Client {
   online: boolean | null;   // null: the router cannot tell (no untangled-devices service)
   ssid: string;             // Wi-Fi network it is on, or was last on; '' for a cable or unknown
   port: string;             // LAN port or Wi-Fi interface, when known
+  first: number | null;     // epoch seconds, when the router first saw it; null = unknown
 }
 
 const num = (x: unknown): number => (typeof x === 'number' ? x : 0);
@@ -316,7 +317,7 @@ export async function getAllClients(): Promise<Client[]> {
     const m = mac.toUpperCase();
     const cur =
       byMac.get(m) ??
-      ({ id: m.replace(/:/g, ''), name: '', mac: m, ip: '', kind: 'd-generic', band: '?', signal: 0, online: null, ssid: '', port: '' } as Client);
+      ({ id: m.replace(/:/g, ''), name: '', mac: m, ip: '', kind: 'd-generic', band: '?', signal: 0, online: null, ssid: '', port: '', first: null } as Client);
     byMac.set(m, {
       ...cur,
       ...patch,
@@ -353,7 +354,8 @@ export async function getAllClients(): Promise<Client[]> {
     const signal = a ? a.signal : band === 'wired' && online !== false ? 4 : 0;
     out.push({
       ...c, name, kind: guessKind(name), band, signal, online,
-      ssid: a ? a.ssid : (t?.net ?? ''), port: a ? a.ifname : (t?.port ?? '')
+      ssid: a ? a.ssid : (t?.net ?? ''), port: a ? a.ifname : (t?.port ?? ''),
+      first: t?.first ?? null
     });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));

@@ -228,7 +228,7 @@ function tracked() {
     const shared = d.port === 'lan4';   // several devices behind one port
     const live = !d.offline && !shared && !isBlocked(d.mac);
     out[d.mac.toLowerCase()] = {
-      first: now - 30 * 86400, last: d.offline ? now - 7200 * (1 + (hash(d.mac) % 40)) : t,
+      first: now - 86400 * (1 + (hash(d.mac) % 90)) - (hash(d.mac) % 80000), last: d.offline ? now - 7200 * (1 + (hash(d.mac) % 40)) : t,
       net: d.ssid, band: d.band, port: d.port, ip: d.ip, name: d.name, online: !d.offline,
       down: live ? counter(d.mac + ':down', devScale(d)) : null,
       up: live ? counter(d.mac + ':up', devScale(d) * 0.15) : null

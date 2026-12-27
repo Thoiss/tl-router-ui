@@ -39,6 +39,8 @@ const BANDS = { '2g': '24', '5g': '5', '6g': '6' };
 let seen = {};                      // mac -> { first, last, net, band, port, ip, lease, name }
 let hist = { t: [], rx: [], tx: [] };   // bytes per second on the internet connection
 let asked = {};                     // mac -> when its addresses were last checked
+let fresh = {};                     // devices first seen since the start
+let ticked = null;                  // time of the last sample
 let prev = null;                    // last WAN counters: { t, dev, rx, tx }
 
 function load(path) {
@@ -198,7 +200,7 @@ function remember(live, now) {
 	let ls = leases(), near = neighbours();
 	for (let mac, d in live) {
 		let s = seen[mac];
-		if (!s) s = seen[mac] = { first: now };
+		if (!s) { s = seen[mac] = { first: now }; fresh[mac] = true; }
 		s.last = now; s.net = d.net; s.band = d.band; s.port = d.port;
 		if (length(ls[mac]?.name)) s.name = ls[mac].name;
 		// A lease counts when it is given out, not for as long as it lasts.
@@ -245,6 +247,12 @@ function wanDevice() {
 function sample() {
 	uloop.timer(STEP * 1000, sample);
 	let now = time();
+	// Most routers have no clock of their own: until NTP answers they go on from
+	// an old time. Move what was first seen before that along with the clock.
+	if (ticked && (now < ticked || now - ticked > 10 * STEP))
+		for (let mac in keys(fresh))
+			if (seen[mac]) seen[mac].first += now - ticked;
+	ticked = now;
 	let devs = conn.call('network.device', 'status') ?? {};
 	remember(online(devs), now);
 
