@@ -32,6 +32,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('validate: port', v.isPortOrRange('443') && v.isPortOrRange('5000-5010') && !v.isPortOrRange('0') && !v.isPortOrRange('70000') && !v.isPortOrRange('9-3') && !v.isPortOrRange('abc'));
   ok('validate: lease/int', v.isLeaseTime('12h') && v.isLeaseTime('infinite') && !v.isLeaseTime('soon') && v.isIntIn('100', 1, 65534) && !v.isIntIn('1e3', 1, 65534));
 
+  // ---- wanPort.ts (pure): the device that counts all internet traffic
+  const wanPort = (wan, devs) => L.wanPort.wanPortOf([{ interface: 'wan', up: true, ...wan }], devs);
+  const ppp = { proto: 'pppoe', device: 'eth1.6', l3_device: 'pppoe-wan' };
+  const vlan = { eth1: {}, 'eth1.6': { parent: 'eth1' }, 'pppoe-wan': {} };
+  const ports = [wanPort(ppp, vlan), wanPort({ proto: 'dhcp', device: 'eth1', l3_device: 'eth1' }, vlan),
+    wanPort(ppp, { ...vlan, 'eth1.1': { parent: 'eth1' } }), wanPort(ppp, { ...vlan, 'br-lan': { 'bridge-members': ['eth1'] } })];
+  ok('traffic: PPPoE is counted on the port below, unless that is shared', ports.join() === 'eth1,eth1,eth1.6,eth1.6', ports.join());
+
   await L.ubus.login('ut', 'test1234');
 
   // ---- Wi-Fi status over /ubus. On 25.12+ `network.wireless status` rejects
@@ -227,6 +235,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await L.devices.reserveIp(M1, '192.168.1.71', 'printer', (await own()).reserveId, '');
   await sleep(1500);
   ok('devices: own DNS server removed without a trace', (await own()).reservedIp === '192.168.1.71' && dx('uci show | grep -c untangled_dns') === '0' && dx('nft list ruleset | grep -c "DNS: printer"') === '0');
+  // rpcd calls a save without a difference NO_DATA; that is no error.
+  const same = await L.devices.reserveIp(M1, '192.168.1.71', 'printer', (await own()).reserveId).then(async () => L.devices.renameDevice(M1, 'printer', (await own()).reserveId)).then(() => '', (e) => e.message);
+  ok('devices: saving a fixed IP or name without a change is no error', same === '', same);
+  dx("uci set dhcp.laptop=host; uci set dhcp.laptop.name=laptop; uci add_list dhcp.laptop.mac=02:00:00:00:00:21; uci add_list dhcp.laptop.mac=02:00:00:00:00:22; uci set dhcp.laptop.ip=192.168.1.81; uci commit dhcp");
+  await L.devices.reserveIp('02:00:00:00:00:21', '192.168.1.82', 'laptop', 'laptop');
+  const macs = dx('uci get dhcp.laptop.mac; uci get dhcp.laptop.ip');
+  ok('devices: an entry with two MAC addresses keeps both', macs === '02:00:00:00:00:21 02:00:00:00:00:22\n192.168.1.82', macs);
+  dx('uci delete dhcp.laptop; uci commit dhcp');
   await L.devices.setBlocked(M1, 'printer', true, null);
   await sleep(1500);
   const chain = dx('nft list chain inet fw4 forward').split('\n');

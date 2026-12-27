@@ -103,7 +103,7 @@ function filesMatch(version) {
     ok(`all ${f.count} files are those of ${version}, the init script too`, !f.wrong.length, f.wrong.join('\n'));
     const left = sh("find /etc /lib /usr /www -name '*.apk-new' -o -name '.apk.*' | grep -v '^/lib/apk'");
     ok('no .apk-new files left behind', !left, left);
-    ok('one set of page files', sh('ls /www/tl-router-ui/assets | wc -l') === '2', sh('ls /www/tl-router-ui/assets'));
+    ok('one set of page files', sh("ls /www/tl-router-ui/assets | sed 's/.*[.]//' | sort | xargs") === 'css js svg', sh('ls /www/tl-router-ui/assets'));
     ok('only the reference is left at the old address', sh('find /www/untangled -type f') === '/www/untangled/index.html', sh('find /www/untangled'));
     ok('the page runs the new version, still signed in', (await page.innerText('.nav-foot')).includes(version), await page.innerText('.nav-foot'));
     ok('the device service was restarted and answers', !!pid() && pid() !== oldPid && /"now"/.test(sh('ubus call untangled.devices list')), `pid ${oldPid} -> ${pid()}`);

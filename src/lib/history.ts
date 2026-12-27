@@ -5,6 +5,7 @@
 // installed:false and the screen shows an "install X" card.
 import { call } from './ubus';
 import { getWan, getClients, type Client } from './net';
+import { getWanPort } from './wanPort';
 
 export interface UsagePoint { label: string; rx: number; tx: number; }
 
@@ -60,7 +61,8 @@ export async function loadVnstat(): Promise<VnstatData> {
 
   // Prefer the WAN device; fall back to the first non-loopback interface.
   const wanDev = await getWan().then((w) => w.device).catch(() => '');
-  const pick = ifaces.find((i) => i?.name === wanDev) || ifaces.find((i) => i?.name && i.name !== 'lo') || ifaces[0];
+  const port = await getWanPort().catch(() => '');
+  const pick = ifaces.find((i) => i?.name === port) || ifaces.find((i) => i?.name === wanDev) || ifaces.find((i) => i?.name && i.name !== 'lo') || ifaces[0];
   const t = pick?.traffic ?? {};
   const dayArr: any[] = Array.isArray(t.day) ? t.day : (Array.isArray(t.days) ? t.days : []);
   const monthArr: any[] = Array.isArray(t.month) ? t.month : (Array.isArray(t.months) ? t.months : []);

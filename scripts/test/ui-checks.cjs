@@ -45,6 +45,9 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   await pg.waitForSelector('.sidebar');
   const who = (await pg.textContent('.topbar .tbtn:last-child')).trim();
   ok('reload keeps session + username', who === 'ut', 'topbar shows "' + who + '"');
+  // Without its own icon the tab keeps the one the browser remembers for this address.
+  const icon = await pg.evaluate(async () => { const i = new Image(); i.src = document.querySelector('link[rel="icon"]').href; await i.decode(); return i.src; }).catch((e) => 'ERR ' + e.message);
+  ok('the browser tab has its own icon', /favicon.*\.svg$/.test(icon) && !icon.startsWith('ERR'), icon);
 
   // 2. scheduled reboot -> crontab perms; Singapore timezone
   // rpcd applies the file mode only when it creates the file, so start without one.
@@ -60,6 +63,38 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   await pg.waitForTimeout(2500);
   const tz = dx('uci get system.@system[0].timezone; date +%z');
   ok('Singapore timezone is a valid +8', /<\+08>-8/.test(tz) && /\+0800/.test(tz), flat(tz));
+
+  // 2b. Devices: a fixed IP and DNS are text until you ask to change them
+  dx("uci set dhcp.uitest=host; uci set dhcp.uitest.name=uitest; uci set dhcp.uitest.mac=02:00:00:00:00:41; uci set dhcp.uitest.ip=192.168.1.141; uci commit dhcp");
+  await nav('devices', 'Devices');
+  const dev = pg.locator('.devtable tr:has-text("02:00:00:00:00:41")');
+  const fields = () => pg.locator('.devtable input').count();
+  const closed = (await fields()) === 0 && /192\.168\.1\.141/.test(await dev.innerText());
+  await dev.getByLabel('Change fixed IP of uitest').click();
+  const openIp = await fields();
+  await dev.getByRole('button', { name: 'Save' }).click();
+  await pg.waitForTimeout(500);
+  const quiet = (await fields()) === 0 && !(await pg.evaluate(() => window.__toasts)).some((t) => /fixed IP/i.test(t));
+  await dev.getByLabel('Change fixed IP of uitest').click();
+  await dev.getByLabel('Fixed IP for uitest').fill('192.168.1.142');
+  await pg.keyboard.press('Escape');
+  const cancelled = (await fields()) === 0 && /192\.168\.1\.141/.test(await dev.innerText());
+  await dev.getByLabel('Change fixed IP of uitest').click();
+  await dev.getByLabel('Fixed IP for uitest').fill('192.168.1.143');
+  await pg.keyboard.press('Enter');
+  const ipToast = await lastToast();
+  await dev.getByLabel('Change DNS servers of uitest').click();
+  const openDns = await fields();
+  await dev.getByLabel('Primary DNS server for uitest').fill('9.9.9.9');
+  await dev.getByRole('button', { name: 'Save' }).click();
+  await pg.waitForTimeout(2500);
+  const saved = dx('uci get dhcp.uitest.ip; uci get dhcp.untangled_dns_020000000041.dhcp_option');
+  ok('devices: IP and DNS open on request, cancel and an unchanged save are quiet', closed && openIp === 1 && quiet && cancelled && openDns === 2, JSON.stringify({ closed, openIp, quiet, cancelled, openDns }));
+  ok('devices: changed IP and DNS are saved, fields close', saved === '192.168.1.143\n6,9.9.9.9' && (await fields()) === 0 && /set for uitest/.test(ipToast), flat(saved) + ' ' + ipToast);
+  await dev.getByLabel('Change fixed IP of uitest').click();
+  await dev.getByRole('button', { name: 'Remove fixed IP' }).click();
+  await pg.waitForTimeout(2500);
+  ok('devices: remove the fixed IP', dx('uci show | grep -cE "uitest|untangled_dns_020000000041"') === '0');
 
   // 3. backup download
   await nav('firmware', 'Firmware');

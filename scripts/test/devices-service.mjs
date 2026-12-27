@@ -36,7 +36,7 @@ const fdb = (mac, port, local = 0) => String.fromCharCode(...mac.split(':').map(
 
 function boot({ wireless = {}, dhcp = {}, firewall = {}, files = {}, dnsmasq = true } = {}) {
   const r = {
-    neigh: '', pings: [], now: 1_800_000_000, cmds: [], cut: [], noCt: false, kicks: [], timers: [],
+    neigh: '', pings: [], links: {}, wan: { l3_device: 'eth1' }, now: 1_800_000_000, cmds: [], cut: [], noCt: false, kicks: [], timers: [],
     uci: { wireless, dhcp, firewall },
     stations: { [PHONE.toUpperCase()]: { assoc: true, signal: -50, bytes: { rx: 100, tx: 900 } } },
     stats: { eth1: { rx_bytes: 1000, tx_bytes: 500 }, lan1: { rx_bytes: 10, tx_bytes: 20 }, lan2: { rx_bytes: 30, tx_bytes: 40 } },
@@ -59,8 +59,8 @@ function boot({ wireless = {}, dhcp = {}, firewall = {}, files = {}, dnsmasq = t
   };
   const ubusCall = (obj, method, args) => {
     if (obj === 'network.wireless') return { radio1: { config: { band: '5g' }, interfaces: [{ ifname: 'phy1-ap0', config: { mode: 'ap', ssid: 'Home' } }, { ifname: 'phy1-sta0', config: { mode: 'sta' } }] } };
-    if (obj === 'network.device') return Object.fromEntries(Object.entries(r.stats).map(([k, v]) => [k, { statistics: { ...v } }]));
-    if (obj === 'network.interface') return { interface: [{ interface: 'lan', up: true, l3_device: 'br-lan' }, { interface: 'wan', up: true, l3_device: 'eth1', route: [{ target: '0.0.0.0' }] }] };
+    if (obj === 'network.device') return Object.fromEntries(Object.entries(r.stats).map(([k, v]) => [k, { ...r.links[k], statistics: { ...v } }]));
+    if (obj === 'network.interface') return { interface: [{ interface: 'lan', up: true, l3_device: 'br-lan' }, { interface: 'wan', up: true, ...r.wan, route: [{ target: '0.0.0.0' }] }] };
     if (obj === 'hostapd.phy1-ap0' && method === 'get_clients') return { clients: r.stations };
     if (obj === 'hostapd.phy1-ap0' && method === 'del_client') { r.kicks.push(args); return null; }
     throw new Error(`unexpected ubus call ${obj}.${method}`);
@@ -145,6 +145,20 @@ console.log('throughput history');
   eq('minutes limits the answer', r.call('history', { minutes: 2 }).rx, [1000, null]);
   r.now += 86400; r.sample();
   eq('a clock jump starts over', r.call('history').t.length, 1);
+}
+console.log('throughput with PPPoE on a VLAN');
+{
+  const run = (links) => {
+    const r = boot();
+    r.wan = { proto: 'pppoe', device: 'eth1.6', l3_device: 'pppoe-wan' };
+    r.links = { 'eth1.6': { parent: 'eth1' }, ...links };
+    // Offloaded traffic: only the port itself counts it.
+    Object.assign(r.stats, { 'eth1.6': { rx_bytes: 0, tx_bytes: 0 }, 'pppoe-wan': { rx_bytes: 0, tx_bytes: 0 }, lan2: { rx_bytes: 0, tx_bytes: 0 } });
+    r.sample(); r.now += 60; r.stats.eth1 = { rx_bytes: 61000, tx_bytes: 6500 }; r.stats['eth1.6'] = { rx_bytes: 600, tx_bytes: 60 }; r.sample();
+    return r.call('history').rx[1];
+  };
+  eq('counted on the port below', run({}), 1000);
+  eq('not when that port carries another network', run({ lan2: { parent: 'eth1' } }), 10);
 }
 console.log('remove');
 {

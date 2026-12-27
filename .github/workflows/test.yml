@@ -1,12 +1,11 @@
 name: Tests
 
-# Runs on every pull request, on main, and before every release (the release
-# stops if a job fails). Everything happens on real OpenWrt 25.12 in docker, with
+# Runs on every pull request and before every release (the release stops if a
+# job fails). Not again on main: the pull request already tested the merged code.
+# Everything happens on real OpenWrt 25.12 in docker, with
 # throwaway keys and a feed inside the runner, never the real key.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
   workflow_dispatch:
 

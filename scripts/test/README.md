@@ -2,7 +2,7 @@
 
 These scripts check TL Router UI against a real OpenWRT root filesystem running in
 docker (procd, ubusd, rpcd, uhttpd, fw4 — the real services, not a mock). GitHub
-runs them on every pull request, on `main` and before every release (workflow **Tests**).
+runs them on every pull request and before every release (workflow **Tests**).
 
 ## One-time setup
 

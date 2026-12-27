@@ -2,6 +2,7 @@
 // Field shapes follow OpenWRT 23.05 / 24.10; adjust if your build differs.
 import { call, listObjects } from './ubus';
 import { getTracked } from './tracker';
+import { wanPortOf } from './wanPort';
 
 export type DeviceKind =
   | 'd-phone' | 'd-laptop' | 'd-desktop' | 'd-tv' | 'd-game'
@@ -107,7 +108,7 @@ export async function getPublicIp(): Promise<string | null> {
 }
 
 /** The entry of `network.interface dump` that is the internet connection. */
-function pickWan(list: any[]): any {
+export function pickWan(list: any[]): any {
   // Prefer the literal `wan` only while it is up: on a travel router the live
   // uplink is often a Wi-Fi client iface (trm_wwan/wwan) or USB tether while
   // the wired wan sits dark — the uplink is whoever holds the default route.
@@ -418,7 +419,7 @@ export async function getInterfaces(): Promise<IfaceStatus[]> {
     wirelessStatus().catch(() => ({}) as Record<string, any>)
   ]);
   const wan = pickWan(dump?.interface ?? []);
-  const wanDevs = new Set([wan?.l3_device, wan?.device].filter(Boolean));
+  const wanDevs = new Set([wan?.l3_device, wan?.device, wanPortOf(dump?.interface ?? [], devs ?? {})].filter(Boolean));
   const logical = new Map<string, string[]>();
   for (const i of dump?.interface ?? []) {
     const dev = i?.l3_device || i?.device;
