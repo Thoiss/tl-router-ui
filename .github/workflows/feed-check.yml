@@ -1,0 +1,51 @@
+name: Check the published feed
+
+# Installs the released files on a clean OpenWrt 25.12 as the README says and
+# lets apk update from the real feed, with the real public key.
+on:
+  push:
+    branches: [feat/own-feed]
+    paths: [.github/workflows/feed-check.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: What the site serves
+        run: |
+          B=https://thoiss.github.io/tl-router-ui
+          curl -sSfI $B/25.12/version.json | grep -i '^access-control-allow-origin: \*'
+          curl -sSf $B/25.12/version.json
+          curl -sSf $B/keys/untangled.pem | cmp - keys/untangled.pem && echo "key on the site: OK"
+          curl -sSf -o /dev/null -w 'page: %{http_code}\n' $B/
+      - name: Install and update
+        run: |
+          curl -sSfL -o untangled.tar.gz https://github.com/Thoiss/tl-router-ui/releases/latest/download/untangled.tar.gz
+          sha256sum untangled.tar.gz
+          docker run -d --name r --privileged -e CMD_ENV=/sbin/init openwrt/rootfs:x86_64-25.12.7 >/dev/null
+          sleep 12
+          IP=$(docker inspect r --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+          GW=$(docker inspect r --format '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}')
+          docker cp scripts/test/router-prep.sh r:/root/
+          docker exec r sh -c 'uci -q delete network.wan6; uci commit network'
+          docker exec r sh /root/router-prep.sh "$IP" "$GW"
+          docker cp untangled.tar.gz r:/root/
+          CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'untangled.tar.gz')
+          docker exec r sh -c "cp /root/untangled.tar.gz /tmp/ && $CMD"
+          docker exec r cat /etc/apk/keys/untangled.pem | cmp - keys/untangled.pem
+          docker exec r apk update
+          docker exec r apk add --upgrade untangled
+          docker exec r sh -c 'apk list --installed | grep "^untangled"; ubus list untangled.devices; find /etc -name "*.apk-new"'
+          docker exec r sh -c 'apk list --installed' | grep -q "^untangled-$(curl -sSf https://thoiss.github.io/tl-router-ui/25.12/version.json | sed 's/.*:"\(.*\)".*/\1/') "
+      - name: With another key the feed is refused
+        run: |
+          openssl ecparam -name prime256v1 -genkey -noout | openssl ec -pubout -out other.pem 2>/dev/null
+          docker cp other.pem r:/etc/apk/keys/untangled.pem
+          docker exec r sh -c 'rm -rf /var/cache/apk/*; apk update 2>&1' | tee out.txt || true
+          grep 'tl-router-ui' out.txt | grep -q UNTRUSTED
