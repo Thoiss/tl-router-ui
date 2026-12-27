@@ -2,7 +2,8 @@
   import { onMount, onDestroy } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import TimeChart from '../components/TimeChart.svelte';
-  import { getDevices, getWan, getClients, formatBytes, bandName, type Client } from '../lib/net';
+  import { getDevices, getClients, formatBytes, bandName, type Client } from '../lib/net';
+  import { getWanPort } from '../lib/wanPort';
   import { getTracked, SERVICE_HINT, type Point, type Tracked } from '../lib/tracker';
 
   const WINDOW = 60;            // seconds in the graph
@@ -55,7 +56,7 @@
     if (sampling) return;
     sampling = true;
     try {
-      if (!wanDev) wanDev = (await getWan()).device || '';
+      if (!wanDev) wanDev = await getWanPort();
       const withDevices = ticks++ % DEVICE_EVERY === 0 && service !== false;
       const [devs, tracked] = await Promise.all([
         getDevices().then((v) => ({ v, t: Date.now() / 1000 })),

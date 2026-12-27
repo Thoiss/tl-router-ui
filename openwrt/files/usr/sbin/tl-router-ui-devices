@@ -230,8 +230,20 @@ function list() {
 
 // ---------------------------------------------------------- internet throughput
 
-// The interface that holds the default route (the same choice the UI makes).
-function wanDevice() {
+// Does the port below the internet connection carry other networks as well?
+function sharedPort(devs, port, own) {
+	for (let name, d in devs) {
+		if (name != own && d?.parent == port) return true;
+		let members = d?.['bridge-members'];
+		if (members && (name == port || index(members, port) >= 0)) return true;
+	}
+	return false;
+}
+
+// The device that counts all internet traffic (the same choice the UI makes, see
+// src/lib/wanPort.ts). With flow offloading, forwarded packets skip pppoe-wan
+// and VLAN devices, so go down to the port below them.
+function wanDevice(devs) {
 	let ifs = conn.call('network.interface', 'dump')?.interface ?? [];
 	let named = null, routed = null;
 	for (let i in ifs) {
@@ -241,7 +253,11 @@ function wanDevice() {
 				if (r.target == '0.0.0.0' || r.target == '::') routed = i;
 	}
 	let w = named ?? routed;
-	return w ? (w.l3_device ?? w.device) : null;
+	if (!w) return null;
+	let dev = w.proto == 'pppoe' && devs[w.device] ? w.device : (w.l3_device ?? w.device);
+	while (dev && devs[dev]?.parent && devs[devs[dev].parent] && !sharedPort(devs, devs[dev].parent, dev))
+		dev = devs[dev].parent;
+	return dev;
 }
 
 function sample() {
@@ -261,7 +277,7 @@ function sample() {
 		hist = { t: [], rx: [], tx: [] };
 		prev = null;
 	}
-	let dev = wanDevice();
+	let dev = wanDevice(devs);
 	let s = dev ? devs[dev]?.statistics : null;
 	let rx = null, tx = null;
 	if (s && prev && prev.dev == dev && now > prev.t && s.rx_bytes >= prev.rx && s.tx_bytes >= prev.tx) {

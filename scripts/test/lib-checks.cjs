@@ -32,6 +32,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('validate: port', v.isPortOrRange('443') && v.isPortOrRange('5000-5010') && !v.isPortOrRange('0') && !v.isPortOrRange('70000') && !v.isPortOrRange('9-3') && !v.isPortOrRange('abc'));
   ok('validate: lease/int', v.isLeaseTime('12h') && v.isLeaseTime('infinite') && !v.isLeaseTime('soon') && v.isIntIn('100', 1, 65534) && !v.isIntIn('1e3', 1, 65534));
 
+  // ---- wanPort.ts (pure): the device that counts all internet traffic
+  const wanPort = (wan, devs) => L.wanPort.wanPortOf([{ interface: 'wan', up: true, ...wan }], devs);
+  const ppp = { proto: 'pppoe', device: 'eth1.6', l3_device: 'pppoe-wan' };
+  const vlan = { eth1: {}, 'eth1.6': { parent: 'eth1' }, 'pppoe-wan': {} };
+  const ports = [wanPort(ppp, vlan), wanPort({ proto: 'dhcp', device: 'eth1', l3_device: 'eth1' }, vlan),
+    wanPort(ppp, { ...vlan, 'eth1.1': { parent: 'eth1' } }), wanPort(ppp, { ...vlan, 'br-lan': { 'bridge-members': ['eth1'] } })];
+  ok('traffic: PPPoE is counted on the port below, unless that is shared', ports.join() === 'eth1,eth1,eth1.6,eth1.6', ports.join());
+
   await L.ubus.login('ut', 'test1234');
 
   // ---- Wi-Fi status over /ubus. On 25.12+ `network.wireless status` rejects
