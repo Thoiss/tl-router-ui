@@ -129,18 +129,18 @@ ssh root@192.168.1.1 "/etc/init.d/tl-router-ui-devices stop; apk del tl-router-u
 
 ## Make a release
 
-1. Merge your changes into `main`. The workflow **Test Update now** has to pass.
+1. Merge your changes into `main`. The workflow **Tests** has to pass.
 2. Tag that commit with year.month.number, higher than the last one:
 
 ```powershell
-git tag v2026.12.1
+git tag v2026.12.2
 ```
 
 ```powershell
-git push origin v2026.12.1
+git push origin v2026.12.2
 ```
 
-The workflow **Release** tests the update button again, signs the packages and publishes the feed. It stops when a test fails, or when the secret `APK_KEY` is missing or does not match [`keys/tl-router-ui.pem`](keys/tl-router-ui.pem). About the key: [`keys/README.md`](keys/README.md).
+The workflow **Release** runs all tests again, signs the packages and publishes the feed. Then it installs the published version on a clean OpenWrt as a last check. It stops when a test fails, or when the secret `APK_KEY` is missing or does not match [`keys/tl-router-ui.pem`](keys/tl-router-ui.pem). About the key: [`keys/README.md`](keys/README.md).
 
 ## Develop
 
@@ -153,6 +153,7 @@ npm run build:demo               # demo with made-up data, in dist-demo/
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how it works and where each screen gets its data
 - [`docs/SECURITY.md`](docs/SECURITY.md): what a signed-in session can do on the router
+- [`docs/SYNC.md`](docs/SYNC.md): taking over changes from the original project
 - [`docs/PLUGINS.md`](docs/PLUGINS.md): writing a plugin
 - [`scripts/test/README.md`](scripts/test/README.md): tests against a real OpenWrt image
 
@@ -166,4 +167,4 @@ UniFi is a trademark of Ubiquiti. This project is not connected to Ubiquiti or O
 
 ## License
 
-GPL-2.0-or-later, the same as the original. See [`LICENSE`](LICENSE).
+GPL-2.0-or-later, the same as the original. See [`COPYRIGHT`](COPYRIGHT) and [`LICENSE`](LICENSE).
