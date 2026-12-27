@@ -20,7 +20,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => (
 export default {
   id: 'mesh',
   title: 'Mesh Wi-Fi',
-  group: 'General',
+  group: 'Wi-Fi',
   icon: 'i-ext',
   order: 5,
   commands: [{ label: 'Open Mesh Wi-Fi', run: () => { location.hash = 'mesh'; } }],
@@ -29,7 +29,7 @@ export default {
     let alive = true;
 
     const notInstalled = () => `
-      <div class="page-head"><div><div class="breadcrumb">General</div><h1>Mesh Wi-Fi</h1>
+      <div class="page-head"><div><div class="breadcrumb">Wi-Fi</div><h1>Mesh Wi-Fi</h1>
         <p>Blanket your home in one Wi-Fi name, with devices roaming smoothly between routers.</p></div></div>
       <div class="panel" style="max-width:720px"><div class="panel-b">
         <p style="margin:0 0 6px"><b>Mesh isn't set up on this router yet.</b></p>
@@ -40,7 +40,7 @@ export default {
       </div></div>`;
 
     const loading = (msg) => `
-      <div class="page-head"><div><div class="breadcrumb">General</div><h1>Mesh Wi-Fi</h1>
+      <div class="page-head"><div><div class="breadcrumb">Wi-Fi</div><h1>Mesh Wi-Fi</h1>
         <p>Blanket your home in one Wi-Fi name, with devices roaming smoothly between routers.</p></div></div>
       <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">${esc(msg)}</div></div>`;
 
@@ -61,7 +61,7 @@ export default {
         ? `<div class="hint" style="margin-top:8px">Tip: install <span class="mono">dawn</span> for the smoothest roaming between routers.</div>` : '';
 
       return `
-      <div class="page-head"><div><div class="breadcrumb">General</div><h1>Mesh Wi-Fi</h1>
+      <div class="page-head"><div><div class="breadcrumb">Wi-Fi</div><h1>Mesh Wi-Fi</h1>
         <p>Blanket your home in one Wi-Fi name, with devices roaming smoothly between routers.</p></div></div>
 
       <div class="tiles" style="grid-template-columns:repeat(3,1fr);max-width:720px">

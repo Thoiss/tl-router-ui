@@ -49,6 +49,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     dx('cp /root/wireless.bak /etc/config/wireless; rm /root/wireless.bak; wifi reload; sleep 4');
   }
 
+  // ---- Guest Wi-Fi: per band, own security, channel of the radio, rollback
+  dx('for c in wireless network dhcp firewall; do cp /etc/config/$c /root/$c.guestbak; done');
+  const guestUci = () => dx('uci show wireless | grep "\\.network=.guest" | cut -d. -f2 | while read s; do echo "$(uci -q get wireless.$s.device) $(uci -q get wireless.$s.encryption) $(uci -q get wireless.$s.hidden) $(uci -q get wireless.$s.ssid)"; done');
+  await L.guest.createGuest([(await L.wireless.loadWireless())[0]]);
+  let gs = await L.guest.loadGuests();
+  ok('guest: created on the chosen band only', gs.guests.length === 1 && gs.guests[0].device === 'radio0' && gs.free.map((r) => r.id).join() === 'radio1' && gs.guests[0].key.length === 12, guestUci());
+  await L.guest.saveGuest({ ...gs.guests[0], ssid: 'Visitors', encryption: 'sae-mixed', hidden: true, channel: '11', htmode: 'HT40' }, true);
+  await L.ubus.uciConfirm(); await sleep(1500);
+  ok('guest: security, hidden and channel saved, main network untouched', guestUci() === 'radio0 sae-mixed 1 Visitors' && dx('uci get wireless.radio0.channel; uci get wireless.radio0.htmode; uci get wireless.radio1.channel; uci get wireless.default_radio0.ssid; uci get wireless.default_radio0.encryption') === '11\nHT40\n36\nHome\npsk2', guestUci());
+  gs = await L.guest.loadGuests();
+  await L.guest.addGuestBand(gs.free[0], gs.guests[0]);
+  await L.ubus.uciConfirm(); await sleep(1500);
+  gs = await L.guest.loadGuests();
+  ok('guest: added on the other band with the same settings', guestUci() === 'radio0 sae-mixed 1 Visitors\nradio1 sae-mixed 1 Visitors' && gs.guests[0].key === gs.guests[1].key && !gs.free.length, guestUci());
+  await L.guest.saveGuest({ ...gs.guests[1], encryption: 'none', channel: '44' }, true);
+  await L.ubus.uciRollback(); await sleep(2500);
+  ok('guest: rollback restores security and channel', guestUci().endsWith('radio1 sae-mixed 1 Visitors') && dx('uci get wireless.radio1.channel') === '36', guestUci());
+  gs = await L.guest.loadGuests();
+  ok('guest: the refused change is gone from the session too', gs.guests[1].encryption === 'sae-mixed' && gs.guests[1].channel === '36', gs.guests[1].encryption + ' ' + gs.guests[1].channel);
+  const onAir = () => dx('uci -q get wireless.radio0.disabled; uci -q get wireless.default_radio0.disabled; ubus call network.wireless status | jsonfilter -e "@.radio0.interfaces[*].config.ssid"').replace(/\n/g, ' ');
+  const main = async (off) => { await L.wireless.saveWireless({ ...(await L.wireless.loadWireless())[0], mainOff: off }); await L.ubus.uciConfirm(); await sleep(3000); return onAir(); };
+  const offAir = await main(true), backOn = await main(false);
+  ok('wireless: main network off leaves the radio and the guest network on', offAir === '0 1 Visitors' && backOn === '0 0 Home Visitors', offAir + ' | ' + backOn);
+  dx('for c in wireless network dhcp firewall; do mv /root/$c.guestbak /etc/config/$c; done; /etc/init.d/network reload; /etc/init.d/firewall reload; sleep 4');
+
   // ---- Extend Wi-Fi: join on the radio that heard the network, wwan in wan zone, rollback window
   const before = dx('uci show wireless | grep -c "mode=.sta."; uci get firewall.@zone[1].network');
   const net = { ssid: 'Upstairs 5G', signal: 4, locked: true, bssid: 'aa:bb:cc:00:11:22', radio: 'radio1', bandLabel: '5 GHz', encryption: 'sae-mixed' };

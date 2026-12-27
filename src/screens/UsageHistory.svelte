@@ -28,7 +28,7 @@
   const pct = (v: number) => Math.max(1, Math.round((v / peak) * 100));
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">General</div><h1>Usage History</h1><p>How much data your internet and your devices have used over time.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Overview</div><h1>Usage History</h1><p>How much data your internet and your devices have used over time.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading usage history…</div></div>

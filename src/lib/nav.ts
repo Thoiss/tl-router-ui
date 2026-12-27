@@ -12,32 +12,42 @@ export interface NavGroup {
 
 export const nav: NavGroup[] = [
   {
-    label: 'General',
+    label: 'Overview',
     items: [
       { id: 'map', label: 'Network Map', icon: 'i-map' },
       { id: 'devices', label: 'Devices', icon: 'i-clients' },
-      { id: 'guest', label: 'Guest Network', icon: 'i-guest' },
       { id: 'traffic', label: 'Traffic Monitor', icon: 'i-qos' },
-      { id: 'usage', label: 'Usage History', icon: 'i-qos' },
-      { id: 'extend', label: 'Extend Wi-Fi', icon: 'i-ext' },
-      { id: 'aiprotect', label: 'Network Protection', icon: 'i-shield' }
+      { id: 'usage', label: 'Usage History', icon: 'i-qos' }
+    ]
+  },
+  {
+    label: 'Wi-Fi',
+    items: [
+      { id: 'wireless', label: 'Wireless', icon: 'i-wifi' },
+      { id: 'guest', label: 'Guest Network', icon: 'i-guest' },
+      { id: 'extend', label: 'Extend Wi-Fi', icon: 'i-ext' }
     ]
   },
   {
     label: 'Network',
     items: [
       { id: 'lan', label: 'LAN', icon: 'i-lan' },
-      { id: 'wireless', label: 'Wireless', icon: 'i-wifi' },
       { id: 'wan', label: 'Internet (WAN)', icon: 'i-wan' },
-      { id: 'ddns', label: 'Dynamic DNS', icon: 'i-wan' },
-      { id: 'qos', label: 'QoS & Bandwidth', icon: 'i-qos' },
       { id: 'dualwan', label: 'Dual WAN', icon: 'i-wan' },
-      { id: 'portfwd', label: 'Port Forwarding', icon: 'i-port' },
-      { id: 'vpn', label: 'VPN', icon: 'i-vpn' },
-      { id: 'tailscale', label: 'Tailscale', icon: 'i-vpn' },
       { id: 'ipv6', label: 'IPv6', icon: 'i-ipv6' },
+      { id: 'ddns', label: 'Dynamic DNS', icon: 'i-wan' },
+      { id: 'qos', label: 'QoS & Bandwidth', icon: 'i-qos' }
+    ]
+  },
+  {
+    label: 'Security',
+    items: [
+      { id: 'aiprotect', label: 'Network Protection', icon: 'i-shield' },
       { id: 'firewall', label: 'Firewall', icon: 'i-fire' },
-      { id: 'dmz', label: 'DMZ', icon: 'i-port' }
+      { id: 'portfwd', label: 'Port Forwarding', icon: 'i-port' },
+      { id: 'dmz', label: 'DMZ', icon: 'i-port' },
+      { id: 'vpn', label: 'VPN', icon: 'i-vpn' },
+      { id: 'tailscale', label: 'Tailscale', icon: 'i-vpn' }
     ]
   },
   {

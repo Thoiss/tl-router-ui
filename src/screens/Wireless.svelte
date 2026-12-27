@@ -61,7 +61,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Network</div><h1>Wireless</h1><p>Configure your Wi-Fi networks. Changes apply when you press Apply.</p></div>
+  <div><div class="breadcrumb">Wi-Fi</div><h1>Wireless</h1><p>Configure your Wi-Fi networks. Changes apply when you press Apply.</p></div>
 </div>
 
 {#if loading}
@@ -78,13 +78,20 @@
   <div class="panel">
     <div class="panel-h">
       <h2>{r.bandLabel} — Wireless Settings</h2>
-      <span class="sub">{r.disabled ? 'radio off' : 'radio on'} · {r.id}</span>
+      <span class="sub">{r.disabled ? 'radio off' : r.mainOff ? 'radio on, main network off' : 'radio on'} · {r.id}</span>
     </div>
     <div class="panel-b">
       <div class="form-row">
-        <div class="lbl">Enable radio<Help text="Switches this Wi-Fi band on or off. Turning it off disconnects every device using it." /><small>Turn this band on or off</small></div>
+        <div class="lbl">Enable radio<Help text="Switches this Wi-Fi band on or off. Turning it off disconnects every device using it, on the guest network too." /><small>Whole band, guest network included</small></div>
         <div class="ctl"><label class="toggle"><input type="checkbox" checked={!r.disabled} on:change={(e) => (radios[sel].disabled = !e.currentTarget.checked)} /><span class="track"></span><span class="knob"></span></label></div>
       </div>
+
+      {#if r.ifaceId}
+        <div class="form-row">
+          <div class="lbl">Enable main network<Help text="Switches only your own Wi-Fi on this band on or off. A guest network on this band keeps working, as long as the radio is on." /><small>Guest network is not affected</small></div>
+          <div class="ctl"><label class="toggle"><input type="checkbox" checked={!r.mainOff} on:change={(e) => (radios[sel].mainOff = !e.currentTarget.checked)} /><span class="track"></span><span class="knob"></span></label></div>
+        </div>
+      {/if}
 
       <div class="form-row">
         <div class="lbl">Network name (SSID)<Help text="The Wi-Fi name devices see when they scan. 1–32 characters." /></div>

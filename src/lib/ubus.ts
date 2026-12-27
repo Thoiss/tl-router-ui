@@ -198,6 +198,7 @@ export function uciGet(config: string, section?: string) {
 // staged changes, and when a staging step or the apply itself fails, revert
 // them before the error reaches the screen.
 const staged = new Set<string>();
+let onTrial: string[] = [];   // configs in the last uciApplyRollback
 
 async function discardStaged(): Promise<void> {
   const configs = [...staged];
@@ -247,15 +248,21 @@ export function uciApply() {
  *  Keep this LONGER than the UI confirm countdown (confirm.ts, 90s) so a
  *  last-second "Keep" reaches the router before it auto-reverts. */
 export function uciApplyRollback(timeout = 120) {
+  onTrial = [...staged];
   return applyStaged(call('uci', 'apply', { rollback: true, timeout }));
 }
 /** Keep changes applied with uciApplyRollback (cancels the revert timer). */
 export function uciConfirm() {
   return call('uci', 'confirm', {});
 }
-/** Immediately roll back changes applied with uciApplyRollback. */
-export function uciRollback() {
-  return call('uci', 'rollback', {});
+/** Immediately roll back changes applied with uciApplyRollback. rpcd restores the
+ *  files but hands the refused changes back to the session as staged ones: they
+ *  would still show on screen and go live with the next apply. So drop them. */
+export async function uciRollback() {
+  await call('uci', 'rollback', {});
+  onTrial.forEach((config) => staged.add(config));
+  onTrial = [];
+  await discardStaged();
 }
 
 /** Apply firewall UCI and make nftables reflect it. `uci apply` alone does not

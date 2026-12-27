@@ -141,7 +141,7 @@
 
 <div class="page-head">
   <div>
-    <div class="breadcrumb">General</div>
+    <div class="breadcrumb">Overview</div>
     <h1>Traffic Monitor</h1>
     <p>Live throughput per device and per interface. Click a row to show it in the graph.</p>
   </div>

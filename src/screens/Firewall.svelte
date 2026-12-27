@@ -83,7 +83,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Network</div><h1>Firewall</h1><p>Control how traffic is allowed between your networks and the internet.</p></div>
+  <div><div class="breadcrumb">Security</div><h1>Firewall</h1><p>Control how traffic is allowed between your networks and the internet.</p></div>
 </div>
 
 {#if loading}

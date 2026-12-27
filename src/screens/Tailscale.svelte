@@ -46,7 +46,7 @@
 </script>
 
 <div class="page-head"><div>
-  <div class="breadcrumb">Network</div>
+  <div class="breadcrumb">Security</div>
   <h1>Tailscale</h1>
   <p>A private mesh VPN. Reach the devices on this network from your phone or laptop anywhere, with no port forwarding.</p>
 </div></div>

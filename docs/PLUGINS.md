@@ -104,7 +104,7 @@ anything the ACL allows that user. Install plugins only from feeds you trust.
 
 Two plugins ship inside the core package:
 
-- `public/plugins/ping/ping.js` — a **Tools → Ping Test** screen that runs `ping`
+- `public/plugins/ping/ping.js` — a **System → Ping Test** screen that runs `ping`
   on the router via `file.exec`; demonstrates nav + palette + ubus + core styling.
 - `public/plugins/mesh/mesh.js` — the **Mesh Wi-Fi** screen; its device-side
   backend is the `untangled.mesh` rpcd helper from the separate `untangled-mesh`

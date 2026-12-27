@@ -95,7 +95,7 @@
 
 <div class="page-head">
   <div>
-    <div class="breadcrumb">General</div>
+    <div class="breadcrumb">Overview</div>
     <h1>Network Map</h1>
     <p>Live view of your router, the internet connection, connected devices and every interface.</p>
   </div>
