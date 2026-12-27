@@ -83,7 +83,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Network</div><h1>Open access to a device</h1><p>Let people on the internet reach something in your home, like a game console, camera or server.</p></div>
+  <div><div class="breadcrumb">Security</div><h1>Open access to a device</h1><p>Let people on the internet reach something in your home, like a game console, camera or server.</p></div>
   <button class="btn primary" on:click={() => (adding = !adding)}>+ Open access</button>
 </div>
 

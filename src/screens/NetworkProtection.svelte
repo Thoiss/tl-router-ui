@@ -27,7 +27,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">General</div><h1>Network Protection</h1><p>Simple safety switches for everyone on your network.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Security</div><h1>Network Protection</h1><p>Simple safety switches for everyone on your network.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>

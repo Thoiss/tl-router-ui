@@ -26,7 +26,7 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 
 **Look**
 - UniFi-like style on every screen, in light and dark.
-- LAN is the first item under Network.
+- The menu is grouped by task: Overview, Wi-Fi, Network, Security and System.
 
 **Devices**
 - Search, and sorting on every column.
@@ -41,7 +41,7 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 
 **Guest Network**
 - Choose the bands, security, hidden SSID and channel.
-- Moved to Network, below Wireless.
+- Same layout as Wireless, and next to it in the menu.
 - Wireless can turn off your main network and leave the guest network on.
 
 **LAN**

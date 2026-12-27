@@ -5,7 +5,7 @@
 export default {
   id: 'ping',
   title: 'Ping Test',
-  group: 'Tools',
+  group: 'System',
   order: 10,
   // icon omitted -> defaults to the puzzle-piece plugin icon
   commands: [{ label: 'Run a ping test', run: () => { location.hash = 'ping'; } }],
@@ -13,7 +13,7 @@ export default {
   mount(container, api) {
     container.innerHTML = `
       <div class="page-head"><div>
-        <div class="breadcrumb">Plugins · Tools</div>
+        <div class="breadcrumb">System</div>
         <h1>Ping Test</h1>
         <p>Check whether the router can reach a host, and how fast.</p>
       </div></div>

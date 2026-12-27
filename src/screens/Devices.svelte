@@ -189,7 +189,7 @@
 
 <div class="page-head">
   <div>
-    <div class="breadcrumb">General</div>
+    <div class="breadcrumb">Overview</div>
     <h1>Devices</h1>
     <p>Everything on your network. Give a device a fixed address, block its internet, wake it up, or remove it.</p>
   </div>

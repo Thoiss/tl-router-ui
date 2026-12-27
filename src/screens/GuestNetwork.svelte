@@ -103,7 +103,7 @@
 </script>
 
 <div class="page-head">
-  <div><div class="breadcrumb">Network</div><h1>Guest Network</h1><p>Give visitors internet access without sharing your main password or exposing your devices. Changes apply when you press Apply.</p></div>
+  <div><div class="breadcrumb">Wi-Fi</div><h1>Guest Network</h1><p>Give visitors internet access without sharing your main password or exposing your devices. Changes apply when you press Apply.</p></div>
 </div>
 
 {#if loading}
