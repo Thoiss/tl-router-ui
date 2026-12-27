@@ -241,6 +241,23 @@ function throughput(minutes: number) {
   const t = Array.from({ length: Math.min(1440, minutes || 1440) }, (_, i) => end - (Math.min(1440, minutes || 1440) - 1 - i) * 60);
   return { now: Math.floor(Date.now() / 1000), step: 60, t, rx: t.map((x) => Math.round(load('wan-rx', x / 9, 48))), tx: t.map((x) => Math.round(load('wan-tx', x / 9, 9))) };
 }
+// One made-up log line every 2 s, so the System Log screen has something live.
+const LOG_LINES: [priority: number, msg: string][] = [
+  [30, 'dnsmasq-dhcp[1]: DHCPACK(br-lan) 10.1.10.106 de:ad:be:00:06:de PlayStation-5'],
+  [30, 'hostapd: phy1-ap0: STA de:ad:be:00:0e:06 IEEE 802.11: associated (aid 4)'],
+  [29, 'netifd: Interface \'guest\' is now up'],
+  [6, 'kernel: br-lan: port 3(lan3) entered forwarding state'],
+  [28, 'dnsmasq[1]: possible DNS-rebind attack detected: printer.example'],
+  [30, 'hostapd: phy0-ap0: STA de:ad:be:00:12:9a WPA: group key handshake completed (RSN)'],
+  [27, 'uhttpd[2204]: connection reset by 10.1.10.129']
+];
+function logRead(lines: number) {
+  const now = Math.floor(Date.now() / 2000);
+  return { log: Array.from({ length: lines }, (_, i) => {
+    const id = now - lines + 1 + i, [priority, msg] = LOG_LINES[hash('log' + id) % LOG_LINES.length];
+    return { id: id - 800000000, priority, source: 1, time: id * 2000, msg };
+  }) };
+}
 function removeOrAllow(method: string, macArg: string, refuse: boolean) {
   const m = macArg.toUpperCase();
   const d = DEVICES.find((x) => x.mac === m);
@@ -338,6 +355,8 @@ export function mockCall(object: string, method: string, params: Record<string, 
     case 'untangled.devices.remove':
     case 'untangled.devices.allow':
       return removeOrAllow(method, String(params.mac), !!params.refuse);
+    case 'log.read':
+      return logRead(Number(params.lines) || 200);
     case 'untangled.devices.cut':
       return { cut: true };
     case 'uci.get':

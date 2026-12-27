@@ -469,7 +469,7 @@ export function formatBytes(b: number): string {
 }
 
 // ---- System log (logd ubus) ------------------------------------------------
-export interface LogEntry { time: number; priority: number; source: number; msg: string; }
+export interface LogEntry { id: number; time: number; priority: number; source: number; msg: string; }
 
 export const LOG_LEVELS = ['emerg', 'alert', 'crit', 'err', 'warning', 'notice', 'info', 'debug'];
 
@@ -477,6 +477,7 @@ export async function getLog(lines = 200): Promise<LogEntry[]> {
   const r = await call<any>('log', 'read', { lines, stream: false });
   const arr = Array.isArray(r?.log) ? r.log : [];
   return arr.map((e: any) => ({
+    id: num(e.id),   // counts up; restarts at a reboot
     time: num(e.time),
     // logd reports the full syslog PRI (facility*8 + level); keep only the level
     // (0 emerg … 7 debug), which is what every consumer here compares against.
@@ -484,6 +485,15 @@ export async function getLog(lines = 200): Promise<LogEntry[]> {
     source: num(e.source),
     msg: String(e.msg ?? '')
   }));
+}
+
+/** Add the newly read lines to the ones on screen, so what is already there
+ *  stays in place. Starts over when the router restarted its log. */
+export function mergeLog(shown: LogEntry[], read: LogEntry[]): LogEntry[] {
+  const last = shown.at(-1)?.id ?? 0, newest = read.at(-1)?.id ?? 0;
+  if (!read.length) return shown;
+  if (!last || newest < last) return read;
+  return [...shown, ...read.filter((e) => e.id > last)];
 }
 
 export function logLevelClass(p: number): string {
