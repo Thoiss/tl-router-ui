@@ -10,6 +10,7 @@ export * as ipv6 from '../../src/lib/ipv6';
 export * as usb from '../../src/lib/usb';
 export * as wireless from '../../src/lib/wireless';
 export * as guest from '../../src/lib/guest';
+export * as routes from '../../src/lib/routes';
 export * as lan from '../../src/lib/lan';
 export * as limits from '../../src/lib/limits';
 export * as devices from '../../src/lib/devices';

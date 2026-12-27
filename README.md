@@ -44,6 +44,9 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/untangled/`. I
 - Same layout as Wireless, and next to it in the menu.
 - Wireless can turn off your main network and leave the guest network on.
 
+**Static Routes**
+- See, add, change and turn off IPv4 and IPv6 routes, under Network.
+
 **LAN**
 - Choose which DNS servers devices get through DHCP.
 
