@@ -10,7 +10,7 @@
 # Every version has different contents in every file, so a file that was not
 # replaced shows. The feed is a copy of the real site on this machine: same
 # address (https://thoiss.github.io), own certificate and throwaway signing keys.
-# Needs: linux, docker, node, npm ci, playwright-core with chromium, port 443.
+# Needs: linux, docker, node, npm ci, playwright-core with chromium.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
@@ -95,7 +95,6 @@ CMD=$(sed -n 's/^ssh root@192\.168\.1\.1 "\(.*\)"$/\1/p' README.md | grep 'tl-ro
 docker exec $N sh -c "cp /root/tl-router-ui.tar.gz /tmp/ && $CMD"
 
 echo "== button"
-sysctl -n net.ipv4.ip_unprivileged_port_start | grep -qx 0 || [ "$(id -u)" = 0 ] || sudo sysctl -q -w net.ipv4.ip_unprivileged_port_start=0
 rc=0
 node "$HERE/update-check.cjs" "$W" $N 18081 $S $A $B || rc=1
 docker exec $N logread > "$W/router.log" 2>&1 || true

@@ -47,7 +47,7 @@ presses **Check for updates → Update now** in a browser: S → A → B. It als
 checks that every file was replaced, no `.apk-new` files stay behind, settings
 survive, and that a wrong signature or the feed of the original project is
 refused. The feed is a copy of the real site inside the machine, with throwaway
-keys. Needs port 443.
+keys.
 
 ## Other scripts
 

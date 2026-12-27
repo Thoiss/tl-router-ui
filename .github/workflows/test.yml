@@ -65,7 +65,10 @@ jobs:
       - run: npm ci
       - run: npm i --no-save playwright-core@1.56.1
       - name: Test the button
-        run: scripts/test/update-check.sh "$RUNNER_TEMP/update"
+        shell: bash   # with pipefail, so a failure counts
+        run: |
+          mkdir -p "$RUNNER_TEMP/update"
+          scripts/test/update-check.sh "$RUNNER_TEMP/update" 2>&1 | tee "$RUNNER_TEMP/update/test.log"
       - name: Keep screenshots and logs
         if: always()
         uses: actions/upload-artifact@v7

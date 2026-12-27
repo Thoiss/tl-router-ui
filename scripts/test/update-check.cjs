@@ -21,13 +21,13 @@ const ok = (name, pass, info = '') => {
 
 // ---- the feed: https://thoiss.github.io/tl-router-ui/25.12/
 let serving = 'A';
-https.createServer({ key: fs.readFileSync(`${W}/tls.key`), cert: fs.readFileSync(`${W}/tls.crt`) }, (req, res) => {
+const feed = https.createServer({ key: fs.readFileSync(`${W}/tls.key`), cert: fs.readFileSync(`${W}/tls.crt`) }, (req, res) => {
   const m = req.url.match(/^\/tl-router-ui\/25\.12\/([\w.-]+)$/);
   const file = m && path.join(W, `feed-${serving}`, m[1]);
   if (!file || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'access-control-allow-origin': '*', 'content-length': fs.statSync(file).size });
   fs.createReadStream(file).pipe(res);
-}).listen(443, '0.0.0.0');
+});
 
 // ---- the router
 const LIST = '/etc/apk/repositories.d/tl-router-ui.list';
@@ -49,7 +49,13 @@ function filesMatch(version) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: process.env.BROWSER || undefined, args: ['--host-resolver-rules=MAP thoiss.github.io 127.0.0.1'] });
+  // Any free port: 443 can be taken on this machine. The browser and the router
+  // still ask for https://thoiss.github.io and are led to that port.
+  await new Promise((done, fail) => feed.once('error', fail).listen(0, '0.0.0.0', done));
+  const feedPort = feed.address().port;
+  const nat = sh(`ip=$(sed -n 's/ thoiss.github.io$//p' /etc/hosts) && nft "add table ip testfeed; add chain ip testfeed out { type nat hook output priority -100; }; add rule ip testfeed out ip daddr $ip tcp dport 443 dnat to $ip:${feedPort}" && echo done`);
+  if (nat !== 'done') throw new Error(`the router cannot be led to the test feed: ${nat}`);
+  const browser = await chromium.launch({ channel: process.env.BROWSER || undefined, args: [`--host-resolver-rules=MAP thoiss.github.io 127.0.0.1:${feedPort}`] });
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, ignoreHTTPSErrors: true })).newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
