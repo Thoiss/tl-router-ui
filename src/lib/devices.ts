@@ -154,7 +154,10 @@ export async function ipTakenBy(mac: string, ip: string): Promise<string> {
 /** Reserve (or update) a fixed IP for a device via a dhcp `host` entry, and set
  *  or clear (`dns` '') the DNS servers it has to use: "primary secondary". */
 export async function reserveIp(mac: string, ip: string, name: string, existingId: string | null, dns = ''): Promise<void> {
-  const v: Record<string, unknown> = { mac: mac.toUpperCase(), ip };
+  const v: Record<string, unknown> = { ip };
+  // An existing entry keeps its MAC: it can hold more than one (a laptop with
+  // Wi-Fi and a cable), and `mac` is only the first of them.
+  if (!existingId) v.mac = mac.toUpperCase();
   const hn = name.trim().replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
   if (hn && hn.toUpperCase() !== mac.toUpperCase()) v.name = hn;
   const { tags, firewall } = await stageDeviceDns(mac, ip, name, dns, existingId, dns ? await loadLan() : null);

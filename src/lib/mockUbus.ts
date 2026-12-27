@@ -91,7 +91,7 @@ function board() {
   return {
     model: 'TL Router UI Demo Router (mock)',
     board_name: 'generic/demo',
-    hostname: 'untangled-demo',
+    hostname: 'tl-router-ui-demo',
     release: { distribution: 'OpenWRT', version: '24.10.0', description: 'OpenWRT 24.10.0 (mock)' }
   };
 }

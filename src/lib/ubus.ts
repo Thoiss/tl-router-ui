@@ -71,6 +71,8 @@ const STATUS = [
   'NO_DATA', 'PERMISSION_DENIED', 'TIMEOUT', 'NOT_SUPPORTED', 'UNKNOWN', 'CONNECTION_FAILED'
 ];
 
+const NO_DATA = 5;
+
 export class UbusError extends Error {
   constructor(public code: number, message: string) {
     super(message);
@@ -239,9 +241,13 @@ export function uciDelete(config: string, section: string, option?: string) {
   staged.add(config);
   return call('uci', 'delete', option ? { config, section, option } : { config, section });
 }
-/** Commit staged changes and reload affected services (no rollback window). */
+/** Commit staged changes and reload affected services (no rollback window).
+ *  rpcd answers NO_DATA when what was staged is what the router already has:
+ *  then there is nothing to do, so that is not a failed save. */
 export function uciApply() {
-  return applyStaged(call('uci', 'apply', { rollback: false }));
+  return applyStaged(call('uci', 'apply', { rollback: false }).catch((e) => {
+    if (!(e instanceof UbusError && e.code === NO_DATA)) throw e;
+  }));
 }
 /** Apply with a rollback timer: if uciConfirm isn't called within `timeout`
  *  seconds, the router restores the previous config. Prevents lockouts.

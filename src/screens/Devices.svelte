@@ -17,6 +17,7 @@
   let error = '';
   let busy = ''; // mac currently being acted on
   let editing = ''; // mac whose name is being edited
+  let edit: { mac: string; what: 'ip' | 'dns' } | null = null; // open field: one at a time
   let draftName = '';
   let query = '';
   let removing: DeviceRow | null = null; // asked for in the dialog
@@ -33,7 +34,7 @@
   const drafted = (r: DeviceRow) => [r.draftDns, r.draftDns2].map((d) => d.trim()).filter(Boolean).join(' ');
   const clearError = (r: DeviceRow) => { if (ipError.mac === r.mac) ipError = { mac: '', msg: '', dns: false }; };
   // Keep the status current, but never replace a row somebody is working on.
-  const inUse = () => !!busy || !!editing || !!removing || !!menuOpen || rows.some((r) => r.reservedIp && (r.draftIp !== r.reservedIp || drafted(r) !== r.dns));
+  const inUse = () => !!busy || !!editing || !!removing || !!menuOpen || !!edit;
   async function refresh() {
     if (inUse()) return;
     try {
@@ -44,21 +45,31 @@
   onMount(() => { load(); timer = setInterval(refresh, 10000); });
   onDestroy(() => clearInterval(timer));
 
+  /** Open the field for the fixed IP or DNS of a row, with what is set now. */
+  function startEdit(r: DeviceRow, what: 'ip' | 'dns') {
+    const [draftDns = '', draftDns2 = ''] = r.dns.split(' ');
+    rows = rows.map((x) => (x.mac === r.mac ? { ...x, draftIp: r.reservedIp ?? r.ip, draftDns, draftDns2 } : x));
+    ipError = { mac: '', msg: '', dns: false };
+    edit = { mac: r.mac, what };
+  }
+  function stopEdit() { edit = null; ipError = { mac: '', msg: '', dns: false }; }
+  const focus = (el: HTMLInputElement) => { el.focus(); el.select(); };
+
   async function doReserve(r: DeviceRow) {
     const ip = (r.reservedIp ? r.draftIp : r.ip).trim();
     const fail = (msg: string) => { ipError = { mac: r.mac, msg, dns: false }; };
     ipError = { mac: '', msg: '', dns: false };
     if (!isIpv4(ip)) { fail('Enter a valid IP address (e.g. 192.168.1.50).'); return; }
     if (r.dns.split(' ').includes(ip)) { fail(`${ip} is a DNS server set for this device. Choose another address.`); return; }
+    if (ip === r.reservedIp) { stopEdit(); return; }   // nothing changed
     busy = r.mac;
     try {
       const taken = await ipTakenBy(r.mac, ip);
       if (taken) { fail(`${taken} Choose another address.`); return; }
       await reserveIp(r.mac, ip, r.name, r.reserveId, r.dns);
       toast(`Fixed IP ${ip} set for ${r.name}`);
-      const typed = drafted(r) !== r.dns ? { draftDns: r.draftDns, draftDns2: r.draftDns2 } : null;   // not saved yet: keep it
+      stopEdit();
       await load();
-      if (typed !== null) rows = rows.map((x) => (x.mac === r.mac ? { ...x, ...typed } : x));
     } catch { toast('Could not set the fixed IP'); }
     finally { busy = ''; }
   }
@@ -72,13 +83,13 @@
     if (servers.length > 2 || !servers.every(isIpv4)) { fail('Enter one IPv4 address in each field (e.g. 1.1.1.1), or leave both empty for the default.'); return; }
     if (servers.length === 2 && servers[0] === servers[1]) { fail('The secondary DNS server is the same as the primary one.'); return; }
     if (servers.includes(r.reservedIp)) { fail('A device cannot be its own DNS server here: its lookups would go round in circles.'); return; }
+    if (servers.join(' ') === r.dns) { stopEdit(); return; }   // nothing changed
     busy = r.mac;
     try {
       await reserveIp(r.mac, r.reservedIp, r.name, r.reserveId, dns);
       toast(dns ? `${r.name} now uses DNS server ${servers.join(' and ')}` : `${r.name} uses the default DNS server`);
-      const typed = r.draftIp !== r.reservedIp ? r.draftIp : null;   // not saved yet: keep it
+      stopEdit();
       await load();
-      if (typed !== null) rows = rows.map((x) => (x.mac === r.mac ? { ...x, draftIp: typed } : x));
     } catch { toast('Could not set the DNS server'); }
     finally { busy = ''; }
   }
@@ -86,7 +97,7 @@
     if (!r.reserveId) return;
     ipError = { mac: '', msg: '', dns: false };
     busy = r.mac;
-    try { await removeReservation(r.mac, r.reserveId); toast(`Fixed IP removed for ${r.name}`); await load(); }
+    try { await removeReservation(r.mac, r.reserveId); toast(`Fixed IP removed for ${r.name}`); stopEdit(); await load(); }
     catch { toast('Could not remove the fixed IP'); }
     finally { busy = ''; }
   }
@@ -124,7 +135,7 @@
     catch { toast(`Could not allow ${r.name}. ${SERVICE_HINT}`); }
     finally { busy = ''; }
   }
-  function startRename(r: DeviceRow) { editing = r.mac; draftName = r.name === r.mac ? '' : r.name; }
+  function startRename(r: DeviceRow) { stopEdit(); editing = r.mac; draftName = r.name === r.mac ? '' : r.name; }
   async function saveRename(r: DeviceRow) {
     busy = r.mac;
     try { await renameDevice(r.mac, draftName, r.reserveId); editing = ''; toast('Device renamed'); await load(); }
@@ -268,14 +279,18 @@
               <td>
                 {#if r.refused}
                   <span class="hint">—</span>
-                {:else if r.reservedIp}
+                {:else if r.reservedIp && edit?.mac === r.mac && edit.what === 'ip'}
                   <div class="fixip">
-                    <input class="ipin" type="text" class:bad={ipError.mac === r.mac && !ipError.dns} bind:value={r.draftIp} spellcheck="false" aria-label={`Fixed IP for ${r.name}`}
-                      aria-invalid={ipError.mac === r.mac && !ipError.dns} on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '', dns: false })}
-                      on:keydown={(e) => { if (e.key === 'Enter') doReserve(r); }} />
+                    <input class="ipin" type="text" class:bad={ipError.mac === r.mac && !ipError.dns} bind:value={r.draftIp} use:focus spellcheck="false" aria-label={`Fixed IP for ${r.name}`}
+                      aria-invalid={ipError.mac === r.mac && !ipError.dns} on:input={() => clearError(r)}
+                      on:keydown={(e) => { if (e.key === 'Enter') doReserve(r); if (e.key === 'Escape') stopEdit(); }} />
                     <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac}>Save</button>
-                    <button class="btn sm ghost" title={r.dns ? 'Remove fixed IP and DNS' : 'Remove fixed IP'} on:click={() => doUnreserve(r)} disabled={busy === r.mac}>✕</button>
+                    <button class="btn sm ghost" title="Cancel" aria-label="Cancel" on:click={stopEdit} disabled={busy === r.mac}>✕</button>
                   </div>
+                  <button class="btn sm ghost below" title={r.dns ? 'Also removes the DNS servers of this device' : undefined} on:click={() => doUnreserve(r)} disabled={busy === r.mac}>Remove fixed IP</button>
+                {:else if r.reservedIp}
+                  <span class="editval"><span class="mono">{r.reservedIp}</span>
+                    <button class="editbtn" title="Change fixed IP" aria-label={`Change fixed IP of ${r.name}`} on:click={() => startEdit(r, 'ip')} disabled={!!busy}>✎</button></span>
                 {:else}
                   <button class="btn sm" on:click={() => doReserve(r)} disabled={busy === r.mac || !r.ip} title={r.ip ? `Always give this device ${r.ip}` : 'No address known yet'}>Reserve</button>
                 {/if}
@@ -285,23 +300,24 @@
                 {#if r.refused}
                   <span class="hint">—</span>
                 {:else}
-                  <span class="dnsval mono" class:own={r.dns} title={r.reservedIp ? undefined : 'Reserve a fixed IP to choose a DNS server for this device'}>{r.dns.replace(' ', ', ') || 'default'}</span>
-                  {#if r.reservedIp}
-                    <div class="fixip dnsedit">
-                      <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns} placeholder="Primary" spellcheck="false" aria-label={`Primary DNS server for ${r.name}`}
-                        aria-invalid={ipError.mac === r.mac && ipError.dns} on:input={() => ipError.mac === r.mac && (ipError = { mac: '', msg: '', dns: false })}
-                        on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, drafted(r)); }} />
-                      <button class="btn sm" on:click={() => saveDns(r, drafted(r))} disabled={busy === r.mac || drafted(r) === r.dns}>Save</button>
-                      {#if r.dns}<button class="btn sm ghost" title="Back to the default DNS servers" on:click={() => saveDns(r, '')} disabled={busy === r.mac}>✕</button>{/if}
+                  {#if r.reservedIp && edit?.mac === r.mac && edit.what === 'dns'}
+                    <div class="fixip">
+                      <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns} use:focus placeholder="Primary" spellcheck="false" aria-label={`Primary DNS server for ${r.name}`}
+                        aria-invalid={ipError.mac === r.mac && ipError.dns} on:input={() => clearError(r)}
+                        on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, drafted(r)); if (e.key === 'Escape') stopEdit(); }} />
+                      <button class="btn sm" on:click={() => saveDns(r, drafted(r))} disabled={busy === r.mac}>Save</button>
+                      <button class="btn sm ghost" title="Cancel" aria-label="Cancel" on:click={stopEdit} disabled={busy === r.mac}>✕</button>
                     </div>
-                    {#if r.draftDns.trim() || r.draftDns2.trim()}
-                      <div class="fixip dnsedit">
-                        <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns2} placeholder="Secondary" spellcheck="false" aria-label={`Secondary DNS server for ${r.name}`}
-                          title="Optional. The device may use either one at any time, so a second server that does not block ads lets some through."
-                          aria-invalid={ipError.mac === r.mac && ipError.dns} on:input={() => clearError(r)}
-                          on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, drafted(r)); }} />
-                      </div>
-                    {/if}
+                    <div class="fixip dnsedit">
+                      <input class="ipin" type="text" class:bad={ipError.mac === r.mac && ipError.dns} bind:value={r.draftDns2} placeholder="Secondary" spellcheck="false" aria-label={`Secondary DNS server for ${r.name}`}
+                        title="Optional. The device may use either one at any time, so a second server that does not block ads lets some through."
+                        aria-invalid={ipError.mac === r.mac && ipError.dns} on:input={() => clearError(r)}
+                        on:keydown={(e) => { if (e.key === 'Enter') saveDns(r, drafted(r)); if (e.key === 'Escape') stopEdit(); }} />
+                    </div>
+                    {#if r.dns}<button class="btn sm ghost below" on:click={() => saveDns(r, '')} disabled={busy === r.mac}>Use default DNS</button>{/if}
+                  {:else}
+                    <span class="editval"><span class="dnsval mono" class:own={r.dns} title={r.reservedIp ? undefined : 'Reserve a fixed IP to choose a DNS server for this device'}>{r.dns.replace(' ', ', ') || 'default'}</span>
+                      {#if r.reservedIp}<button class="editbtn" title="Change DNS servers" aria-label={`Change DNS servers of ${r.name}`} on:click={() => startEdit(r, 'dns')} disabled={!!busy}>✎</button>{/if}</span>
                   {/if}
                   {#if ipError.mac === r.mac && ipError.dns}<div class="iperr" role="alert">{ipError.msg}</div>{/if}
                 {/if}
@@ -349,7 +365,11 @@
   .ipin.bad { border-color: var(--crit); }
   .dnsval { color: var(--muted); }
   .dnsval.own { color: var(--ink); }
-  .dnsedit { margin-top: 5px; }
+  .dnsedit, .below { margin-top: 5px; }
+  .editval { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .editbtn { background: none; border: 0; border-radius: 4px; color: var(--muted); cursor: pointer; padding: 3px 6px; font-size: 13px; line-height: 1; }
+  .editbtn:hover { color: var(--ink); }
+  .editbtn:focus-visible { outline: 2px solid var(--accent); }
   .iperr { margin-top: 5px; max-width: 260px; color: var(--crit); font-size: 12px; line-height: 1.4; }
   .sortbtn { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
   .sortbtn svg { opacity: .35; transition: transform .15s; }

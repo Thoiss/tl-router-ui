@@ -227,6 +227,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await L.devices.reserveIp(M1, '192.168.1.71', 'printer', (await own()).reserveId, '');
   await sleep(1500);
   ok('devices: own DNS server removed without a trace', (await own()).reservedIp === '192.168.1.71' && dx('uci show | grep -c untangled_dns') === '0' && dx('nft list ruleset | grep -c "DNS: printer"') === '0');
+  // rpcd calls a save without a difference NO_DATA; that is no error.
+  const same = await L.devices.reserveIp(M1, '192.168.1.71', 'printer', (await own()).reserveId).then(async () => L.devices.renameDevice(M1, 'printer', (await own()).reserveId)).then(() => '', (e) => e.message);
+  ok('devices: saving a fixed IP or name without a change is no error', same === '', same);
+  dx("uci set dhcp.laptop=host; uci set dhcp.laptop.name=laptop; uci add_list dhcp.laptop.mac=02:00:00:00:00:21; uci add_list dhcp.laptop.mac=02:00:00:00:00:22; uci set dhcp.laptop.ip=192.168.1.81; uci commit dhcp");
+  await L.devices.reserveIp('02:00:00:00:00:21', '192.168.1.82', 'laptop', 'laptop');
+  const macs = dx('uci get dhcp.laptop.mac; uci get dhcp.laptop.ip');
+  ok('devices: an entry with two MAC addresses keeps both', macs === '02:00:00:00:00:21 02:00:00:00:00:22\n192.168.1.82', macs);
+  dx('uci delete dhcp.laptop; uci commit dhcp');
   await L.devices.setBlocked(M1, 'printer', true, null);
   await sleep(1500);
   const chain = dx('nft list chain inet fw4 forward').split('\n');
