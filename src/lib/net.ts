@@ -334,6 +334,10 @@ export async function getAllClients(): Promise<Client[]> {
     if (l?.macaddr) put(l.macaddr, { name: l.hostname && l.hostname !== '*' ? l.hostname : '', ip: l.ipaddr || '' });
   }
 
+  // The service sees which address a device answers on. A lease still shows the
+  // old one for hours after an address is set on the device itself.
+  for (const [mac, t] of tracked ?? []) if (t.online) put(mac, { ip: t.ip });
+
   const out: Client[] = [];
   for (const c of byMac.values()) {
     const a = assoc[c.mac];

@@ -33,10 +33,12 @@ const POINTS = 1440;                // 24 h
 const MAX_SEEN = 512;
 const RUN_SAVE = 10 * 60 * 1000;
 const FLUSH = 6 * 60 * 60 * 1000;
+const ASK = 10;                     // seconds between two checks of one device
 const BANDS = { '2g': '24', '5g': '5', '6g': '6' };
 
-let seen = {};                      // mac -> { first, last, net, band, port, ip, name }
+let seen = {};                      // mac -> { first, last, net, band, port, ip, lease, name }
 let hist = { t: [], rx: [], tx: [] };   // bytes per second on the internet connection
+let asked = {};                     // mac -> when its addresses were last checked
 let prev = null;                    // last WAN counters: { t, dev, rx, tx }
 
 function load(path) {
@@ -155,16 +157,55 @@ function online(devs) {
 	return out;
 }
 
+// The neighbour table: mac -> [ ip ], "<ip> dev <if> lladdr <mac> ... <state>".
+// An address that no longer answers has no lladdr. Link-local IPv6 is left out.
+function neighbours() {
+	let out = {};
+	let p = fs.popen('ip neigh show', 'r');
+	let raw = p ? p.read('all') : null;
+	if (p) p.close();
+	for (let line in split(raw ?? '', '\n')) {
+		let w = split(trim(line), ' ');
+		let at = index(w, 'lladdr');
+		if (at < 0 || match(lc(w[0]), /^fe80:/)) continue;
+		let mac = lc(w[at + 1] ?? '');
+		out[mac] ??= [];
+		if (index(out[mac], w[0]) < 0) push(out[mac], w[0]);
+	}
+	return out;
+}
+
+// The IPv4 address a device uses now. A lease only says what it was given: after
+// a manual address is set on the device, the old lease lives on for hours. So
+// when the neighbour table knows another address for the device, ping them all in
+// the background. The kernel then drops the ones that are gone, and the next
+// call sees that. An address that still answers keeps its place, so a device
+// with two of them does not flip.
+function currentIp(mac, known, near, now) {
+	let found = filter(near ?? [], (ip) => match(ip, /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/));
+	let other = filter(found, (ip) => ip != known);
+	if (!length(other)) return known;
+	if (now < (asked[mac] ?? 0) || now - (asked[mac] ?? 0) >= ASK) {
+		asked[mac] = now;
+		for (let ip in [known, ...other])
+			if (match(ip ?? '', /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/))
+				system(`ping -c 1 -W 1 ${ip} >/dev/null 2>&1 &`);
+	}
+	return index(found, known) >= 0 ? known : other[length(other) - 1];
+}
+
 function remember(live, now) {
-	let ls = leases();
+	let ls = leases(), near = neighbours();
 	for (let mac, d in live) {
 		let s = seen[mac];
 		if (!s) s = seen[mac] = { first: now };
 		s.last = now; s.net = d.net; s.band = d.band; s.port = d.port;
-		if (ls[mac]) {
-			s.ip = ls[mac].ip;
-			if (length(ls[mac].name)) s.name = ls[mac].name;
-		}
+		if (length(ls[mac]?.name)) s.name = ls[mac].name;
+		// A lease counts when it is given out, not for as long as it lasts.
+		let given = ls[mac]?.ip;
+		if (given && given != s.lease) s.lease = s.ip = given;
+		let ip = currentIp(mac, s.ip, near[mac], now);
+		if (ip) s.ip = ip;
 	}
 	let macs = keys(seen);
 	if (length(macs) > MAX_SEEN) {
@@ -270,22 +311,11 @@ function resetDhcp(mac) {
 	system(['/etc/init.d/dnsmasq', 'start']);
 }
 
-// Every address the router knows for a device, from its lease and the neighbour
-// table ("<ip> dev <if> lladdr <mac> ..."). Link-local ones never leave the LAN.
+// Every address the router knows for a device.
 function addresses(mac) {
 	let out = [];
-	let ip = leases()[mac]?.ip ?? seen[mac]?.ip;
-	if (ip) push(out, ip);
-	let p = fs.popen('ip neigh show', 'r');
-	let raw = p ? p.read('all') : null;
-	if (p) p.close();
-	for (let line in split(raw ?? '', '\n')) {
-		let w = split(trim(line), ' ');
-		let at = index(w, 'lladdr');
-		if (at < 0 || lc(w[at + 1] ?? '') != mac) continue;
-		if (match(lc(w[0]), /^fe80:/) || index(out, w[0]) >= 0) continue;
-		push(out, w[0]);
-	}
+	for (let ip in [leases()[mac]?.ip, seen[mac]?.ip, ...(neighbours()[mac] ?? [])])
+		if (ip && index(out, ip) < 0) push(out, ip);
 	return out;
 }
 

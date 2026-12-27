@@ -116,7 +116,7 @@ Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the sc
 | `allow {mac}` | undoes a refusal, restoring allow lists it was taken off |
 | `cut {mac}` | ends the open connections of the device (its addresses are written to `/proc/net/nf_conntrack`). fw4 accepts established traffic before any rule, so "Block internet" calls this after adding its rule |
 
-Wi-Fi clients come from hostapd, wired ones from the bridge forwarding tables. A wired device has byte counters only when it is alone on its LAN port. History is in RAM; known devices are written to `/etc/untangled-devices.json` every 6 h and on shutdown, and survive a sysupgrade. `node scripts/test/devices-service.mjs` runs the service against a simulated router.
+Wi-Fi clients come from hostapd, wired ones from the bridge forwarding tables. The IP shown is the one a device answers on: when the neighbour table lists an address other than the last known one, the service pings both and drops the one that is gone, so an address set on the device itself replaces the old lease in about 10 seconds. A wired device has byte counters only when it is alone on its LAN port. History is in RAM; known devices are written to `/etc/untangled-devices.json` every 6 h and on shutdown, and survive a sysupgrade. `node scripts/test/devices-service.mjs` runs the service against a simulated router.
 
 Without the service the screens still work: status reads Unknown, and history, per-device traffic and removal say what is missing.
 

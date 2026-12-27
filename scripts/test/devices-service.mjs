@@ -36,7 +36,7 @@ const fdb = (mac, port, local = 0) => String.fromCharCode(...mac.split(':').map(
 
 function boot({ wireless = {}, dhcp = {}, firewall = {}, files = {}, dnsmasq = true } = {}) {
   const r = {
-    neigh: '', now: 1_800_000_000, cmds: [], cut: [], noCt: false, kicks: [], timers: [],
+    neigh: '', pings: [], now: 1_800_000_000, cmds: [], cut: [], noCt: false, kicks: [], timers: [],
     uci: { wireless, dhcp, firewall },
     stations: { [PHONE.toUpperCase()]: { assoc: true, signal: -50, bytes: { rx: 100, tx: 900 } } },
     stats: { eth1: { rx_bytes: 1000, tx_bytes: 500 }, lan1: { rx_bytes: 10, tx_bytes: 20 }, lan2: { rx_bytes: 30, tx_bytes: 40 } },
@@ -80,7 +80,7 @@ function boot({ wireless = {}, dhcp = {}, firewall = {}, files = {}, dnsmasq = t
     fs, cursor,
     ubus: { connect: () => ({ call: ubusCall, publish: (_, m) => { r.api = m; } }) },
     uloop: { init() {}, run() {}, end() {}, signal() {}, timer: (ms, cb) => { r.timers.push({ ms, cb }); } },
-    system: (c) => { if (typeof c === 'string') return dnsmasq ? 0 : 1; r.cmds.push(c.join(' ')); return 0; },
+    system: (c) => { if (/^ping /.test(c)) { r.pings.push(c.split(' ')[5]); return 0; } if (typeof c === 'string') return dnsmasq ? 0 : 1; r.cmds.push(c.join(' ')); return 0; },
     time: () => r.now, json: JSON.parse, warn: console.error, exit: () => { throw new Error('exit'); },
     sprintf: (f, v) => (f === '%J' ? JSON.stringify(v) : v.toString(16).padStart(2, '0')),
     length: (x) => (x == null ? null : typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).length : x.length),
@@ -108,6 +108,24 @@ console.log('who is online');
   r.stations = {}; r.now += 60;
   const p = r.call('list').devices[PHONE];
   eq('gone from Wi-Fi: offline, last network kept', [p.online, p.net, p.last, p.down], [false, 'Home', r.now - 60, null]);
+}
+console.log('address changed on the device');
+{
+  const near = (ip, mac = NAS) => `${ip} dev br-lan lladdr ${mac} STALE\n`;
+  const r = boot(), ip = (mac = NAS) => r.call('list').devices[mac].ip;
+  r.neigh = near('192.168.1.11') + near('fe80::1');
+  eq('same address as the lease: nothing is pinged', [ip(), r.pings], ['192.168.1.11', []]);
+  r.neigh += near('192.168.1.50'); r.now += 10;
+  eq('a second address: keep the first, ping both', [ip(), r.pings], ['192.168.1.11', ['192.168.1.11', '192.168.1.50']]);
+  ip(); eq('not pinged again right away', r.pings.length, 2);
+  r.neigh = '192.168.1.11 dev br-lan FAILED\n' + near('192.168.1.50'); r.now += 10;
+  eq('the old one is gone: show the new one, lease or not', ip(), '192.168.1.50');
+  r.neigh = ''; r.now += 10; eq('silent for a while: the new one stays', ip(), '192.168.1.50');
+  r.neigh = near('192.168.1.50') + near('192.168.1.51'); r.now += 10;
+  const one = ip(); r.neigh = near('192.168.1.51') + near('192.168.1.50'); eq('two that answer: no flipping', [one, ip()], ['192.168.1.50', '192.168.1.50']);
+  r.files['/tmp/dhcp.leases'] = `9 ${NAS} 192.168.1.60 nas *\n`; r.neigh = near('192.168.1.60'); r.now += 10;
+  eq('back to DHCP: the new lease', ip(), '192.168.1.60');
+  r.neigh = near('192.168.1.70', PC); eq('no lease at all: address from the neighbour table', ip(PC), '192.168.1.70');
 }
 console.log('throughput history');
 {
