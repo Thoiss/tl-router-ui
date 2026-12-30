@@ -206,6 +206,59 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await L.devices.removeReservation(c2.mac, c2.hostId); await sleep(1500);
   ok('dhcp: lease listed, made fixed and back', !c1.fixed && c1.name === 'camera' && c1.expires > 3000 && c2.fixed && c2.ip === '192.168.1.131' && c2.leaseIp === c2.ip && !(await cam()).fixed, JSON.stringify([c1, c2]));
 
+  // ---- Networks next to lan, with their own ports (dummy devices stand in for the ports)
+  const N = L.networks;
+  dx('for p in tp1 tp2 tp3; do ip link add $p type dummy; uci add_list network.@device[0].ports=$p; done; uci commit network; /etc/init.d/network reload; sleep 4; for c in network dhcp firewall; do cp /etc/config/$c /root/$c.netbak; done');
+  const onBridge = (n) => dx(`ls /sys/class/net/br-${n}/brif 2>/dev/null | grep tp | tr '\\n' ' '`).trim();
+  const chain = (n) => dx(`nft list chain inet fw4 ${n} 2>&1`);
+  const show = () => dx('for c in network dhcp firewall; do uci show $c; done');
+  const netNow = async (n) => (await N.loadNetworks()).nets.find((x) => x.name === n);
+  const settled = async (test) => { for (let i = 0; i < 15 && !(await test()); i++) await sleep(1000); await sleep(1500); };
+  const clean = show();
+  let ns = await N.loadNetworks();
+  const nf = { name: 'iptv', ipaddr: N.freeAddress(ns), netmask: '255.255.255.0', dhcp: true, ports: ['tp2'], internet: true, fromMain: false, toMain: false, separate: false };
+  ok('networks: lan and its ports are read', !ns.locked && ns.nets[0].name === 'lan' && ns.nets[0].ports.join() === 'tp1,tp2,tp3' && ns.mainZone === 'lan' && ns.wanZone === 'wan' && !ns.nets.some((x) => /^wan/.test(x.name)), JSON.stringify([ns.locked, ns.ports, ns.nets.map((x) => x.name)]));
+  const nbad = (x) => N.networkProblem(ns, { ...nf, ...x });
+  ok('networks: input checks', !nbad({}) && nbad({ name: 'lan' }) && nbad({ name: 'iot' }) && nbad({ name: 'Te lang voor dit' }) && /used by lan/.test(nbad({ ipaddr: '192.168.1.129', netmask: '255.255.255.128' })) && /used by wan/.test(nbad({ ipaddr: ns.elsewhere.find((x) => x.name === 'wan').ipaddr }))
+    && nbad({ ipaddr: '192.168.20.0' }) && nbad({ ipaddr: '192.168.20.255' }) && /at least one port/.test(nbad({ ports: ['tp1', 'tp2', 'tp3'] })) && N.portsProblem(ns, { tp1: 'iot', tp2: 'iot', tp3: 'iot' }) && !N.portsProblem(ns, { tp1: 'iot' }));
+  await N.createNetwork(ns, nf); await L.ubus.uciConfirm();
+  await settled(() => onBridge('iptv') === 'tp2' && /accept_to_wan/.test(chain('forward_iptv')) && /192\.168\.20\.100/.test(dconf()));
+  const live1 = [onBridge('iptv'), onBridge('lan'), dx('ip -4 addr show br-iptv | grep -o "inet [^ ]*"')].join('; ');
+  ok('networks: created with its port, address and DHCP', live1 === 'tp2; tp1 tp3; inet 192.168.20.1/24' && /192\.168\.20\.100,192\.168\.20\.249/.test(dconf()), live1 + ' ' + dconf());
+  ok('networks: internet only, nothing to or from lan', /accept_to_wan/.test(chain('forward_iptv')) && !/accept_to_lan/.test(chain('forward_iptv')) && !/accept_to_iptv/.test(chain('forward_lan')) && /reject/.test(chain('forward_iptv')), chain('forward_iptv'));
+  ok('networks: the router answers DHCP and DNS there, nothing else', /udp dport 67 .*accept/.test(chain('input_iptv')) && /dport 53 .*accept/.test(chain('input_iptv')) && /reject_from_iptv/.test(chain('input_iptv')) && (chain('input_iptv').match(/dport/g) || []).length === 2 + (chain('input_iptv').match(/dport 53/g) || []).length - 1, chain('input_iptv'));
+  let tv = await netNow('iptv');
+  ok('networks: read back as chosen', tv.internet && !tv.fromMain && !tv.toMain && tv.ports.join() === 'tp2' && !!tv.dhcp && !tv.shares.length, JSON.stringify(tv));
+  await N.updateNetwork(await N.loadNetworks(), tv, { ...nf, ipaddr: '192.168.21.1', internet: false, fromMain: true }); await L.ubus.uciConfirm();
+  await settled(() => /accept_to_iptv/.test(chain('forward_lan')) && /192\.168\.21\.100/.test(dconf()));
+  ok('networks: address and access changed', dx('ip -4 addr show br-iptv | grep -o "inet [^ ]*"') === 'inet 192.168.21.1/24' && /accept_to_iptv/.test(chain('forward_lan')) && !/accept_to_wan/.test(chain('forward_iptv')) && /192\.168\.21\.100/.test(dconf()), chain('forward_iptv') + dconf());
+  const saved1 = show();
+  await N.movePorts(await N.loadNetworks(), { tp3: 'iptv' });
+  await settled(() => onBridge('iptv') === 'tp2 tp3');
+  const trial = onBridge('iptv') + '; ' + onBridge('lan');
+  await L.ubus.uciRollback();
+  await settled(() => onBridge('iptv') === 'tp2');
+  ok('networks: a refused port change comes back', trial === 'tp2 tp3; tp1' && onBridge('iptv') === 'tp2' && onBridge('lan') === 'tp1 tp3' && show() === saved1, trial + ' -> ' + onBridge('iptv') + '; ' + onBridge('lan'));
+  await N.movePorts(await N.loadNetworks(), { tp2: 'lan' }); await L.ubus.uciConfirm();
+  await settled(() => onBridge('iptv') === '');
+  ok('networks: without ports it stays up', onBridge('lan') === 'tp1 tp2 tp3' && dx('ip -4 addr show br-iptv | grep -c "inet "') === '1' && (await netNow('iptv')).ports.length === 0, onBridge('lan'));
+  await N.movePorts(await N.loadNetworks(), { tp2: 'iptv' }); await L.ubus.uciConfirm();
+  await N.removeNetwork(await N.loadNetworks(), await netNow('iptv')); await L.ubus.uciConfirm();
+  await settled(() => onBridge('lan') === 'tp1 tp2 tp3' && !/iptv/.test(dx('nft list ruleset')));
+  ok('networks: removed, nothing left behind', show() === clean && onBridge('lan') === 'tp1 tp2 tp3' && !/iptv/.test(dx('nft list ruleset; ls /sys/class/net')), dx('uci show network | grep -E "iptv|ports"'));
+  // As made in LuCI: straight on a port, in the zone of lan.
+  dx("uci del_list network.@device[0].ports=tp1; uci set network.cam=interface; uci set network.cam.proto=static; uci set network.cam.device=tp1; uci set network.cam.ipaddr=192.168.40.1/24; uci commit network; uci add_list firewall.@zone[0].network=cam; uci commit firewall; /etc/init.d/network reload; /etc/init.d/firewall reload; sleep 3");
+  let camNet = await netNow('cam');
+  const asMade = camNet.ports.join() === 'tp1' && camNet.shares.includes('lan') && camNet.toMain;
+  await N.movePorts(await N.loadNetworks(), { tp3: 'cam' }); await L.ubus.uciConfirm();
+  await N.updateNetwork(await N.loadNetworks(), await netNow('cam'), { ...nf, name: 'cam', ipaddr: '192.168.40.1', separate: true }); await L.ubus.uciConfirm();
+  await settled(() => onBridge('cam') === 'tp1 tp3' && /accept_to_wan/.test(chain('forward_cam')));
+  camNet = await netNow('cam');
+  ok('networks: one made in LuCI gets a bridge and its own zone', asMade && onBridge('cam') === 'tp1 tp3' && camNet.zone === 'cam' && !camNet.toMain && !/cam/.test(dx('uci get firewall.@zone[0].network')) && !/accept_to_lan/.test(chain('forward_cam')), JSON.stringify(camNet) + ' ' + chain('forward_cam'));
+  dx('uci add network bridge-vlan; uci commit network');
+  ok('networks: ports divided with VLANs are left alone', (await N.loadNetworks()).locked === 'vlan');
+  dx('for c in network dhcp firewall; do mv /root/$c.netbak /etc/config/$c; done; for p in tp1 tp2 tp3; do uci del_list network.@device[0].ports=$p; done; uci commit network; /etc/init.d/network reload; /etc/init.d/firewall reload; /etc/init.d/dnsmasq restart; sleep 4; for p in tp1 tp2 tp3; do ip link del $p; done');
+
   // ---- DNS servers of the router itself, on the WAN
   dx("uci -q delete network.wan.peerdns; uci -q delete network.wan.dns; uci add_list network.wan.dns=1.1.1.1; uci -q get network.wan6 || uci set network.wan6=interface; uci set network.wan6.proto=dhcpv6; uci -q delete network.wan6.peerdns; uci commit network");
   const w1 = await L.wan.loadWan();

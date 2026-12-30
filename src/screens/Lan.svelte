@@ -5,6 +5,8 @@
   import { isIpv4, isNetmask } from '../lib/validate';
   import { toast } from '../lib/toast';
   import { startRollbackConfirm } from '../lib/confirm';
+  import LanNetworks from '../components/LanNetworks.svelte';
+  import { loadNetworks, addressProblem } from '../lib/networks';
 
   let cfg: LanCfg | null = null;
   let orig = '';
@@ -32,6 +34,8 @@
     if (bad) { toast(bad); return; }
     busy = true;
     try {
+      const clash = addressProblem(await loadNetworks(), 'lan', cfg);
+      if (clash) { toast(clash); return; }
       await saveLan(cfg);
       const snap = JSON.stringify(cfg);
       startRollbackConfirm('LAN settings', {
@@ -43,7 +47,7 @@
   }
 </script>
 
-<div class="page-head"><div><div class="breadcrumb">Network</div><h1>LAN</h1><p>The address of the router on your home network.</p></div></div>
+<div class="page-head"><div><div class="breadcrumb">Network</div><h1>LAN</h1><p>The address of the router on your home network, and separate networks with their own ports.</p></div></div>
 
 {#if loading}
   <div class="panel"><div class="panel-b" style="color:var(--muted);text-align:center;padding:44px">Reading configuration…</div></div>
@@ -56,4 +60,5 @@
     <p class="hint" style="margin:10px 0 0">Which addresses and DNS servers devices get is set on the <a href="#dhcp">DHCP</a> page.</p>
     <div class="form-actions"><button class="btn primary" on:click={apply} disabled={!dirty || busy}>{busy ? 'Applying…' : 'Apply'}</button></div>
   </div></div>
+  <LanNetworks />
 {/if}

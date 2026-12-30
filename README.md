@@ -48,6 +48,10 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/tl-router-ui/`
 **Internet (WAN)**
 - Set a primary and secondary DNS server for the router itself.
 
+**LAN**
+- Choose which network each port belongs to.
+- Add, change and remove networks next to your main one, for example for a TV box. Choose per network if it has internet and if it can reach your own devices.
+
 **DHCP**
 - Address range, lease time, DNS servers, gateway and other DHCP options per network, also for the guest network.
 - See which addresses are handed out, and make one fixed.

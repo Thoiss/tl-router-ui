@@ -14,6 +14,7 @@ export * as guest from '../../src/lib/guest';
 export * as routes from '../../src/lib/routes';
 export * as wan from '../../src/lib/wan';
 export * as lan from '../../src/lib/lan';
+export * as networks from '../../src/lib/networks';
 export * as dhcp from '../../src/lib/dhcp';
 export * as attended from '../../src/lib/attended';
 export * as firmware from '../../src/lib/firmware';
