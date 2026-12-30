@@ -65,6 +65,12 @@ is "no session, no status" "$(rpc 00000000000000000000000000000000 status '{}' |
 is "a command as address is refused" "$(rpc "$SID" configure '{"host":"1.2.3.4;reboot","password":"x"}' | get 'd["field"]')" host
 is "an empty password is refused" "$(rpc "$SID" configure "{\"host\":\"$DECO\",\"password\":\"\"}" | get 'd["field"]')" password
 
+docker exec "$N" sh -c 'uci set rpcd.ro=login; uci set rpcd.ro.username=ro; uci set rpcd.ro.password="\$p\$root"
+  uci add_list rpcd.ro.read=untangled-readonly; uci add_list rpcd.ro.write=untangled-readonly; uci commit rpcd'
+RO=$(docker exec "$N" ubus call session login '{"username":"ro","password":"test1234"}' | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["ubus_rpc_session"])')
+is "a read-only login can sign in" "${#RO}" 32
+for m in status configure refresh forget; do is "but gets no $m" "$(rpc "$RO" $m '{}' | get d)" -32002; done
+
 echo "--- a wrong password"
 rpc "$SID" configure "{\"host\":\"$DECO\",\"password\":\"wrong\"}" >/dev/null; settle login
 is "it says the password is refused" "$(echo "$S" | get 'd["error"]')" login
