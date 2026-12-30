@@ -53,7 +53,7 @@
     <div class="panel-b">
       {#if state.mounts.length}
         {#each state.mounts as m}
-          <div class="kv"><span class="l mono">{m.mountpoint}</span><span class="r mono">{m.device} - {m.fstype}</span></div>
+          <div class="kv"><span class="l mono">{m.mountpoint}</span><span class="r mono">{m.device} · {m.fstype}</span></div>
         {/each}
       {:else}
         <p class="hint" style="margin:0">No USB storage detected. Plug in a drive (and install <span class="mono">block-mount</span> + a filesystem package like <span class="mono">kmod-fs-ext4</span> if it doesn't mount automatically).</p>

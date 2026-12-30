@@ -39,7 +39,7 @@
   $: strength = g ? pwStrength(g.key) : { label: '', color: '' };
   // Two guest networks on one band need their name to tell them apart.
   $: tabs = [
-    ...guests.map((x) => (guests.filter((y) => y.device === x.device).length > 1 ? `${x.bandLabel} - ${x.ssid}` : x.bandLabel)),
+    ...guests.map((x) => (guests.filter((y) => y.device === x.device).length > 1 ? `${x.bandLabel} · ${x.ssid}` : x.bandLabel)),
     ...free.map((r) => r.bandLabel)
   ];
 
@@ -132,7 +132,7 @@
     <div class="panel">
       <div class="panel-h">
         <h2>{g.bandLabel} — Guest Network Settings</h2>
-        <span class="sub">{g.radioOff ? 'radio off' : g.disabled ? 'guest network off' : 'guest network on'} - {g.device}</span>
+        <span class="sub">{g.radioOff ? 'radio off' : g.disabled ? 'guest network off' : 'guest network on'} · {g.device}</span>
       </div>
       <div class="panel-b">
         <div class="form-row">
@@ -204,7 +204,7 @@
     <div class="panel">
       <div class="panel-h">
         <h2>{add.bandLabel} — Guest Network Settings</h2>
-        <span class="sub">no guest network - {add.id}</span>
+        <span class="sub">no guest network · {add.id}</span>
       </div>
       <div class="panel-b" style="text-align:center;padding:40px">
         <p class="hint" style="max-width:440px;margin:0 auto 18px">Guests can't join on {add.bandLabel} yet. Adding it copies the name, password and security from {originals[0].bandLabel}.</p>

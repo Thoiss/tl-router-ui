@@ -75,8 +75,8 @@
   <div class="panel" style="margin-bottom:18px"><div class="panel-b" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
     <div class="devicon" style="width:52px;height:52px"><Icon name="i-pkg" size={24} /></div>
     <div style="flex:1;min-width:200px">
-      <div style="font-size:15px;font-weight:700">Firmware - {fw?.firmware ?? 'OpenWRT'}</div>
-      <div class="hint mono">{fw?.target ?? ''} - {fw?.kernel ?? ''}</div>
+      <div style="font-size:15px;font-weight:700">Firmware · {fw?.firmware ?? 'OpenWRT'}</div>
+      <div class="hint mono">{fw?.target ?? ''} · {fw?.kernel ?? ''}</div>
     </div>
   </div></div>
 
@@ -104,7 +104,7 @@
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:220px">
               <div style="font-weight:700">Version {target.to.replace(/-r?\d+$/, '')} is available</div>
-              <div class="hint mono">{upd.items.map((i) => `${i.name} ${i.from || 'copied by hand'} → ${i.to}`).join(', ')}</div>
+              <div class="hint mono">{upd.items.map((i) => `${i.name} ${i.from || 'copied by hand'} → ${i.to}`).join(' · ')}</div>
               {#if !target.from}<div class="hint">TL Router UI was copied to this router by hand. This installs it as a package, so the router keeps track of it from now on.</div>{/if}
             </div>
             <button class="btn primary" on:click={update}>Update now</button>

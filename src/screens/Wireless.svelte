@@ -78,7 +78,7 @@
   <div class="panel">
     <div class="panel-h">
       <h2>{r.bandLabel} — Wireless Settings</h2>
-      <span class="sub">{r.disabled ? 'radio off' : r.mainOff ? 'radio on, main network off' : 'radio on'} - {r.id}</span>
+      <span class="sub">{r.disabled ? 'radio off' : r.mainOff ? 'radio on, main network off' : 'radio on'} · {r.id}</span>
     </div>
     <div class="panel-b">
       <div class="form-row">

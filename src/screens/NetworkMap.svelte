@@ -219,7 +219,7 @@
           <div class="kv"><span class="l">Uptime</span><span class="r">{formatUptime(sys?.uptimeSec ?? 0)}</span></div>
           <div class="kv"><span class="l">Clients</span><span class="r">{clients.length} online</span></div>
         {:else if selected === 'internet'}
-          <div class="big"><div class="devicon"><Icon name="d-cloud" size={24} /></div><div><b>WAN - {wan?.up ? 'Connected' : 'Offline'}</b><div class="m">{wan?.proto}</div></div></div>
+          <div class="big"><div class="devicon"><Icon name="d-cloud" size={24} /></div><div><b>WAN · {wan?.up ? 'Connected' : 'Offline'}</b><div class="m">{wan?.proto}</div></div></div>
           {#if isPrivateIp(wan?.ipv4)}
             <div class="kv"><span class="l">Public IP</span><span class="r">{publicIp ?? '—'}</span></div>
             <div class="kv"><span class="l">Router WAN IP</span><span class="r">{wan?.ipv4}</span></div>
@@ -228,7 +228,7 @@
             <div class="kv"><span class="l">Public IP</span><span class="r">{wan?.ipv4 ?? '—'}</span></div>
           {/if}
           <div class="kv"><span class="l">Gateway</span><span class="r">{wan?.gateway ?? '—'}</span></div>
-          <div class="kv"><span class="l">DNS</span><span class="r">{wan?.dns?.join(', ') || '—'}</span></div>
+          <div class="kv"><span class="l">DNS</span><span class="r">{wan?.dns?.join(' · ') || '—'}</span></div>
           <div class="kv"><span class="l">Uptime</span><span class="r">{formatUptime(wan?.uptimeSec ?? 0)}</span></div>
         {:else if selectedClient()}
           {@const c = selectedClient()}

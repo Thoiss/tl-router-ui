@@ -77,8 +77,8 @@
   <div class="panel"><div class="panel-b" style="text-align:center;padding:40px"><p style="color:var(--crit);margin:0 0 14px">{error}</p><button class="btn primary" on:click={load}>Retry</button></div></div>
 {:else}
   <div class="seg">
-    <button class:active={section === 'server'} on:click={() => (section = 'server')}>Server - let devices in</button>
-    <button class:active={section === 'client'} on:click={() => (section = 'client')}>Client - connect out</button>
+    <button class:active={section === 'server'} on:click={() => (section = 'server')}>Server · let devices in</button>
+    <button class:active={section === 'client'} on:click={() => (section = 'client')}>Client · connect out</button>
   </div>
 
   {#if section === 'server'}
@@ -93,11 +93,11 @@
       {/if}
       {#each serverWg as w}
         <div class="panel" style="max-width:780px;margin-bottom:16px">
-          <div class="panel-h"><h2>{w.name}</h2><span class="sub">{w.addresses.join(', ') || 'no address'} - udp/{w.listenPort || '?'}</span></div>
+          <div class="panel-h"><h2>{w.name}</h2><span class="sub">{w.addresses.join(', ') || 'no address'} · udp/{w.listenPort || '?'}</span></div>
           <div class="panel-b">
             <div class="form-row"><div class="lbl">Enabled</div><div class="ctl"><label class="toggle"><input type="checkbox" checked={!w.disabled} on:change={(e) => wrap(() => setWgEnabled(w.id, e.currentTarget.checked), 'Saved')} disabled={busy} /><span class="track"></span><span class="knob"></span></label></div></div>
             {#each w.peers as p}
-              <div class="devrow2" style="cursor:default"><span class="ic"><Icon name="d-phone" size={18} /></span><span class="dn"><b>{p.description || 'Device'}</b><small>{p.allowedIps.join(', ')} - {p.publicKey.slice(0, 16)}…</small></span><button class="btn" style="padding:6px 12px" on:click={() => wrap(() => deletePeer(p.id), 'Removed')} disabled={busy}>Remove</button></div>
+              <div class="devrow2" style="cursor:default"><span class="ic"><Icon name="d-phone" size={18} /></span><span class="dn"><b>{p.description || 'Device'}</b><small>{p.allowedIps.join(', ')} · {p.publicKey.slice(0, 16)}…</small></span><button class="btn" style="padding:6px 12px" on:click={() => wrap(() => deletePeer(p.id), 'Removed')} disabled={busy}>Remove</button></div>
             {/each}
             {#if !w.peers.length}<p class="hint" style="padding:4px 0">No devices yet.</p>{/if}
             {#if addingFor === w.id}
@@ -120,7 +120,7 @@
       {#each serverOvpn as o}
         <div class="panel" style="max-width:780px;margin-bottom:16px"><div class="panel-b" style="display:flex;align-items:center;gap:14px">
           <div class="devicon"><Icon name="i-vpn" size={22} /></div>
-          <div style="flex:1"><b>{o.name}</b><div class="hint">OpenVPN - {o.role}</div></div>
+          <div style="flex:1"><b>{o.name}</b><div class="hint">OpenVPN · {o.role}</div></div>
           <label class="toggle"><input type="checkbox" checked={o.enabled} on:change={(e) => wrap(() => setOvpnEnabled(o.id, e.currentTarget.checked), 'Saved')} disabled={busy} /><span class="track"></span><span class="knob"></span></label>
           <button class="btn" style="padding:6px 12px" on:click={() => wrap(() => deleteOvpn(o.id), 'Removed')} disabled={busy}>Remove</button>
         </div></div>
@@ -128,7 +128,7 @@
     {/if}
   {:else}
     <!-- CLIENT -->
-    {#each [...clientWg.map((w) => ({ kind: 'wg', id: w.id, name: w.name, sub: 'WireGuard - ' + (w.disabled ? 'off' : 'on'), enabled: !w.disabled })), ...clientOvpn.map((o) => ({ kind: 'ovpn', id: o.id, name: o.name, sub: 'OpenVPN - ' + (o.enabled ? 'on' : 'off'), enabled: o.enabled }))] as c}
+    {#each [...clientWg.map((w) => ({ kind: 'wg', id: w.id, name: w.name, sub: 'WireGuard · ' + (w.disabled ? 'off' : 'on'), enabled: !w.disabled })), ...clientOvpn.map((o) => ({ kind: 'ovpn', id: o.id, name: o.name, sub: 'OpenVPN · ' + (o.enabled ? 'on' : 'off'), enabled: o.enabled }))] as c}
       <div class="devrow2" style="cursor:default;max-width:780px">
         <span class="ic"><Icon name="i-vpn" size={18} /></span>
         <span class="dn"><b>{c.name}</b><small>{c.sub}</small></span>

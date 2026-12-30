@@ -76,7 +76,7 @@
   const remove = (r: StaticRoute) => change('Removing the route to ' + r.target, () => deleteRoute(r.id));
 
   const describe = (r: StaticRoute) =>
-    [r.gateway ? `via ${r.gateway}` : 'directly', `on ${r.iface || '?'}`, r.metric && `metric ${r.metric}`, ...r.extra].filter(Boolean).join(' - ');
+    [r.gateway ? `via ${r.gateway}` : 'directly', `on ${r.iface || '?'}`, r.metric && `metric ${r.metric}`, ...r.extra].filter(Boolean).join(' · ');
   $: groups = [
     { title: 'IPv4', items: routes.filter((r) => !isV6(r)) },
     { title: 'IPv6', items: routes.filter(isV6) }

@@ -123,7 +123,7 @@
       {#each rules as r}
         <div class="devrow2" style="cursor:default">
           <span class="ic"><Icon name="i-port" size={20} /></span>
-          <span class="dn"><b>{r.name || deviceName(r.destIp)}</b><small>reachable at {wanIp || 'your-wan-ip'}:{r.port} - {protoLabel(r.proto)} → {deviceName(r.destIp)}</small></span>
+          <span class="dn"><b>{r.name || deviceName(r.destIp)}</b><small>reachable at {wanIp || 'your-wan-ip'}:{r.port} · {protoLabel(r.proto)} → {deviceName(r.destIp)}</small></span>
           <label class="toggle"><input type="checkbox" checked={r.enabled} on:change={() => toggle(r)} /><span class="track"></span><span class="knob"></span></label>
           <button class="btn sm" style="margin-left:8px" on:click={() => remove(r)} disabled={busy}>Remove</button>
         </div>
