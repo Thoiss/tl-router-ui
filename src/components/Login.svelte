@@ -44,7 +44,7 @@
 
     <form class="auth-card" on:submit={submit} novalidate>
       <div class="auth-card-head">
-        <span class="logo logo-lg"><Icon name="i-wifi" size={26} /></span>
+        <span class="logo logo-lg"><Icon name="i-logo" /></span>
         <h1>Sign in to TL Router UI</h1>
         <p>Use your router's admin credentials to continue.</p>
       </div>

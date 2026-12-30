@@ -38,7 +38,7 @@
 <header class="topbar">
   <button class="hamburger" on:click={onMenu} aria-label="Open menu"><Icon name="i-menu" size={20} /></button>
   <button class="tb-brand" on:click={() => go('map')} aria-label="Network Map">
-    <span class="logo"><Icon name="i-wifi" /></span><b>TL Router UI</b>
+    <span class="logo"><Icon name="i-logo" /></span><b>TL Router UI</b>
   </button>
   <span class="tb-sep"></span>
   <div class="model" title={firmware}>{model || 'Router'}</div>

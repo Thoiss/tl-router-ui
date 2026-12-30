@@ -21,7 +21,7 @@ export default {
   id: 'mesh',
   title: 'Mesh Wi-Fi',
   group: 'Wi-Fi',
-  icon: 'i-ext',
+  icon: 'i-nav-mesh',
   order: 5,
   commands: [{ label: 'Open Mesh Wi-Fi', run: () => { location.hash = 'mesh'; } }],
 
