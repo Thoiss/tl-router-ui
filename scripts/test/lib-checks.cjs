@@ -211,6 +211,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   dx('for p in tp1 tp2 tp3; do ip link add $p type dummy; uci add_list network.@device[0].ports=$p; done; uci commit network; /etc/init.d/network reload; sleep 4; for c in network dhcp firewall; do cp /etc/config/$c /root/$c.netbak; done');
   const onBridge = (n) => dx(`ls /sys/class/net/br-${n}/brif 2>/dev/null | grep tp | tr '\\n' ' '`).trim();
   const zoneRules = (n) => dx(`nft list chain inet fw4 ${n} 2>&1`);
+  // What the running firewall still says about a network. A reload empties the
+  // chains of a removed zone but leaves them there; without rules they do nothing.
+  const inNft = (n) => dx('nft list ruleset 2>/dev/null').split('\n').filter((l) => l.includes(n));
+  const nftRules = (n) => inNft(n).filter((l) => !/^\s*chain \S+ \{$/.test(l));
   const show = () => dx('for c in network dhcp firewall; do uci show $c; done');
   const netNow = async (n) => (await N.loadNetworks()).nets.find((x) => x.name === n);
   const settled = async (test) => { for (let i = 0; i < 15 && !(await test()); i++) await sleep(1000); await sleep(1500); };
@@ -244,8 +248,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('networks: without ports it stays up', onBridge('lan') === 'tp1 tp2 tp3' && dx('ip -4 addr show br-iptv | grep -c "inet "') === '1' && (await netNow('iptv')).ports.length === 0, onBridge('lan'));
   await N.movePorts(await N.loadNetworks(), { tp2: 'iptv' }); await L.ubus.uciConfirm();
   await N.removeNetwork(await N.loadNetworks(), await netNow('iptv')); await L.ubus.uciConfirm();
-  await settled(() => onBridge('lan') === 'tp1 tp2 tp3' && !/iptv/.test(dx('nft list ruleset')));
-  ok('networks: removed, nothing left behind', show() === clean && onBridge('lan') === 'tp1 tp2 tp3' && !/iptv/.test(dx('nft list ruleset; ls /sys/class/net')), dx('uci show network | grep -E "iptv|ports"'));
+  await settled(() => onBridge('lan') === 'tp1 tp2 tp3' && !nftRules('iptv').length);
+  ok('networks: removed, nothing left behind', show() === clean && onBridge('lan') === 'tp1 tp2 tp3' && !nftRules('iptv').length && !/iptv/.test(dx('ls /sys/class/net')),
+    JSON.stringify({ same: show() === clean, lan: onBridge('lan'), devices: dx('ls /sys/class/net | grep iptv'), rules: nftRules('iptv'), nft: inNft('iptv') }));
   // As made in LuCI: straight on a port, in the zone of lan.
   dx("uci del_list network.@device[0].ports=tp1; uci set network.cam=interface; uci set network.cam.proto=static; uci set network.cam.device=tp1; uci set network.cam.ipaddr=192.168.40.1/24; uci commit network; uci add_list firewall.@zone[0].network=cam; uci commit firewall; /etc/init.d/network reload; /etc/init.d/firewall reload; sleep 3");
   let camNet = await netNow('cam');
