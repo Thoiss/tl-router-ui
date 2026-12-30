@@ -90,6 +90,7 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | Wireless, Guest | `uci wireless` (+ `network`, `dhcp`, `firewall` for guest provisioning), `network.wireless status` |
 | Extend Wi-Fi | `iwinfo scan` on every radio; joins as a client (`sta`) on the radio that heard the network, `wwan` (DHCP) added to the `wan` firewall zone (routed/NAT, no relayd bridge); applied with rollback-confirm |
 | Network Protection | `uci adblock`, `uci banip` enable flags; link to AdGuard Home when present |
+| LAN: ports and networks | `src/lib/networks.ts`. Each static network outside the masquerading zones, with a `br-<name>` bridge, `dhcp` section and firewall zone (input and forward `REJECT`, rules for DHCP and DNS only). Access between `lan`, the network and `wan` is a `forwarding`. Ports are bridge `ports`; read-only with `bridge-vlan` or `switch` sections. Applied with rollback-confirm |
 | DHCP | `uci dhcp`: one `dhcp` section per static network outside the masquerading zones; gateway, DNS, domain and NTP are options 3, 6, 15 and 42 in `dhcp_option`. Off is `dhcpv4 disabled`, so IPv6 keeps working. After an apply `service list` tells if dnsmasq still runs; if not, the change is rolled back at once. Addresses: `luci-rpc getDHCPLeases` + `host` sections |
 | Internet (WAN), LAN, IPv6 | `uci network`, `uci dhcp`; WAN protocols dhcp / pppoe / static |
 | Static Routes | `uci network` sections `route` and `route6`; which ones are in use from `network.interface dump`; applied with rollback-confirm |
