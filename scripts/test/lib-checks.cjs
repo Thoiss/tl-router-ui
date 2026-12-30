@@ -176,6 +176,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const dconf = () => dx('cat /var/etc/dnsmasq.conf.* | grep -E "dhcp-(range|option)"'), dopt = () => dx('uci -q get dhcp.lan.dhcp_option');
   const nets = async () => (await D.loadDhcp()), dnet = async (n = 'lan') => (await nets()).find((x) => x.name === n);
   const keepDhcp = async (c, o) => { const r = await D.saveDhcp(c, o); await L.ubus.uciConfirm(); await sleep(2000); return r; };
+  // The same dnsmasq process for 3 seconds; a slow machine restarts it more than once.
+  const dnsmasqBack = async () => {
+    const pid = () => dx(`ubus call service list '{"name":"dnsmasq"}' | sed -n 's/.*"pid": \\([0-9]*\\).*/\\1/p'`);
+    for (let n = 0, same = 0, last = ''; n < 30; n++) {
+      const now = pid();
+      same = now && now === last ? same + 1 : 0; last = now;
+      if (same === 3) return true;
+      await sleep(1000);
+    }
+    return false;
+  };
   let dl = await dnet();
   ok('dhcp: only inside networks, options read', (await nets())[0].name === 'lan' && !(await nets()).some((x) => /^wan|loopback/.test(x.name)) && dl.ntp === '192.168.1.1' && dl.custom.length === 1 && dl.enabled, (await nets()).map((x) => x.name).join());
   const bad = (x) => D.dhcpProblem({ ...dl, ...x }, dl);
@@ -185,7 +196,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('dhcp: range, options and known devices only reach dnsmasq', dopt() === '3,192.168.1.2 6,192.168.1.53,9.9.9.9 15,home.lan 42,192.168.1.1 tag:tv,66,192.168.1.9 66,boot.lan' && /192\.168\.1\.50,static,255\.255\.255\.0,30m/.test(dconf()) && /lan,66,boot\.lan/.test(dconf()), dopt() + ' ' + dconf());
   dl = await dnet();
   const saved = dx('uci show dhcp.lan');
-  ok('dhcp: an option dnsmasq refuses is undone at once', (await D.saveDhcp({ ...dl, custom: [{ code: '28', value: 'abc' }] }, dl)) === false && (await sleep(4000), dx('uci show dhcp.lan')) === saved && dx('ubus call service list \'{"name":"dnsmasq"}\' | grep -c "\\"running\\": true"') === '1');
+  ok('dhcp: an option dnsmasq refuses is undone at once', (await D.saveDhcp({ ...dl, custom: [{ code: '28', value: 'abc' }] }, dl)) === false && await dnsmasqBack() && dx('uci show dhcp.lan') === saved, dx('uci show dhcp.lan'));
   dl = await dnet();
   await keepDhcp({ ...dl, enabled: false, start: 'x' }, dl);
   const off = dx('uci get dhcp.lan.dhcpv4; uci get dhcp.lan.start; uci -q get dhcp.lan.ignore') + ' ' + dconf();

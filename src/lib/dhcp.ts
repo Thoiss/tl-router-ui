@@ -138,17 +138,23 @@ async function dnsmasqPids(): Promise<string | null> {
   return all.length ? all.map((i) => (i.running ? i.pid : 0)).join() : null;
 }
 /** One wrong DHCP option and dnsmasq does not start: no DHCP and no DNS at all.
- *  A slow router takes seconds to restart it, so wait for that before judging. */
+ *  procd keeps trying, so it then shows up for a moment every few seconds, and a
+ *  slow router can restart it twice in a row. So only a process that stays counts
+ *  as running, and only one that stays away as refused. */
 async function dnsmasqRuns(before: string | null): Promise<boolean> {
   if (before === null) return true;   // cannot tell
-  let now: string | null = before;
-  for (let n = 0; n < 20 && now === before; n++) { await wait(500); now = await dnsmasqPids(); }
-  for (let n = 0; n < 2; n++) {
-    await wait(1500);
-    now = await dnsmasqPids();
-    if (now === null || !now.split(',').includes('0')) return true;
+  const start = Date.now();
+  let last = before, since = start, restarted = 0;
+  for (;;) {
+    await wait(500);
+    const now = await dnsmasqPids(), t = Date.now();
+    if (now === null) { if (t - start > 20000) return true; continue; }
+    if (now !== last) { last = now; since = t; restarted ||= t; }
+    const up = !now.split(',').includes('0');
+    if (!restarted) { if (t - start > 10000) return up; }   // nothing to restart for
+    else if (up && t - since >= 4000) return true;
+    else if ((!up && t - restarted >= 8000) || t - start > 30000) return false;
   }
-  return false;
 }
 
 /** Applies with a rollback timer: follow up with startRollbackConfirm(). Answers
