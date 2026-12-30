@@ -36,12 +36,12 @@ const ok = (name, pass, info = '') => { res.push(!!pass); console.log((pass ? 'P
   const lanBefore = lanCfg();
   const lanIp = pg.locator('.form-row:has-text("Router address") input').first();
   await lanIp.fill('192.168.1.999');
-  await pg.locator('.form-actions button:has-text("Apply")').click();
+  await pg.locator('.form-actions button:has-text("Apply")').first().click();
   const t1 = await lastToast();
   await lanIp.fill('192.168.1.1');
   const mask = pg.locator('.form-row:has-text("ubnet") input').first();
   await mask.fill('255.0.255.0');
-  await pg.locator('.form-actions button:has-text("Apply")').click();
+  await pg.locator('.form-actions button:has-text("Apply")').first().click();
   const t2 = await lastToast();
   ok('LAN refuses a bad address and a bad mask', /router address/.test(t1) && /subnet mask/.test(t2) && !(await pg.$('.dlg')) && lanCfg() === lanBefore, t1 + ' / ' + t2);
 

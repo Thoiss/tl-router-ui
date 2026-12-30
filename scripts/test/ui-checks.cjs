@@ -111,7 +111,7 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   await nav('lan', 'LAN');
   await pg.locator('.form-row:has-text("Router address") input').first().fill('192.168.9.1');
   await pg.route('**/ubus', (r) => (/"apply"/.test(r.request().postData() || '') ? r.abort() : r.continue()));   // after the change is staged
-  await pg.locator('.form-actions button:has-text("Apply")').click();
+  await pg.locator('.form-actions button:has-text("Apply")').first().click();
   const t4 = await lastToast();
   await pg.unroute('**/ubus');
   const dialog = await pg.$('.dlg');

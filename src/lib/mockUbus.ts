@@ -284,14 +284,20 @@ const files: Record<string, string> = {};
 type UciState = Record<string, Record<string, Record<string, unknown>>>;
 let uci: UciState = {
   network: {
-    lan: { '.type': 'interface', '.name': 'lan', proto: 'static', ipaddr: '10.1.10.1', netmask: '255.255.255.0' },
-    wan: { '.type': 'interface', '.name': 'wan', proto: 'dhcp' }
+    brlan: { '.type': 'device', '.name': 'brlan', name: 'br-lan', type: 'bridge', ports: ['lan1', 'lan2', 'lan3', 'lan4', 'lan5'] },
+    lan: { '.type': 'interface', '.name': 'lan', device: 'br-lan', proto: 'static', ipaddr: '10.1.10.1', netmask: '255.255.255.0' },
+    wan: { '.type': 'interface', '.name': 'wan', device: 'eth1', proto: 'dhcp' }
   },
   dhcp: {
     lan: { '.type': 'dhcp', '.name': 'lan', interface: 'lan', start: '100', limit: '150', leasetime: '12h' },
     nas: { '.type': 'host', '.name': 'nas', mac: DEVICES[25].mac, ip: DEVICES[25].ip }
   },
-  firewall: { defaults: { '.type': 'defaults', '.name': 'defaults' } }
+  firewall: {
+    defaults: { '.type': 'defaults', '.name': 'defaults' },
+    zlan: { '.type': 'zone', '.name': 'zlan', name: 'lan', network: ['lan'], input: 'ACCEPT', output: 'ACCEPT', forward: 'ACCEPT' },
+    zwan: { '.type': 'zone', '.name': 'zwan', name: 'wan', network: ['wan'], input: 'REJECT', output: 'ACCEPT', forward: 'DROP', masq: '1' },
+    fwd: { '.type': 'forwarding', '.name': 'fwd', src: 'lan', dest: 'wan' }
+  }
 };
 const copy = (s: UciState): UciState => JSON.parse(JSON.stringify(s));
 let applied = copy(uci), beforeApply = applied;   // what a rollback goes back to
