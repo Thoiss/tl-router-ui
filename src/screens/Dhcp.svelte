@@ -184,12 +184,12 @@
   </div>
 
   <div class="panel">
-    <div class="panel-h"><h2>Addresses</h2><span class="sub">{here.length} · {fixedCount} fixed</span></div>
+    <div class="panel-h"><h2>Addresses</h2><span class="sub">{here.length} total, {fixedCount} fixed</span></div>
     <div class="panel-b" style="padding:12px 12px 4px">
       {#each here as a (a.mac)}
         <div class="devrow2" style="cursor:default">
-          <span class="dn"><b>{a.name || a.mac}</b><small><span class="mono">{a.ip}</span> · <span class="mono">{a.mac}</span></small></span>
-          <span class="state">{#if a.fixed}<b>Fixed</b>{' · '}{/if}{a.fixed && a.leaseIp && a.leaseIp !== a.ip ? `has ${a.leaseIp} until it renews` : left(a)}</span>
+          <span class="dn"><b>{a.name || a.mac}</b><small><span class="mono">{a.ip}</span> - <span class="mono">{a.mac}</span></small></span>
+          <span class="state">{#if a.fixed}<b>Fixed</b>{' - '}{/if}{a.fixed && a.leaseIp && a.leaseIp !== a.ip ? `has ${a.leaseIp} until it renews` : left(a)}</span>
           {#if a.fixed}
             <button class="btn sm" on:click={() => unfix(a)} disabled={busy || $confirmState.active}>Remove fixed</button>
           {:else}

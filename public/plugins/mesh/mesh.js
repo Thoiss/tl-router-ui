@@ -71,7 +71,7 @@ export default {
       </div>
 
       <div class="panel" style="max-width:720px;margin-bottom:16px">
-        <div class="panel-h"><h2>Seamless roaming</h2><span class="sub">802.11r / k / v${info && info.dawn ? ' · dawn' : ''}</span></div>
+        <div class="panel-h"><h2>Seamless roaming</h2><span class="sub">802.11r / k / v${info && info.dawn ? ' - dawn' : ''}</span></div>
         <div class="panel-b">
           <div class="form-row">
             <div class="lbl">Hand devices between routers automatically

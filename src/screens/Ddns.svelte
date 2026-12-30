@@ -69,7 +69,7 @@
     <div class="panel-b">
       {#each state.services as s (s.id)}
         <div class="form-row">
-          <div class="lbl"><b>{s.hostname || s.name}</b><small style="display:block;color:var(--muted)">{providerLabel(s.provider)}{s.username ? ' · ' + s.username : ''}</small></div>
+          <div class="lbl"><b>{s.hostname || s.name}</b><small style="display:block;color:var(--muted)">{providerLabel(s.provider)}{s.username ? ' - ' + s.username : ''}</small></div>
           <div class="ctl" style="gap:12px">
             <label class="toggle"><input type="checkbox" checked={s.enabled} on:change={(e) => toggle(s.id, e.currentTarget.checked)} disabled={busy} /><span class="track"></span><span class="knob"></span></label>
             <button class="btn" on:click={() => remove(s.id)} disabled={busy}>Remove</button>

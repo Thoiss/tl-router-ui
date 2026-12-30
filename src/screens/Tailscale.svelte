@@ -65,7 +65,7 @@
       <div style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px">
         Tailscale <span class="statechip {stateClass[st.state]}">{stateLabel[st.state]}</span>
       </div>
-      <div class="hint mono">{st.selfIp || '—'}{#if st.tailnet} · {st.tailnet}{/if}</div>
+      <div class="hint mono">{st.selfIp || '—'}{#if st.tailnet} - {st.tailnet}{/if}</div>
     </div>
     {#if st.state === 'running'}
       <button class="btn" on:click={disconnect} disabled={busy}>Disconnect</button>

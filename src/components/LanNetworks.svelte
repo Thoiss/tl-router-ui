@@ -46,11 +46,12 @@
   $: moved = setup ? setup.ports.filter((p) => to[p.name] !== p.net) : [];
   $: dirty = !!form && (!before || JSON.stringify(form) !== formWas);
 
+  const devicesOn = (port: string, all: Client[]) => all.filter((c) => c.port === port && c.online).map((c) => c.name || c.mac);
   function portInfo(name: string, all: Client[], st: IfaceStatus[]): string {
     const s = st.find((x) => x.name === name);
-    const here = all.filter((c) => c.port === name && c.online).map((c) => c.name || c.mac);
+    const n = devicesOn(name, all).length;
     const link = !s ? '' : s.state === 'connected' ? s.speed || 'Connected' : 'Nothing connected';
-    return [link, here.slice(0, 2).join(', ') + (here.length > 2 ? ` and ${here.length - 2} more` : '')].filter(Boolean).join(' · ');
+    return [link, n && `${n} device${n === 1 ? '' : 's'}`].filter(Boolean).join(' - ');
   }
   function describe(n: LanNet): string {
     return [
@@ -58,7 +59,7 @@
       n.wifi.length && `Wi-Fi ${[...new Set(n.wifi)].join(', ')}`,
       !n.zone ? 'not in a firewall zone' : !n.internet && 'no internet',
       n.name !== MAIN && n.zone && (n.toMain ? `can reach ${MAIN}` : `separated from ${MAIN}`)
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(' - ');
   }
 
   async function open(n?: LanNet) {
@@ -127,7 +128,7 @@
       {/if}
       {#each setup.ports as p (p.name)}
         <div class="form-row">
-          <div class="lbl"><span class="mono">{p.name}</span><small>{portInfo(p.name, clients, status)}</small></div>
+          <div class="lbl"><span class="mono">{p.name}</span><small title={devicesOn(p.name, clients).join('\n')}>{portInfo(p.name, clients, status)}</small></div>
           <div class="ctl">
             <select bind:value={to[p.name]} disabled={wait || !!setup.locked} aria-label="Network of port {p.name}">
               {#if !p.net}<option value="">Not used</option>{/if}
@@ -197,7 +198,7 @@
               <div class="lbl">Ports<Help text="The ports that go to this network. Everything connected to such a port, also behind a switch, is on this network." /></div>
               <div class="ctl ports">
                 {#each setup.ports as p (p.name)}
-                  <label><input type="checkbox" value={p.name} bind:group={form.ports} /> <span class="mono">{p.name}</span> <span class="hint">{[p.net && p.net !== MAIN ? `now ${p.net}` : '', portInfo(p.name, clients, status)].filter(Boolean).join(' · ')}</span></label>
+                  <label><input type="checkbox" value={p.name} bind:group={form.ports} /> <span class="mono">{p.name}</span> <span class="hint" title={devicesOn(p.name, clients).join('\n')}>{[p.net && p.net !== MAIN ? `now ${p.net}` : '', portInfo(p.name, clients, status)].filter(Boolean).join(' - ')}</span></label>
                 {/each}
               </div>
             </div>

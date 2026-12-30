@@ -121,7 +121,7 @@
     {:else}
       <div class="form-row"><div class="lbl">Firmware image<Help text="The sysupgrade image for your exact model (a .bin, often named *-sysupgrade.bin). Download it from the OpenWRT firmware selector for this device." /></div>
         <div class="ctl"><label class="btn" style="cursor:pointer">Choose file<input type="file" accept=".bin,.img,.gz,.itb" on:change={onFile} style="display:none" /></label>
-          <span class="hint">{file ? file.name + (sizeStr ? ` · ${sizeStr}` : '') : 'No file chosen'}</span></div></div>
+          <span class="hint">{file ? file.name + (sizeStr ? ` - ${sizeStr}` : '') : 'No file chosen'}</span></div></div>
 
       {#if validMsg}
         <div class="form-row" style="border:0"><div class="lbl"></div><div class="ctl">

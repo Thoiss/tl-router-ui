@@ -34,7 +34,7 @@
   onMount(load);
 
   $: nameOf = (l: Limit) => (l.kind === 'network' ? l.id : devices.find((d) => d.mac === l.id)?.name || l.id);
-  $: detailOf = (l: Limit) => (l.kind === 'network' ? `Network · ${l.dev}` : l.id);
+  $: detailOf = (l: Limit) => (l.kind === 'network' ? `Network - ${l.dev}` : l.id);
   /** The device a network runs on now, when that is not what its rules match. */
   $: movedTo = (l: Limit) => { const n = networks.find((x) => x.name === l.id); return l.kind === 'network' && n && n.dev !== l.dev ? n.dev : ''; };
   $: used = new Set(rows.map(key));

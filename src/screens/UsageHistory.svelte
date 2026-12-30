@@ -43,8 +43,8 @@
         <p class="hint" style="margin:0">Install the <span class="mono">vnstat</span> package to keep a history of internet data use (it survives reboots). Usage before it's installed isn't counted.</p>
       {:else}
         <div class="tiles" style="grid-template-columns:repeat(2,1fr);max-width:460px;margin-bottom:18px">
-          <div class="tile"><div class="k">Today</div><div class="v" style="font-size:17px;margin-top:10px">{formatBytes(vnstat.today.rx + vnstat.today.tx)}</div><div class="hint mono" style="margin-top:4px">↓ {formatBytes(vnstat.today.rx)} · ↑ {formatBytes(vnstat.today.tx)}</div></div>
-          <div class="tile"><div class="k">This month</div><div class="v" style="font-size:17px;margin-top:10px">{formatBytes(vnstat.month.rx + vnstat.month.tx)}</div><div class="hint mono" style="margin-top:4px">↓ {formatBytes(vnstat.month.rx)} · ↑ {formatBytes(vnstat.month.tx)}</div></div>
+          <div class="tile"><div class="k">Today</div><div class="v" style="font-size:17px;margin-top:10px">{formatBytes(vnstat.today.rx + vnstat.today.tx)}</div><div class="hint mono" style="margin-top:4px">↓ {formatBytes(vnstat.today.rx)} - ↑ {formatBytes(vnstat.today.tx)}</div></div>
+          <div class="tile"><div class="k">This month</div><div class="v" style="font-size:17px;margin-top:10px">{formatBytes(vnstat.month.rx + vnstat.month.tx)}</div><div class="hint mono" style="margin-top:4px">↓ {formatBytes(vnstat.month.rx)} - ↑ {formatBytes(vnstat.month.tx)}</div></div>
         </div>
 
         <div class="seg" role="tablist" style="margin-bottom:14px">

@@ -160,7 +160,7 @@
 
   <div class="panel">
     <div class="panel-h">
-      <h2>Throughput</h2><span class="sub" style="margin:0 auto 0 0">{title || '—'} · last 60 s · Mbps</span>
+      <h2>Throughput</h2><span class="sub" style="margin:0 auto 0 0">{title || '—'} - last 60 s - Mbps</span>
       <div class="lgd"><span><i style="--c:var(--ser-1)"></i>{names[0]}</span><span><i style="--c:var(--ser-2)"></i>{names[1]}</span></div>
     </div>
     <div class="chartwrap"><TimeChart {series} from={now - WINDOW} to={now} fmt={axis} height={240} label={`Live throughput of ${title}`} /></div>
@@ -172,7 +172,7 @@
   </div>
 
   <div class="panel">
-    <div class="panel-h"><h2>Devices</h2><span class="sub">{q ? `${shownDevs.length} of ${devRows.length}` : `${devRows.length} online`} · totals since each device connected</span></div>
+    <div class="panel-h"><h2>Devices</h2><span class="sub">{q ? `${shownDevs.length} of ${devRows.length}` : `${devRows.length} online`} - totals since each device connected</span></div>
     <div style="overflow-x:auto">
       <table class="clients pick">
         <thead><tr><th>Device</th><th>IP address</th><th>Connection</th><th>Download</th><th>Upload</th><th>Total transferred</th></tr></thead>
@@ -183,7 +183,7 @@
             <tr class:sel={r.key === selected} class:mute={r.total == null} on:click={() => r.total != null && select(r.key)}>
               <td><div class="cname"><span class="mi"><Icon name={r.client.kind} size={17} /></span><span><button class="ifname" disabled={r.total == null} aria-pressed={r.key === selected}>{r.client.name}</button><small class="mono">{r.client.mac}</small></span></div></td>
               <td class="mono">{r.client.ip || '—'}</td>
-              <td class="nw">{r.client.band === 'wired' ? `Wired · ${r.client.port}` : `${r.client.ssid || 'Wi-Fi'} · ${bandName[r.client.band]}`}</td>
+              <td class="nw">{r.client.band === 'wired' ? `Wired - ${r.client.port}` : `${r.client.ssid || 'Wi-Fi'} - ${bandName[r.client.band]}`}</td>
               {#if r.total == null}
                 <td colspan="3" class="hint">Not measurable: shares {r.client.port || 'its port'} with other devices</td>
               {:else}
@@ -202,7 +202,7 @@
   </div>
 
   <div class="panel" style="margin-top:16px">
-    <div class="panel-h"><h2>Interfaces</h2><span class="sub">{q ? `${shownIfs.length} of ${ifRows.length} · ` : ''}totals since boot</span></div>
+    <div class="panel-h"><h2>Interfaces</h2><span class="sub">{q ? `${shownIfs.length} of ${ifRows.length} - ` : ''}totals since boot</span></div>
     <div style="overflow-x:auto">
       <table class="clients pick">
         <thead><tr><th>Interface</th><th>Received</th><th>Sent</th><th>Total transferred</th></tr></thead>
@@ -210,7 +210,7 @@
           {#each shownIfs as r (r.key)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
             <tr class:sel={r.key === selected} on:click={() => select(r.key)}>
-              <td><button class="ifname" aria-pressed={r.key === selected}>{r.name}</button>{#if r.name === wanDev} <span class="hint">{" · internet"}</span>{/if}</td>
+              <td><button class="ifname" aria-pressed={r.key === selected}>{r.name}</button>{#if r.name === wanDev} <span class="hint">{" - internet"}</span>{/if}</td>
               <td class="mono">{mbps(r.down)} Mbps</td>
               <td class="mono">{mbps(r.up)} Mbps</td>
               <td class="mono">{formatBytes(r.total)}</td>

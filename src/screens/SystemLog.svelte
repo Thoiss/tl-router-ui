@@ -121,8 +121,8 @@
     {/if}
     </div>
     <div class="panel-b" style="padding:10px 16px;border-top:1px solid var(--line-soft)">
-      <span class="hint">{filtered.length} of {entries.length} lines{!follow ? '' : atBottom ? ' · following' : ' · staying here while you read'}</span>
-      {#if error}<span class="hint" style="color:var(--crit)"> · {error}</span>{/if}
+      <span class="hint">{filtered.length} of {entries.length} lines{!follow ? '' : atBottom ? ' - following' : ' - staying here while you read'}</span>
+      {#if error}<span class="hint" style="color:var(--crit)"> - {error}</span>{/if}
     </div>
   {/if}
 </div>

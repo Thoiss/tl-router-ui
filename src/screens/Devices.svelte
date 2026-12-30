@@ -222,7 +222,7 @@
 {:else}
   <div class="panel">
     <div class="panel-h">
-      <h2>All devices</h2><span class="sub" style="margin:0 auto 0 0">{q ? `${shown.length} of ${rows.length}` : `${onlineCount} online · ${rows.length} total`}</span>
+      <h2>All devices</h2><span class="sub" style="margin:0 auto 0 0">{q ? `${shown.length} of ${rows.length}` : `${onlineCount} online - ${rows.length} total`}</span>
       <input class="tsearch" type="search" placeholder="Name, MAC, IP or SSID" bind:value={query} aria-label="Search devices by name, MAC, IP or SSID" spellcheck="false" />
     </div>
     <div style="overflow-x:auto;position:relative">
@@ -261,7 +261,7 @@
               </td>
               <td class="nw">
                 {#if r.band === 'wired'}
-                  Wired{#if r.port}<span class="hint">{` · ${r.port}`}</span>{/if}
+                  Wired{#if r.port}<span class="hint">{` - ${r.port}`}</span>{/if}
                 {:else if r.ssid || r.band !== '?'}
                   {r.ssid || 'Wi-Fi'}{#if r.band !== '?'} <span class="bandchip {bandClass[r.band]}" style="margin-left:4px">{bandName[r.band]}</span>{/if}
                 {:else}<span class="hint">—</span>{/if}
