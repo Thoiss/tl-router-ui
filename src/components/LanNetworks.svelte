@@ -106,8 +106,7 @@
   function remove(n: LanNet) {
     const s = setup;
     if (!s) return;
-    if (!confirm(`Remove the network ${n.name}?${n.ports.length ? ` ${n.ports.join(', ')} goes back to ${MAIN}, so devices on it can reach your other devices again.` : ''} Its DHCP and firewall settings are removed too.`)) return;
-    void change('Removing the network ' + n.name, () => removeNetwork(s, n));
+    void change(`Removing the network ${n.name}${n.ports.length ? ` (${n.ports.join(', ')} back to ${MAIN})` : ''}`, () => removeNetwork(s, n));
   }
   const LOCKED = {
     vlan: 'This router divides its ports with VLANs. Change those in LuCI, under Network → Interfaces → Devices.',
