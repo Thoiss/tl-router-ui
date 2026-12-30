@@ -2,11 +2,12 @@
 
 <!-- Inline SVG symbol sprite. Offline, no icon font. Add symbols as screens need them. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <!-- The logo, for inside .logo, which draws the coloured tile. Same drawing: src/favicon.svg. -->
+  <!-- The logo, for inside .logo, which draws the coloured tile. Same drawing: src/favicon.svg.
+       The straight edges are on even numbers, so they are sharp at 16, 32 and 48 px. -->
   <symbol id="i-logo" viewBox="0 0 32 32">
-    <path d="M7.6 10.8a12 12 0 0116.8 0M11.8 15a6 6 0 018.4 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
-    <rect x="6" y="18.8" width="20" height="6.8" rx="2.6" fill="#fff"/>
-    <circle cx="21.8" cy="22.2" r="1.45" fill="var(--accent)"/>
+    <path d="M7.5 11a12 12 0 0117 0M12.3 14.8a6 6 0 017.4 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <rect x="6" y="18" width="20" height="8" rx="3" fill="#fff"/>
+    <circle cx="22" cy="22" r="2" fill="var(--accent)"/>
   </symbol>
   <symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></symbol>
   <symbol id="i-guest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 11l2 2 3-3"/></symbol>
