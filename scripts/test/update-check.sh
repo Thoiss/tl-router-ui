@@ -65,6 +65,9 @@ docker cp "$HERE/router-prep.sh" $N:/root/
 # No IPv6 in the container; netifd would keep retrying wan6 and never settle.
 docker exec $N sh -c 'uci -q delete network.wan6; uci commit network'
 docker exec $N sh /root/router-prep.sh "$IP" "$GW"
+# Only our own feed: a slow downloads.openwrt.org would fail these checks. All
+# packages TL Router UI depends on are in the image already.
+docker exec $N sh -c ': > /etc/apk/repositories.d/distfeeds.list'
 docker cp "$W/tls.crt" $N:/etc/ssl/certs/untangled-test.crt
 docker exec $N sh -c "echo '$GW thoiss.github.io' >> /etc/hosts"
 docker exec $N sh -c '
