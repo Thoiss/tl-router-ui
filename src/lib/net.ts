@@ -148,7 +148,7 @@ const NAME_RULES: [RegExp, DeviceKind][] = [
   [/echo|alexa|homepod|sonos|speaker/i, 'd-speaker'],
   [/printer|epson|canon|brother/i, 'd-printer']
 ];
-function guessKind(name: string): DeviceKind {
+export function guessKind(name: string): DeviceKind {
   for (const [re, k] of NAME_RULES) if (re.test(name)) return k;
   return 'd-generic';
 }

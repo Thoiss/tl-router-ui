@@ -1,0 +1,293 @@
+#!/usr/bin/python3 -I
+"""tl-router-ui-deco: read a TP-Link Deco mesh for the Deco screen of TL Router UI.
+
+  tl-router-ui-deco           one reading, unless the last sign-in was refused
+  tl-router-ui-deco --force   one reading, whatever happened before
+
+Reads only: ReadOnlyDeco lets nothing but "read" and "logout" through.
+The service /etc/init.d/tl-router-ui-deco runs this every five minutes. The result
+goes to STATE, in RAM. The Wi-Fi passwords that a Deco sends along are not kept.
+
+A Deco has no official local API. This uses the one of its own web page, through
+tplinkrouterc6u (/usr/lib/tl-router-ui-deco/README).
+"""
+import fcntl
+import json
+import os
+import re
+import sys
+import syslog
+import time
+from base64 import b64decode
+
+CONFIG = '/etc/untangled-deco.json'
+RUN = '/var/run/tl-router-ui-deco'
+STATE = RUN + '/state.json'
+LOCK = RUN + '/lock'
+TIMEOUT = 20
+
+os.umask(0o077)
+os.makedirs(RUN, exist_ok=True)
+sys.pycache_prefix = RUN + '/cache'         # compiled Python in RAM, not on flash
+sys.path.insert(0, '/usr/lib/tl-router-ui-deco')
+
+
+class Problem(Exception):
+    """What went wrong, as a code that the screen has a text for."""
+
+
+def load(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def store(state):
+    tmp = STATE + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(state, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, STATE)
+
+
+def connect(host, password):
+    """A signed-in client. One attempt only: a Deco locks after several wrong passwords."""
+    try:
+        import urllib3
+        from requests.exceptions import RequestException
+        from tplinkrouterc6u.client.deco import TPLinkDecoClient
+        from tplinkrouterc6u.common.exception import ClientException
+    except ImportError as e:
+        syslog.syslog(syslog.LOG_ERR, f'cannot load a Python package: {e}')
+        raise Problem('packages') from None
+    urllib3.disable_warnings()              # a Deco has a self-signed certificate
+
+    class ReadOnlyDeco(TPLinkDecoClient):
+        _retry_login_on_403 = False
+        _RETRY_MAX = 0
+
+        def request(self, path, data, *args, **kwargs):
+            operation = json.loads(data).get('operation')
+            if operation != 'read' and not (operation == 'logout' and path == 'admin/system?form=logout'):
+                raise PermissionError(f'not a read: {operation}')
+            return super().request(path, data, *args, **kwargs)
+
+    problem = 'unreachable'
+    for scheme in ('https', 'http'):
+        client = ReadOnlyDeco(f'{scheme}://{host}', password, verify_ssl=False, timeout=TIMEOUT)
+        try:
+            client._request_pwd()           # asks for the public key, sends nothing secret
+        except RequestException:
+            continue
+        except ClientException:
+            problem = 'unsupported'
+            continue
+        try:
+            client.authorize()
+        except RequestException:
+            raise Problem('unreachable') from None
+        except ClientException as e:
+            raise Problem('busy' if 'timed out' in str(e) else 'login') from None
+        return client
+    raise Problem(problem)
+
+
+def text(value):
+    """Names come in base64, but not always."""
+    try:
+        return b64decode(value, validate=True).decode()
+    except (TypeError, ValueError):
+        return str(value or '')
+
+
+def mac(value):
+    return str(value or '').replace('-', ':').lower()
+
+
+def number(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def obj(value):
+    return value if isinstance(value, dict) else {}
+
+
+def rows(value, key):
+    found = obj(value).get(key)
+    return [r for r in found if isinstance(r, dict)] if isinstance(found, list) else []
+
+
+REMEMBER = 90 * 86400         # seconds; at most until the router restarts
+BANDS = {'band2_4': '2.4 GHz', 'band5': '5 GHz', 'band5_1': '5 GHz', 'band5_2': '5 GHz (2)', 'band6': '6 GHz', 'band6_2': '6 GHz (2)'}
+
+
+def node(d):
+    link = d.get('connection_type')
+    link = link if isinstance(link, list) else [link] if link else []
+    level = {k: number(v) for k, v in obj(d.get('signal_level')).items()}
+    main = d.get('role') == 'master'
+    return {
+        'mac': mac(d.get('mac')),
+        'name': text(d.get('custom_nickname')) or text(d.get('nickname')) or 'Deco',
+        'model': d.get('device_model') or '',
+        'ip': d.get('device_ip') or '',
+        'firmware': str(d.get('software_ver') or '').split(' ')[0],
+        'main': main,
+        'online': d.get('group_status') == 'connected',
+        'internet': d.get('inet_status') == 'online',
+        'uplink': None if main else 'cable' if 'wired' in link else 'wifi' if link else None,
+        'level': max((v for v in level.values() if v is not None), default=None),
+    }
+
+
+def client_row(c, node_mac):
+    kind = c.get('connection_type')
+    cable = c.get('wire_type') == 'wired'
+    return {
+        'mac': mac(c.get('mac')),
+        'name': text(c.get('name')),
+        'ip': c.get('ip') if c.get('ip') not in (None, '', 'UNKNOWN') else '',
+        'node': node_mac,
+        # 'wifi': wireless, but it does not say on which band.
+        'link': 'cable' if cable else BANDS.get(kind) or ('wifi' if c.get('wire_type') == 'wireless' else ''),
+        # Without a band the Deco is not certain either: such devices also turn up
+        # behind another unit than the one it names.
+        'sure': cable or kind in BANDS,
+        'network': c.get('interface') or '',
+        'down': number(c.get('down_speed')) or 0,
+        'up': number(c.get('up_speed')) or 0,
+    }
+
+
+def wifi(w):
+    out = []
+    for key, name in BANDS.items():
+        band = obj(obj(w).get(key))
+        host, guest = obj(band.get('host')), obj(band.get('guest'))
+        if host:
+            out.append({
+                'band': name,
+                'ssid': text(host.get('ssid')),
+                'on': bool(host.get('enable')),
+                'channel': number(host.get('channel')),
+                'width': number(re.sub(r'\D', '', str(host.get('channel_width') or ''))),
+                'guest': bool(guest.get('enable')),
+                'guest_ssid': text(guest.get('ssid')),
+            })
+    return out
+
+
+def read(host, password):
+    client = connect(host, password)
+
+    def ask(path, **params):
+        body = {'operation': 'read'}
+        if params:
+            body['params'] = params
+        return client.request(path, json.dumps(body))
+
+    def maybe(path):
+        """Not every model answers everything; only the list of units is needed."""
+        try:
+            return obj(ask(path))
+        except Exception as e:
+            syslog.syslog(syslog.LOG_INFO, f'no answer to {path}: {type(e).__name__}')
+            return {}
+
+    try:
+        try:
+            units = rows(ask('admin/device?form=device_list'), 'device_list')
+        except Exception as e:
+            syslog.syslog(syslog.LOG_ERR, f'cannot read the units: {type(e).__name__}')
+            raise Problem('read') from None
+        if not units:
+            raise Problem('read')
+        nodes, clients = [], {}
+        for d in units:
+            n = node(d)
+            try:
+                found = rows(ask('admin/client?form=client_list', device_mac=d.get('mac')), 'client_list')
+                n['read'] = True
+            except Exception as e:
+                syslog.syslog(syslog.LOG_WARNING, f'cannot read the devices of {n["mac"]}: {type(e).__name__}')
+                found, n['read'] = [], False
+            nodes.append(n)
+            for c in found:
+                if not c.get('online'):
+                    continue
+                row = client_row(c, n['mac'])
+                # Named by two units: the one that knows the band wins.
+                if row['mac'] not in clients or (row['sure'] and not clients[row['mac']]['sure']):
+                    clients[row['mac']] = row
+        nodes.sort(key=lambda n: (not n['main'], n['name'].lower()))
+        load_now = maybe('admin/network?form=performance')
+        return {
+            'nodes': nodes,
+            'clients': list(clients.values()),
+            'wifi': wifi(maybe('admin/wireless?form=wlan')),
+            'mode': str(maybe('admin/device?form=mode').get('sysmode') or ''),
+            'roaming': maybe('admin/wireless?form=ieee80211r').get('enable'),
+            'cpu': load_now.get('cpu_usage'),
+            'mem': load_now.get('mem_usage'),
+        }
+    finally:
+        try:
+            client.logout()
+        except Exception:
+            pass                            # the session ends by itself
+
+
+def remember(last, clients):
+    """Where every device was last seen, for the ones that are away now."""
+    now = int(time.time())
+    last = {m: r for m, r in obj(last).items() if now - r['time'] < REMEMBER}
+    for c in clients:
+        last[c['mac']] = {'node': c['node'], 'link': c['link'], 'sure': c['sure'], 'time': now}
+    return last
+
+
+def main():
+    lock = open(LOCK, 'a')                  # 'a': leave the number of a running one alone
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0                            # already reading
+    config = load(CONFIG)
+    if not config or not config.get('host') or not config.get('password'):
+        return 0
+    lock.truncate(0)
+    lock.write(str(os.getpid()))
+    lock.flush()
+
+    version = os.stat(CONFIG).st_mtime_ns
+    state = load(STATE) or {}
+    if state.get('host') != config['host']:
+        state = {}                          # another Deco: the old list means nothing
+    # After a refused password, wait until somebody changes it or presses Refresh.
+    if state.get('error') == 'login' and state.get('version') == version and '--force' not in sys.argv:
+        return 0
+
+    started = time.time()
+    state.update(host=config['host'], version=version, tried=int(started))
+    try:
+        state['data'] = read(config['host'], config['password'])
+        state['last'] = remember(state.get('last'), state['data']['clients'])
+        state.update(error='', time=int(time.time()), took=round(time.time() - started, 1))
+    except Problem as e:
+        state['error'] = str(e)
+    except Exception as e:
+        syslog.syslog(syslog.LOG_ERR, f'unexpected: {type(e).__name__}')
+        state['error'] = 'read'
+    if state['error']:
+        syslog.syslog(syslog.LOG_WARNING, f'reading the Deco failed: {state["error"]}')
+    store(state)
+    return 0
+
+
+if __name__ == '__main__':
+    syslog.openlog('tl-router-ui-deco', 0, syslog.LOG_DAEMON)
+    sys.exit(main())

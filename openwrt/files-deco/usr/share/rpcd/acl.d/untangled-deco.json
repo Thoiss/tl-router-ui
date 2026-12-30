@@ -1,0 +1,15 @@
+{
+  "untangled": {
+    "description": "TL Router UI: the Deco screen",
+    "read": {
+      "ubus": { "untangled.deco": ["status"] }
+    },
+    "write": {
+      "ubus": { "untangled.deco": ["configure", "refresh", "forget"] },
+      "file": {
+        "/bin/opkg upgrade tl-router-ui-deco": ["exec"],
+        "/usr/bin/apk add --upgrade tl-router-ui-deco": ["exec"]
+      }
+    }
+  }
+}

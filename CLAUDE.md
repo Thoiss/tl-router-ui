@@ -14,9 +14,9 @@ What people see is **TL Router UI** or `tl-router-ui`: text, web address, downlo
 
 These internal names stay `untangled`. Renaming them loses settings or access on routers, and gives conflicts:
 
-- ubus objects `untangled.devices` and `untangled.mesh`
+- ubus objects `untangled.devices`, `untangled.mesh` and `untangled.deco`
 - the ACL file and groups `untangled`, `untangled-readonly`
-- `/etc/untangled-devices.json`, `keep.d/untangled`, `/www/untangled-home.html`
+- `/etc/untangled-devices.json`, `/etc/untangled-deco.json`, `keep.d/untangled`, `/www/untangled-home.html`
 - names inside uci, nftables, mwan3, crontab and browser storage; the USB share `UnTangled`
 - `/www/untangled/`, which refers to the new address
 - the credits to UnTangled and Krish Paul, which also have to stay for the license

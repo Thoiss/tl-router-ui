@@ -1,0 +1,8 @@
+Libraries for tl-router-ui-deco, unchanged unless noted:
+
+tplinkrouterc6u 5.50.0  GPL-3.0-or-later  https://github.com/AlexandrErohin/TP-Link-Archer-C6U
+                        only the modules the Deco client needs; __init__.py is ours (empty)
+macaddress 2.0.2        0BSD              https://pypi.org/project/macaddress/
+Crypto                  ours: a small stand-in for pycryptodome, on python3-cryptography
+
+To update: replace the files with those of a newer release and run scripts/test/deco-check.sh.

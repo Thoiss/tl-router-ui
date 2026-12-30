@@ -6,7 +6,7 @@
 //     <pm> update
 //     <pm> list-upgradable            (apk: list --upgradable)
 //     opkg upgrade <name>  /  apk add --upgrade <name>
-//         for <name> = tl-router-ui | tl-router-ui-full | tl-router-ui-mesh
+//         for <name> = tl-router-ui | tl-router-ui-full | tl-router-ui-mesh | tl-router-ui-deco
 // so this can never install or upgrade an arbitrary package. The feed itself is
 // signed and the router verifies it, exactly as on the command line.
 //
@@ -15,7 +15,7 @@
 import { call } from './ubus';
 
 export type PackageManager = 'opkg' | 'apk';
-const OURS = ['tl-router-ui', 'tl-router-ui-full', 'tl-router-ui-mesh'];
+const OURS = ['tl-router-ui', 'tl-router-ui-full', 'tl-router-ui-mesh', 'tl-router-ui-deco'];
 const FEED = 'https://thoiss.github.io/tl-router-ui/25.12/';
 /** The one line that belongs in FEED_FILE (openwrt/tl-router-ui.list holds it too). */
 export const FEED_LINE = `${FEED}packages.adb`;
@@ -49,7 +49,7 @@ function parseOpkgInstalled(out: string) {
 }
 // `apk list --installed` -> "tl-router-ui-full-2026.12.1-r1 noarch {tl-router-ui} (GPL-2.0-or-later) [installed]"
 function parseApkInstalled(out: string) {
-  return out.split('\n').map((l) => l.trim().match(/^(tl-router-ui(?:-full|-mesh)?)-(\d\S*)\s/)).filter((m): m is RegExpMatchArray => !!m)
+  return out.split('\n').map((l) => l.trim().match(/^(tl-router-ui(?:-full|-mesh|-deco)?)-(\d\S*)\s/)).filter((m): m is RegExpMatchArray => !!m)
     .map((m) => ({ name: m[1], version: m[2] }));
 }
 // `opkg list-upgradable` -> "tl-router-ui - 2026.12.1-1 - 2026.12.2-1"
@@ -61,7 +61,7 @@ export function parseOpkgUpgradable(out: string): UpdateItem[] {
 export function parseApkUpgradable(out: string): UpdateItem[] {
   const items: UpdateItem[] = [];
   for (const line of out.split('\n')) {
-    const m = line.trim().match(/^(tl-router-ui(?:-full|-mesh)?)-(\d\S*)\s.*\[upgradable from:\s*(\S+?)\]/);
+    const m = line.trim().match(/^(tl-router-ui(?:-full|-mesh|-deco)?)-(\d\S*)\s.*\[upgradable from:\s*(\S+?)\]/);
     if (m && m[3].startsWith(m[1] + '-')) items.push({ name: m[1], to: m[2], from: m[3].slice(m[1].length + 1) });
   }
   return items;

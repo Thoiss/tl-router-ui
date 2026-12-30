@@ -1,10 +1,11 @@
 # OpenWRT packages for TL Router UI. Build the SPA first (npm run build), copy
 # dist/ into ./files/www/tl-router-ui/, then build in an OpenWRT buildroot/SDK.
 #
-# Three packages from one source:
+# Four packages from one source:
 #   tl-router-ui       - minimal core: serve the UI + ubus/auth (HTTP). Tiny.
 #   tl-router-ui-full  - core + Wi-Fi scan, firmware/backup, WoL, HTTPS by default.
 #   tl-router-ui-mesh  - mesh backend (rpcd helper + dawn/umdns); payload in files-mesh/.
+#   tl-router-ui-deco  - reads a TP-Link Deco mesh (Python); payload in files-deco/.
 # Payload dirs: files/ (core), files-full/ (uci-defaults for -full), files-mesh/.
 include $(TOPDIR)/rules.mk
 
@@ -92,6 +93,29 @@ define Package/tl-router-ui-mesh/description
   package and appears as soon as this helper is present.
 endef
 
+define Package/tl-router-ui-deco
+  SECTION:=net
+  CATEGORY:=Network
+  SUBMENU:=Web Servers/Proxies
+  TITLE:=TL Router UI Deco (backend)
+  URL:=https://github.com/Thoiss/tl-router-ui
+  # Contains tplinkrouterc6u, which is GPL-3.0-or-later.
+  LICENSE:=GPL-3.0-or-later
+  # No compiled code of our own: the encryption is OpenWrt's python3-cryptography.
+  DEPENDS:=+tl-router-ui +python3-light +python3-requests +python3-cryptography +ucode +ucode-mod-fs
+  PKGARCH:=all
+endef
+
+define Package/tl-router-ui-deco/description
+  Backend for the Deco screen of TL Router UI: shows the units of a TP-Link Deco
+  mesh and which device is on which unit. It only reads. Needs about 35 MB, most
+  of it Python.
+endef
+
+define Package/tl-router-ui-deco/conffiles
+/etc/untangled-deco.json
+endef
+
 # The SPA is prebuilt with Vite; nothing to compile in the buildroot.
 define Build/Compile
 endef
@@ -153,4 +177,18 @@ endef
 
 $(eval $(call BuildPackage,tl-router-ui))
 $(eval $(call BuildPackage,tl-router-ui-full))
+# Deco backend: reader, rpcd helper with its own ACL file, service and libraries.
+define Package/tl-router-ui-deco/install
+	$(INSTALL_DIR) $(1)/usr/sbin $(1)/usr/lib $(1)/usr/libexec/rpcd $(1)/usr/share/rpcd/acl.d
+	$(INSTALL_BIN) ./files-deco/usr/sbin/tl-router-ui-deco $(1)/usr/sbin/tl-router-ui-deco
+	$(CP) ./files-deco/usr/lib/tl-router-ui-deco $(1)/usr/lib/
+	$(INSTALL_BIN) ./files-deco/usr/libexec/rpcd/untangled.deco $(1)/usr/libexec/rpcd/untangled.deco
+	$(INSTALL_DATA) ./files-deco/usr/share/rpcd/acl.d/untangled-deco.json $(1)/usr/share/rpcd/acl.d/untangled-deco.json
+	$(INSTALL_DIR) $(1)/etc/init.d $(1)/etc/uci-defaults $(1)/lib/upgrade/keep.d
+	$(INSTALL_BIN) ./files-deco/etc/init.d/tl-router-ui-deco $(1)/etc/init.d/tl-router-ui-deco
+	$(INSTALL_BIN) ./files-deco/etc/uci-defaults/93-tl-router-ui-deco $(1)/etc/uci-defaults/93-tl-router-ui-deco
+	$(INSTALL_DATA) ./files-deco/lib/upgrade/keep.d/untangled-deco $(1)/lib/upgrade/keep.d/untangled-deco
+endef
+
 $(eval $(call BuildPackage,tl-router-ui-mesh))
+$(eval $(call BuildPackage,tl-router-ui-deco))

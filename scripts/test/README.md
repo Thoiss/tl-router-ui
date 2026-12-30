@@ -49,6 +49,19 @@ survive, and that a wrong signature or the feed of the original project is
 refused. The feed is a copy of the real site inside the machine, with throwaway
 keys.
 
+## The Deco check
+
+```sh
+scripts/test/deco-check.sh                # container "deco-test" on port 18081
+docker rm -f deco-test deco-test-fake     # when done
+```
+
+Boots a clean OpenWrt 25.12 with the files of `tl-router-ui-deco` and a pretend Deco
+(`fake-deco.py`, made-up devices, password `test1234`), and checks the reading, a wrong
+password, the grants, and that the Deco gets nothing but reads. A real Deco is not needed.
+`node scripts/test/deco-map.mjs` checks which devices the Network Map and Devices put behind
+a Deco, and that those on the router's own Wi-Fi stay there.
+
 ## Other scripts
 
 - `router-boot.sh <name> <port> [image]` — just boot and seed a router with the

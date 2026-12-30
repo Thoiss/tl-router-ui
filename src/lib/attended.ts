@@ -51,8 +51,9 @@ export function newerReleases(latest: string[], version: string): string[] {
 // Installed as a dependency of the tl-router-ui packages, so not in the list of
 // packages someone chose, while the interface needs them after the upgrade.
 const NEEDS = ['cgi-io', 'etherwake', 'dawn', 'umdns', 'rpcd-mod-file', 'rpcd-mod-iwinfo', 'rpcd-mod-luci', 'rpcd-mod-rpcsys',
-  'uhttpd-mod-ubus', 'ucode', 'ucode-mod-fs', 'ucode-mod-ubus', 'ucode-mod-uci', 'ucode-mod-uloop'];
-const OURS = /^tl-router-ui(-full|-mesh)?$/;
+  'uhttpd-mod-ubus', 'ucode', 'ucode-mod-fs', 'ucode-mod-ubus', 'ucode-mod-uci', 'ucode-mod-uloop',
+  'python3-light', 'python3-requests', 'python3-cryptography'];
+const OURS = /^tl-router-ui(-full|-mesh|-deco)?$/;
 
 /** The packages to ask for. The server does not know the tl-router-ui ones; their files are kept instead. */
 export function packagesToRequest(chosen: string[], all: string[]): string[] {

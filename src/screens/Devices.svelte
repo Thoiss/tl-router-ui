@@ -8,11 +8,13 @@
   import {
     loadDevices, ipTakenBy, reserveIp, removeReservation, renameDevice, setBlocked, wake, type DeviceRow
   } from '../lib/devices';
+  import { getDecoLinks, type DecoLink } from '../lib/deco';
   import { isIpv4 } from '../lib/validate';
   import { removeDevice, allowDevice, SERVICE_HINT } from '../lib/tracker';
   import { toast } from '../lib/toast';
 
   let rows: DeviceRow[] = [];
+  let deco: Record<string, DecoLink> = {}; // by MAC: the Deco unit a device is behind
   let loading = true;
   let error = '';
   let busy = ''; // mac currently being acted on
@@ -26,7 +28,7 @@
   let timer: ReturnType<typeof setInterval> | undefined;
 
   async function load() {
-    try { rows = await loadDevices(); error = ''; }
+    try { const next = await loadDevices(); deco = await getDecoLinks(next, loading); rows = next; error = ''; }
     catch { error = 'Could not read the device list from the router.'; }
     finally { loading = false; }
   }
@@ -39,7 +41,8 @@
     if (inUse()) return;
     try {
       const next = await loadDevices();
-      if (!inUse()) { rows = next; error = ''; }
+      const links = await getDecoLinks(next);
+      if (!inUse()) { rows = next; deco = links; error = ''; }
     } catch { /* keep the last good list */ }
   }
   onMount(() => { load(); timer = setInterval(refresh, 10000); });
@@ -158,7 +161,7 @@
   $: macLike = qMac.length >= 2 && /^[0-9a-f]{2}([:-]?[0-9a-f]{0,2})*$/.test(q);
   $: shown = q
     ? rows.filter((r) =>
-        [r.name, r.ip, r.reservedIp ?? '', r.ssid].some((v) => v.toLowerCase().includes(q)) ||
+        [r.name, r.ip, r.reservedIp ?? '', r.ssid, deco[r.mac]?.unit ?? ''].some((v) => v.toLowerCase().includes(q)) ||
         r.mac.toLowerCase().includes(q) || (macLike && r.mac.toLowerCase().replace(/:/g, '').includes(qMac)))
     : rows;
 
@@ -181,10 +184,10 @@
   }
   // '' means "no value": such rows stay at the bottom in both directions.
   const ipValue = (ip: string | null) => (ip && isIpv4(ip) ? ip.split('.').map((o) => o.padStart(3, '0')).join('.') : '');
-  function sortValue(r: DeviceRow, key: SortKey): string {
+  function sortValue(r: DeviceRow, key: SortKey, deco: Record<string, DecoLink>): string {
     switch (key) {
       case 'name': return r.name;
-      case 'network': return r.band === 'wired' ? `Wired ${r.port}` : r.ssid || r.band !== '?' ? `${r.ssid || 'Wi-Fi'} ${bandName[r.band]}` : '';
+      case 'network': return deco[r.mac] ? `${deco[r.mac].unit} ${deco[r.mac].how} ${bandName[deco[r.mac].band]}` : r.band === 'wired' ? `Wired ${r.port}` : r.ssid || r.band !== '?' ? `${r.ssid || 'Wi-Fi'} ${bandName[r.band]}` : '';
       case 'status': return `${r.refused ? 3 : r.online ? 0 : r.online === null ? 1 : 2}${r.blocked ? 1 : 0}`;
       case 'first': return r.first ? String(r.first).padStart(12, '0') : '';
       case 'ip': return ipValue(r.ip);
@@ -192,17 +195,17 @@
       case 'dns': return r.refused ? '' : ipValue(r.dns.split(' ')[0]) || 'default';
     }
   }
-  function sorted(list: DeviceRow[], key: SortKey | null, dir: 1 | -1): DeviceRow[] {
+  function sorted(list: DeviceRow[], key: SortKey | null, dir: 1 | -1, deco: Record<string, DecoLink>): DeviceRow[] {
     if (!key) return list;
     return [...list].sort((a, b) => {
-      const x = sortValue(a, key), y = sortValue(b, key);
+      const x = sortValue(a, key, deco), y = sortValue(b, key, deco);
       if (!x || !y) return Number(!x) - Number(!y) || a.name.localeCompare(b.name);
       return dir * x.localeCompare(y, undefined, { numeric: true }) || a.name.localeCompare(b.name);
     });
   }
   const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const clock = (t: number) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  $: view = sorted(shown, sortKey, sortDir);
+  $: view = sorted(shown, sortKey, sortDir, deco);
   $: onlineCount = rows.filter((r) => r.online).length;
   $: statusKnown = !rows.some((r) => r.online === null);
 </script>
@@ -260,7 +263,11 @@
                 </div>
               </td>
               <td class="nw">
-                {#if r.band === 'wired'}
+                {#if deco[r.mac]}
+                  {@const d = deco[r.mac]}
+                  {d.how || 'Unknown'}{#if d.how === 'Wireless' && d.band !== '?'} <span class="bandchip {bandClass[d.band]}" style="margin-left:4px">{bandName[d.band]}</span>{/if}
+                  <small class="time" title={d.sure ? undefined : 'The Deco is not certain which unit this device is on'}>{d.sure ? '' : 'Probably '}{d.unit}</small>
+                {:else if r.band === 'wired'}
                   Wired{#if r.port}<span class="hint">{` · ${r.port}`}</span>{/if}
                 {:else if r.ssid || r.band !== '?'}
                   {r.ssid || 'Wi-Fi'}{#if r.band !== '?'} <span class="bandchip {bandClass[r.band]}" style="margin-left:4px">{bandName[r.band]}</span>{/if}

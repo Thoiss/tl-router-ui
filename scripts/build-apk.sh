@@ -1,6 +1,6 @@
 #!/bin/sh
 # usage: scripts/build-apk.sh <version> <outdir> < private-key.pem
-# Builds the signed apk feed (three packages + packages.adb) with the OpenWrt
+# Builds the signed apk feed (four packages + packages.adb) with the OpenWrt
 # 25.12 SDK. Used by the release workflow and by the update test, so what is
 # tested is built the same way as what is released. Needs docker.
 #   DIST=dist          the built web interface
@@ -23,7 +23,7 @@ trap 'rm -rf "$FEED"' EXIT
 F="$FEED/tl-router-ui"
 mkdir -p "$F" "$OUT"
 cp "$OPENWRT/Makefile" "$F/"
-cp -r "$OPENWRT/files" "$OPENWRT/files-full" "$OPENWRT/files-mesh" "$F/"
+cp -r "$OPENWRT/files" "$OPENWRT/files-full" "$OPENWRT/files-mesh" "$OPENWRT/files-deco" "$F/"
 mkdir -p "$F/files/www/tl-router-ui"
 cp -r "$DIST/." "$F/files/www/tl-router-ui/"
 cat "$ROOT/COPYRIGHT" "$ROOT/LICENSE" > "$F/files/www/tl-router-ui/LICENSE.txt"

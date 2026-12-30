@@ -12,6 +12,8 @@
 // This file is tree-shaken out of production builds since the guard is a
 // compile-time constant there.
 
+import { mockDeco } from './mockDeco';
+
 // Dev-only: `?wan=10.122.5.9` on the URL simulates a CGNAT/private WAN address.
 const MOCK_WAN_IP = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('wan')) || '203.0.113.47';
 
@@ -359,6 +361,11 @@ export function mockCall(object: string, method: string, params: Record<string, 
       return logRead(Number(params.lines) || 200);
     case 'untangled.devices.cut':
       return { cut: true };
+    case 'untangled.deco.status':
+    case 'untangled.deco.configure':
+    case 'untangled.deco.refresh':
+    case 'untangled.deco.forget':
+      return mockDeco(method, params);
     case 'uci.get':
     case 'uci.add':
     case 'uci.set':

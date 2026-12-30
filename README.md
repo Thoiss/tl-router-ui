@@ -45,6 +45,9 @@ A friendly web interface for OpenWrt that runs next to LuCI, at `/tl-router-ui/`
 - Same layout as Wireless, and next to it in the menu.
 - Wireless can turn off your main network and leave the guest network on.
 
+**Deco**
+- See which device is on which unit of a TP-Link Deco mesh, with the channels and the state of every unit. The Network Map shows the units too, with their devices under them, and Devices shows the unit under Last network. Only looks, changes nothing. Needs an extra package: see [TP-Link Deco](#tp-link-deco-optional).
+
 **Internet (WAN)**
 - Set a primary and secondary DNS server for the router itself.
 
@@ -124,7 +127,31 @@ System → Software → **Check for updates** → **Update now**. The page reloa
 **Going back.** Remove TL Router UI first, then do the first install with the file of an [older release](https://github.com/Thoiss/tl-router-ui/releases). Version 2026.12.1 has other file names and the address `/untangled/`: follow [its own README](https://github.com/Thoiss/tl-router-ui/tree/v2026.12.1#first-install). Do not press Update now then: it brings back the newest version. Your settings stay.
 
 ```powershell
-ssh root@192.168.1.1 "/etc/init.d/tl-router-ui-devices stop; apk del tl-router-ui tl-router-ui-full tl-router-ui-mesh; rm -f /etc/apk/repositories.d/tl-router-ui.list /etc/apk/keys/tl-router-ui.pem"
+ssh root@192.168.1.1 "/etc/init.d/tl-router-ui-devices stop; apk del tl-router-ui tl-router-ui-full tl-router-ui-mesh tl-router-ui-deco; rm -f /etc/apk/repositories.d/tl-router-ui.list /etc/apk/keys/tl-router-ui.pem"
+```
+
+## TP-Link Deco (optional)
+
+The Deco screen comes with TL Router UI, but the part that reads your Decos is a package of its own. Update now never adds packages, so install it once. It needs TL Router UI installed as a package (step 5 above) and about 35 MB of free flash, most of it for Python.
+
+**1. Install the package**
+
+```powershell
+ssh root@192.168.1.1 "apk update && apk add tl-router-ui-deco"
+```
+
+**2. Sign out of TL Router UI and sign in again.** Only then does your session have the rights for the Deco.
+
+**3. Connect.** Open **Deco**, fill in the address of the main Deco and the owner password of your TP-Link account in the Deco app, and press **Connect**.
+
+- The router reads the Decos every five minutes and changes nothing on them. Update now keeps this package up to date too.
+- A Deco allows one owner at a time, so a reading can sign you out of the Deco app. A separate manager account for the app prevents that.
+- The password is stored on the router in a file that only root can read. A backup of the router holds it too.
+
+**Removing it.** Press **Connection** and then **Disconnect** on the Deco screen, which also deletes the password. Then remove the package:
+
+```powershell
+ssh root@192.168.1.1 "apk del tl-router-ui-deco"
 ```
 
 ## Make a release
