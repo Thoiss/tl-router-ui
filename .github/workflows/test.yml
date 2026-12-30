@@ -51,6 +51,21 @@ jobs:
           docker exec tl-test passwd -d root
           sh scripts/acl-probe.sh tl-test
 
+  deco:
+    name: Deco
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/test/deco-map.mjs
+      - run: sh scripts/test/deco-check.sh
+
   update:
     name: Update now
     runs-on: ubuntu-latest

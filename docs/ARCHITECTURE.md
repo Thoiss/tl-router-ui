@@ -105,6 +105,7 @@ One ACL file, two groups: `untangled` (admin) and `untangled-readonly`. Admin ha
 | Software | `apk list --installed` or `opkg list-installed`, read-only |
 | System Log | `log read` |
 | Mesh Wi-Fi (plugin) | `untangled.mesh` rpcd helper from the `tl-router-ui-mesh` package |
+| Deco (plugin) | `untangled.deco` rpcd helper from the `tl-router-ui-deco` package. A service runs `/usr/sbin/tl-router-ui-deco` (Python, tplinkrouterc6u) every five minutes; it signs in to the web page of the main Deco, reads, signs out and leaves the result in `/var/run/tl-router-ui-deco/state.json`, which `status` returns. The Network Map (`src/lib/deco.ts`) draws every unit as a hub from the same data, unless that is over 15 minutes old; Devices shows the unit under Last network, for a device that is away the last one known (`last`, forgotten when the router restarts). After a refused password it waits for a new one or for Refresh |
 
 Polling: Network Map 5 s, Devices 10 s, Traffic Monitor 1 s, stopped when the screen unmounts.
 
@@ -133,7 +134,7 @@ A plugin is an ES module exporting `{ id, title, group, icon, mount(container, a
 
 ## 7. Packaging
 
-Three packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `tl-router-ui` (core: UI + ACL + uci-defaults; HTTP only), `tl-router-ui-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect) and `tl-router-ui-mesh` (rpcd helper + dawn/umdns). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed apk feed for OpenWrt 25.12 on GitHub Pages (steps in the README, key in keys/). System → Software → Update now installs from that feed only, also over a copy that was put on the router by hand.
+Four packages from one source ([openwrt/Makefile](../openwrt/Makefile)): `tl-router-ui` (core: UI + ACL + uci-defaults; HTTP only), `tl-router-ui-full` (meta: Wi-Fi scan, firmware/backup, Wake-on-LAN, HTTPS redirect), `tl-router-ui-mesh` (rpcd helper + dawn/umdns) and `tl-router-ui-deco` (rpcd helper + Python reader for a TP-Link Deco mesh; GPL-3.0-or-later because of tplinkrouterc6u). Rule: core may assume `uhttpd-mod-ubus`, `rpcd-mod-file` and `rpcd-mod-luci`; every other backend is optional and detected per screen. Releases are built by the GitHub workflow into a signed apk feed for OpenWrt 25.12 on GitHub Pages (steps in the README, key in keys/). System → Software → Update now installs from that feed only, also over a copy that was put on the router by hand.
 
 ---
 

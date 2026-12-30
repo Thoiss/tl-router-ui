@@ -1,0 +1,6 @@
+#!/bin/sh
+# Start the service and let rpcd find the helper and its grants.
+/etc/init.d/tl-router-ui-deco enable
+/etc/init.d/tl-router-ui-deco restart 2>/dev/null
+/etc/init.d/rpcd reload 2>/dev/null
+exit 0

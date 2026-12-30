@@ -37,17 +37,17 @@ cp -r dist/* openwrt/files/www/tl-router-ui/     # plain assets; skip *.gz for a
 - `www/untangled/index.html` — the old address, refers to `/tl-router-ui/`.
 - `www/untangled-home.html` — the optional landing page used by the "default page" toggle.
 
-Sibling payload directories: `openwrt/files-full/` (`91-tl-router-ui-https`, the HTTPS redirect for `tl-router-ui-full`) and `openwrt/files-mesh/` (the `untangled.mesh` rpcd helper + `92-tl-router-ui-mesh`).
+Sibling payload directories: `openwrt/files-full/` (`91-tl-router-ui-https`, the HTTPS redirect for `tl-router-ui-full`) and `openwrt/files-mesh/` (the `untangled.mesh` rpcd helper + `92-tl-router-ui-mesh`), and `openwrt/files-deco/` (everything of `tl-router-ui-deco`; its libraries are listed in `usr/lib/tl-router-ui-deco/README`).
 
 ## 3. Build the packages (OpenWRT SDK or buildroot)
 
 Copy the `openwrt/` folder as `package/tl-router-ui` in an OpenWRT tree (or SDK), then:
 
 ```sh
-make package/tl-router-ui/compile V=s      # builds tl-router-ui, tl-router-ui-full and tl-router-ui-mesh
+make package/tl-router-ui/compile V=s      # builds tl-router-ui, tl-router-ui-full, tl-router-ui-mesh and tl-router-ui-deco
 ```
 
-Produces `tl-router-ui-<ver>.apk` (core), the same for `tl-router-ui-full` (meta) and `tl-router-ui-mesh` (mesh backend).
+Produces `tl-router-ui-<ver>.apk` (core), the same for `tl-router-ui-full` (meta) and `tl-router-ui-mesh` (mesh backend) and `tl-router-ui-deco` (Deco backend).
 This fork builds and publishes for OpenWrt 25.12 (apk) only.
 
 ## 4. Install

@@ -1,0 +1,80 @@
+#!/usr/bin/ucode -S
+// untangled.deco: rpcd helper behind the Deco screen of TL Router UI.
+//
+//   status                  the last reading, and if one is running now
+//   configure {host, password}   which Deco to read; starts a reading
+//   refresh                 starts a reading
+//   forget                  removes address, password and reading
+//
+// Nothing here changes a Deco, and the password never goes back to the browser.
+// Methods are granted in /usr/share/rpcd/acl.d/untangled-deco.json.
+'use strict';
+
+import * as fs from 'fs';
+
+const CONFIG = '/etc/untangled-deco.json';
+const RUN = '/var/run/tl-router-ui-deco';
+const PROGRAM = '/usr/sbin/tl-router-ui-deco';
+
+function load(path) {
+	let raw = fs.readfile(path);
+	try { return raw ? json(raw) : null; } catch (e) { return null; }
+}
+
+function running() {
+	let pid = trim(fs.readfile(RUN + '/lock') ?? '');
+	if (!match(pid, /^[0-9]+$/)) return false;
+	return index(fs.readfile(`/proc/${pid}/cmdline`) ?? '', 'tl-router-ui-deco') >= 0;
+}
+
+// In the background: a reading takes longer than a call to rpcd may.
+function start() { system(`${PROGRAM} --force </dev/null >/dev/null 2>&1 &`); }
+
+function status() {
+	let config = load(CONFIG), state = load(RUN + '/state.json') ?? {};
+	if (!config?.host) return { configured: false };
+	if (state.host != config.host) state = {};
+	return {
+		configured: true, host: config.host, running: running(),
+		error: state.error ?? '', tried: state.tried ?? 0, time: state.time ?? 0,
+		took: state.took ?? 0, data: state.data ?? null, last: state.last ?? {}
+	};
+}
+
+function configure(args) {
+	let host = trim(`${args.host ?? ''}`), password = `${args.password ?? ''}`, old = load(CONFIG);
+	if (length(host) > 253 || !match(host, /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/))
+		return { ok: false, field: 'host' };
+	// An empty field keeps the password, but never takes it to another address.
+	if (!length(password) && old?.host == host) password = old.password ?? '';
+	if (!length(password) || length(password) > 125) return { ok: false, field: 'password' };
+	let tmp = CONFIG + '.tmp', f = fs.open(tmp, 'w', 0600);
+	if (!f) return { ok: false, field: 'save' };
+	let wrote = f.write(sprintf('%J\n', { host, password }));
+	f.close();
+	if (!wrote || !fs.chmod(tmp, 0600) || !fs.rename(tmp, CONFIG)) return { ok: false, field: 'save' };
+	start();
+	return { ok: true };
+}
+
+function forget() {
+	fs.unlink(CONFIG);
+	fs.unlink(RUN + '/state.json');
+	return { ok: true };
+}
+
+let out;
+if (ARGV[0] == 'list') {
+	out = { status: {}, configure: { host: 'str', password: 'str' }, refresh: {}, forget: {} };
+} else if (ARGV[0] == 'call') {
+	let args = {};
+	try { args = json(fs.stdin.read('all') || '{}'); } catch (e) { }
+	switch (ARGV[1]) {
+	case 'status': out = status(); break;
+	case 'configure': out = configure(args); break;
+	case 'refresh': start(); out = { ok: true }; break;
+	case 'forget': out = forget(); break;
+	}
+}
+if (!out) exit(1);
+printf('%J\n', out);

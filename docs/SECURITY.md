@@ -28,9 +28,9 @@ account. Give it only to people you would give the root password.
   `sh -c`, `../` traversal and flag injection into the ping plugin are all
   rejected with "Access denied".
 - **Updating TL Router UI itself**: the Software screen can refresh the package
-  lists and upgrade the three TL Router UI packages, and nothing else. The grants
+  lists and upgrade the four TL Router UI packages, and nothing else. The grants
   are the exact command lines `opkg update`, `opkg list-upgradable`,
-  `opkg upgrade tl-router-ui` / `tl-router-ui-full` / `tl-router-ui-mesh` (and the apk
+  `opkg upgrade tl-router-ui` / `tl-router-ui-full` / `tl-router-ui-mesh` / `tl-router-ui-deco` (and the apk
   equivalents, `apk add --upgrade <name>`). A second package name, another
   package, or any option (`--force-…`, `--allow-untrusted`) is rejected. The
   packages still come from the signed feed, which the router verifies as it
@@ -53,6 +53,13 @@ account. Give it only to people you would give the root password.
   `session destroy`, and the `untangled.mesh` helper's methods (which rewrite
   SSID, key and 802.11r on the AP interfaces when you join or lead a mesh;
   the helper ships only with the `tl-router-ui-mesh` package).
+- **`untangled.deco`** (only with the `tl-router-ui-deco` package, which brings its own
+  ACL file): `configure` stores the address and the owner password of a TP-Link Deco in
+  `/etc/untangled-deco.json`, readable by root only and part of a router backup. No method
+  returns the password, and a new address needs it again. `refresh` starts a reading,
+  `forget` removes everything. The reader refuses to send a Deco anything but reads. It does
+  not check the certificate of the Deco, which is self-signed: somebody who can take over
+  the address of the Deco on your network could catch the sign-in.
 
 ## What the read-only role can do
 

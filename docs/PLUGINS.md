@@ -16,7 +16,7 @@ framework and survive core upgrades.
 On a device, the core app lives at `/www/tl-router-ui/`, so plugins live at
 `/www/tl-router-ui/plugins/`. A plugin **package** drops its folder there and adds
 its entry to `index.json` from its own post-install script. (The core ships a
-static `index.json` listing its two built-in plugins; there is no merge or
+static `index.json` listing its three built-in plugins; there is no merge or
 regeneration step.) Plugins load after login, in the app shell.
 
 ## The manifest — `plugins/index.json`
@@ -102,10 +102,12 @@ anything the ACL allows that user. Install plugins only from feeds you trust.
 
 ## Example
 
-Two plugins ship inside the core package:
+Three plugins ship inside the core package:
 
 - `public/plugins/ping/ping.js` — a **System → Ping Test** screen that runs `ping`
   on the router via `file.exec`; demonstrates nav + palette + ubus + core styling.
 - `public/plugins/mesh/mesh.js` — the **Mesh Wi-Fi** screen; its device-side
   backend is the `untangled.mesh` rpcd helper from the separate `tl-router-ui-mesh`
   package, and the screen degrades to an "install tl-router-ui-mesh" card without it.
+- `public/plugins/deco/deco.js` — the **Deco** screen, which works the same way with the
+  `untangled.deco` helper of `tl-router-ui-deco`. That package brings its own ACL file.

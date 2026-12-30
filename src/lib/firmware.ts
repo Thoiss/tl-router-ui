@@ -48,7 +48,9 @@ export async function cleanFirmware(): Promise<void> {
 // package either. So its own files go along with the settings: sysupgrade saves
 // what the lists in keep.d name. The new firmware does not have this list itself.
 export const UPGRADE_KEEP = ['/www/tl-router-ui', '/www/untangled', '/www/untangled-home.html', '/usr/share/rpcd/acl.d/untangled.json', '/usr/sbin/tl-router-ui-devices',
-  '/etc/init.d/tl-router-ui-devices', '/etc/rc.d/*tl-router-ui-devices', '/lib/upgrade/keep.d/untangled', '/usr/libexec/rpcd/untangled.mesh', ''].join('\n');
+  '/etc/init.d/tl-router-ui-devices', '/etc/rc.d/*tl-router-ui-devices', '/lib/upgrade/keep.d/untangled', '/usr/libexec/rpcd/untangled.mesh',
+  '/usr/libexec/rpcd/untangled.deco', '/usr/share/rpcd/acl.d/untangled-deco.json', '/usr/sbin/tl-router-ui-deco', '/usr/lib/tl-router-ui-deco',
+  '/etc/init.d/tl-router-ui-deco', '/etc/rc.d/*tl-router-ui-deco', '/lib/upgrade/keep.d/untangled-deco', ''].join('\n');
 
 export async function setKeepSelf(data: string): Promise<void> {
   await call('file', 'write', { path: '/lib/upgrade/keep.d/untangled-self', data, mode: 0o644 });
