@@ -3,6 +3,7 @@
 # Boots a real OpenWRT rootfs in docker, makes it reachable from this machine at
 # http://127.0.0.1:<hostport>/tl-router-ui/, installs the CURRENT build (dist/ +
 # the rpcd ACL from this tree) and seeds it for the checks (see router-seed.sh).
+# PACKAGES=no skips the extra packages of router-seed.sh, for checks that do not use them.
 # Run `npm run build` first. Remove it afterwards with: docker rm -f <name>
 set -e
 N=${1:?container name}
@@ -12,6 +13,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 [ -f "$ROOT/dist/index.html" ] || { echo "dist/ is missing: run 'npm run build' first" >&2; exit 1; }
 
+IMG=$(sh "$HERE/router-image.sh" "$IMG")
 docker run -d --name "$N" --privileged -e CMD_ENV=/sbin/init -p "127.0.0.1:$P:80" "$IMG" >/dev/null
 sleep 12   # procd needs a moment to bring up ubusd/rpcd/uhttpd
 IP=$(docker inspect "$N" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
@@ -29,7 +31,7 @@ docker cp "$ROOT/openwrt/files/www/untangled-home.html" "$N:/www/"
 docker cp "$ROOT/openwrt/files/usr/sbin/tl-router-ui-devices" "$N:/usr/sbin/"
 docker cp "$ROOT/openwrt/files/etc/init.d/tl-router-ui-devices" "$N:/etc/init.d/"
 docker exec "$N" sh -c 'chmod +x /usr/sbin/tl-router-ui-devices /etc/init.d/tl-router-ui-devices; /etc/init.d/tl-router-ui-devices start' || true
-docker exec "$N" sh /root/router-seed.sh >/dev/null
+docker exec -e PACKAGES="$PACKAGES" "$N" sh /root/router-seed.sh >/dev/null
 
 # Boot time varies with host load; poll up to a minute instead of failing hard.
 CODE=000

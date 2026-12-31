@@ -57,6 +57,7 @@ wait $a; wait $b; wait $c; wait $d
 
 echo "== router"
 docker rm -f $N >/dev/null 2>&1 || true
+IMG=$(sh "$HERE/router-image.sh" "$IMG")
 docker run -d --name $N --privileged -e CMD_ENV=/sbin/init -p 127.0.0.1:18081:80 "$IMG" >/dev/null
 sleep 12
 IP=$(docker inspect $N --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
