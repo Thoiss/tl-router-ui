@@ -5,7 +5,6 @@
 # reading, the ubus helper, its grants, a wrong password, nothing but reads. Both stay up:
 #   http://127.0.0.1:<hostport>/tl-router-ui/#deco   login ut / test1234
 #   docker rm -f <name> <name>-fake                  when done
-# An image that has the Python packages already saves the download.
 N=${1:-deco-test}
 P=${2:-18081}
 IMG=${3:-ghcr.io/openwrt/rootfs:x86_64-25.12.7}
@@ -17,16 +16,6 @@ fail=0
 ok() { echo "  PASS  $1"; }
 bad() { echo "  FAIL  $1"; fail=1; }
 is() { [ "$2" = "$3" ] && ok "$1" || bad "$1: expected '$3', got '$2'"; }
-# OpenWrt's download servers sometimes cut a file off, and apk then still ends with 0.
-python_packages() {
-  docker exec "$1" sh -c '
-    want="import requests, ssl; from cryptography.hazmat.primitives.ciphers import Cipher"
-    python3 -c "$want" 2>/dev/null && exit
-    for i in 1 2 3 4 5; do
-      apk update >/dev/null 2>&1; apk add python3-light python3-requests python3-cryptography >/dev/null 2>&1; apk fix >/dev/null 2>&1
-      python3 -c "$want" 2>/dev/null && exit
-    done; exit 1' || { echo "could not install Python in $1" >&2; exit 1; }
-}
 files() { # the same modes as openwrt/Makefile
   docker cp "$ROOT/openwrt/files-deco/." "$1:/" >/dev/null
   docker exec "$1" sh -c 'chmod 755 /usr/sbin/tl-router-ui-deco /usr/libexec/rpcd/untangled.deco /etc/init.d/tl-router-ui-deco; chmod 644 /usr/share/rpcd/acl.d/untangled-deco.json'
@@ -46,9 +35,9 @@ settle() { # wait for the reading that was just asked for
   echo "  (no result in 40 s: $(echo "$S" | cut -c1-300))"
 }
 
-sh "$HERE/router-boot.sh" "$N" "$P" "$IMG" || exit 1
+IMG=$(sh "$HERE/router-image.sh" "$IMG" python) || exit 1
+PACKAGES=no sh "$HERE/router-boot.sh" "$N" "$P" "$IMG" || exit 1
 docker run -d --name "$F" "$IMG" sh -c 'mkdir -p /var/lock /var/run; while :; do [ -e /root/go ] && python3 /root/fake-deco.py; sleep 1; done' >/dev/null || exit 1
-python_packages "$N"; python_packages "$F"
 files "$N"; files "$F"
 docker cp "$HERE/fake-deco.py" "$F:/root/" >/dev/null
 docker exec "$F" touch /root/go

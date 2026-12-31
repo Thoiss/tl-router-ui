@@ -64,6 +64,9 @@ a Deco, and that those on the router's own Wi-Fi stay there.
 
 ## Other scripts
 
+- `router-image.sh <image> [python]` — prepares the image of the test routers: a log
+  service that cannot hang on the kernel log of this machine and, for the Deco check,
+  Python.
 - `router-boot.sh <name> <port> [image]` — just boot and seed a router with the
   current `dist/` (what `run.sh` uses). Handy for poking at a screen by hand.
 - `router-prep.sh`, `router-seed.sh` — run inside the container by
