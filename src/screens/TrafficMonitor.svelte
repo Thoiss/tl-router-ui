@@ -177,7 +177,7 @@
   <div>
     <div class="breadcrumb">Overview</div>
     <h1>Traffic Monitor</h1>
-    <p>Live throughput per device and per interface. Choose what the graph shows above it, or click a row.</p>
+    <p>Live throughput per device and per interface. Pick one next to the graph, or click a row.</p>
   </div>
 </div>
 

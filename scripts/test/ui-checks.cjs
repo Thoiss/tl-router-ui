@@ -64,17 +64,26 @@ const flat = (s) => s.replace(/\n/g, ' | ');
   const tz = dx('uci get system.@system[0].timezone; date +%z');
   ok('Singapore timezone is a valid +8', /<\+08>-8/.test(tz) && /\+0800/.test(tz), flat(tz));
 
-  // 2a. Traffic Monitor: choose next to the graph, sort by a column
+  // 2a. Traffic Monitor: choose next to the graph, sort by a column. The test router has
+  // traffic on one interface only, so its answer gets a second one here.
+  await pg.route('**/ubus*', async (route) => {
+    if (!/"network\.device"/.test(route.request().postData() || '')) return route.continue();
+    const res = await route.fetch(), json = await res.json();
+    for (const r of [].concat(json)) if (r.result?.[1]?.eth0?.statistics) r.result[1].uitest9 = r.result[1].eth0;
+    await route.fulfill({ response: res, json });
+  });
   await nav('traffic', 'Traffic Monitor');
   const ifs = pg.locator('.panel:has(h2:text-is("Interfaces"))');
   await ifs.locator('tbody .ifname').nth(1).waitFor();
-  const lan = await pg.locator('select.show option[value="if:br-lan"]').count();
-  await pg.selectOption('select.show', 'if:br-lan');
+  await pg.selectOption('select.show', 'if:uitest9');
+  await pg.waitForTimeout(1500);
   const shows = await pg.locator('.sel.v').innerText(), pressed = await ifs.locator('.ifname[aria-pressed="true"]').innerText();
-  ok('traffic: an interface is chosen next to the graph', lan === 1 && shows === 'br-lan' && pressed === 'br-lan', shows + ' / ' + pressed);
-  const ifNames = async () => { await ifs.locator('th button').first().click(); await pg.waitForTimeout(200); return ifs.locator('tbody .ifname').allInnerTexts(); };
+  ok('traffic: an interface is chosen next to the graph', shows === 'uitest9' && pressed === 'uitest9', shows + ' / ' + pressed);
+  const ifNames = async () => { await ifs.locator('th button').first().click(); await pg.waitForTimeout(200); return (await ifs.locator('tbody .ifname').allInnerTexts()).join(); };
   const az = await ifNames(), za = await ifNames();
-  ok('traffic: sorted by name, both ways', az.length > 1 && az.join() === [...az].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join() && za.join() === [...az].reverse().join(), az.join() + ' / ' + za.join());
+  ok('traffic: sorted by name, both ways', az === 'eth0,uitest9' && za === 'uitest9,eth0', az + ' / ' + za);
+  await nav('admin', 'Administration');
+  await pg.unroute('**/ubus*');
 
   // 2b. Devices: a fixed IP and DNS are text until you ask to change them
   dx("uci set dhcp.uitest=host; uci set dhcp.uitest.name=uitest; uci set dhcp.uitest.mac=02:00:00:00:00:41; uci set dhcp.uitest.ip=192.168.1.141; uci commit dhcp");
