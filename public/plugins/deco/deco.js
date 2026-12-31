@@ -200,7 +200,7 @@ export default {
         const on = th.dataset.sort === sort;
         const next = on ? !up : th.dataset.sort !== 'speed';
         th.firstChild.title = `Sort ${next ? 'ascending' : 'descending'}`;
-        th.firstChild.style.color = on ? 'var(--ink)' : '';
+        th.firstChild.style.color = on ? 'var(--ink)' : 'inherit';
         Object.assign(th.querySelector('.dc-arrow').style, { opacity: on ? 1 : 0.35, color: on ? 'var(--accent)' : '', transform: on && !up ? 'rotate(180deg)' : '' });
         th.setAttribute('aria-sort', on ? (up ? 'ascending' : 'descending') : 'none');
       });
