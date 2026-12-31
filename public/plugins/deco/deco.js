@@ -21,7 +21,10 @@ const ago = (t) => {
   const s = Math.max(0, Math.round(Date.now() / 1000 - t));
   return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`;
 };
-const ipKey = (ip) => String(ip || '').split('.').map((n) => n.padStart(3, '0')).join('.') || '~';
+const ipKey = (ip) => (ip ? String(ip).split('.').map((n) => n.padStart(3, '0')).join('.') : '');
+const linkName = (c) => (c.link === 'cable' ? 'Wired' : c.link === 'wifi' ? 'Wireless' : c.link || '');
+// The same arrow as on the Devices page: faint until the table is sorted by that column.
+const ARROW = '<svg class="dc-arrow" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9V1.5M2 4.2l3-3 3 3"/></svg>';
 const speed = (c) => (c.down || c.up) ? `↓ ${esc(c.down)} ↑ ${esc(c.up)} KB/s` : '—';
 
 export default {
@@ -148,7 +151,7 @@ export default {
             <select class="dc-only" aria-label="Unit"><option value="">All units</option>${d.nodes.map((n) => `<option value="${esc(n.mac)}">${esc(n.name)}</option>`).join('')}</select>
             <span class="sub dc-count"></span></div>
           <div style="overflow-x:auto"><table class="clients"><thead><tr>${[['name', 'Device'], ['ip', 'Address'], ['node', 'Unit'], ['link', 'Connection'], ['speed', 'Traffic']]
-            .map(([k, t]) => `<th data-sort="${k}"><button type="button" style="all:unset;cursor:pointer">${t}<span class="dc-arrow"></span></button></th>`).join('')}</tr></thead><tbody class="dc-rows"></tbody></table></div>
+            .map(([k, t]) => `<th data-sort="${k}"><button type="button" style="display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer">${t}${ARROW}</button></th>`).join('')}</tr></thead><tbody class="dc-rows"></tbody></table></div>
           ${unsure ? `<div class="panel-b hint">“Probably”: the Deco does not say on which band these ${unsure} devices are. Then the unit it names is not always right.</div>` : ''}</div>`;
       const pick = (mac) => { only = only === mac ? '' : mac; rows(); };
       container.querySelectorAll('[data-node]').forEach((tr) => {
@@ -169,17 +172,22 @@ export default {
     const rows = () => {
       const d = status.data, names = Object.fromEntries(d.nodes.map((n) => [n.mac, n.name]));
       const key = {
-        name: (c) => (c.name || '~').toLowerCase(), ip: (c) => ipKey(c.ip), node: (c) => (names[c.node] || '').toLowerCase(),
-        link: (c) => c.link || '~', speed: (c) => c.down + c.up
+        name: (c) => (c.name || '').toLowerCase(), ip: (c) => ipKey(c.ip), node: (c) => (names[c.node] || '').toLowerCase(),
+        link: linkName, speed: (c) => c.down + c.up
       }[sort];
       const q = query.trim().toLowerCase();
       const list = d.clients.filter((c) => (!only || c.node === only) && (!q || `${c.name} ${c.ip} ${c.mac} ${names[c.node]}`.toLowerCase().includes(q)))
-        .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : a.mac < b.mac ? -1 : 1) * (up ? 1 : -1); });
+        .sort((a, b) => {
+          const x = key(a), y = key(b);
+          if (x === '' || y === '') { if (x !== y) return x === '' ? 1 : -1; }   // not known: always last
+          else if (x !== y) return (x < y ? -1 : 1) * (up ? 1 : -1);
+          return a.mac < b.mac ? -1 : 1;
+        });
       $('.dc-rows').innerHTML = list.map((c) => `<tr>
           <td><div class="cname"><span><b>${esc(c.name || 'No name')}</b>${c.network && c.network !== 'main' ? `<span class="statechip st-sched">${esc(c.network === 'iot' ? 'IoT' : c.network === 'guest' ? 'Guest' : c.network)}</span>` : ''}<small class="mono">${esc(c.mac)}</small></span></div></td>
           <td class="mono">${esc(c.ip || '—')}</td>
           <td>${c.sure ? '' : '<span style="color:var(--muted)">Probably </span>'}${esc(names[c.node] || '—')}</td>
-          <td>${c.link === 'cable' ? 'Wired' : c.link === 'wifi' ? 'Wireless' : esc(c.link || 'Unknown')}</td>
+          <td>${esc(linkName(c) || 'Unknown')}</td>
           <td class="mono" style="white-space:nowrap">${speed(c)}</td></tr>`).join('') ||
         '<tr><td colspan="5" style="color:var(--muted);padding:18px">No devices match.</td></tr>';
       $('.dc-count').textContent = list.length === d.clients.length ? `${list.length}` : `${list.length} of ${d.clients.length}`;
@@ -190,7 +198,10 @@ export default {
       });
       container.querySelectorAll('[data-sort]').forEach((th) => {
         const on = th.dataset.sort === sort;
-        th.querySelector('.dc-arrow').textContent = on ? (up ? ' ▲' : ' ▼') : '';
+        const next = on ? !up : th.dataset.sort !== 'speed';
+        th.firstChild.title = `Sort ${next ? 'ascending' : 'descending'}`;
+        th.firstChild.style.color = on ? 'var(--ink)' : 'inherit';
+        Object.assign(th.querySelector('.dc-arrow').style, { opacity: on ? 1 : 0.35, color: on ? 'var(--accent)' : '', transform: on && !up ? 'rotate(180deg)' : '' });
         th.setAttribute('aria-sort', on ? (up ? 'ascending' : 'descending') : 'none');
       });
     };
