@@ -2,6 +2,7 @@
   import { onMount, onDestroy } from 'svelte';
   import Icon from '../components/Icon.svelte';
   import TimeChart from '../components/TimeChart.svelte';
+  import SortHead, { sortRows, type Sort } from '../components/SortHead.svelte';
   import { getDevices, getClients, formatBytes, bandName, type Client } from '../lib/net';
   import { getWanPort } from '../lib/wanPort';
   import { getTracked, SERVICE_HINT, type Point, type Tracked } from '../lib/tracker';
@@ -113,6 +114,38 @@
   $: shownDevs = devRows.filter((r) => hit(r.client.name, r.client.ip, r.client.mac, r.client.mac.replace(/:/g, '-'), r.client.ssid, r.client.port));
   $: shownIfs = ifRows.filter((r) => hit(r.name, r.name === wanDev ? 'internet' : ''));
 
+  // Until a heading is clicked: by volume, with the internet connection first.
+  let devSort: Sort | null = null;
+  let ifSort: Sort | null = null;
+  const where = (c: Client) => (c.band === 'wired' ? `Wired · ${c.port}` : `${c.ssid || 'Wi-Fi'} · ${bandName[c.band]}`);
+  const DEV_VALUE: Record<string, (r: DevRow) => string | number | null> = {
+    name: (r) => r.client.name, ip: (r) => r.client.ip, conn: (r) => where(r.client),
+    down: (r) => r.down, up: (r) => r.up, total: (r) => r.total
+  };
+  const IF_VALUE: Record<string, (r: IfRow) => string | number | null> = {
+    name: (r) => r.name, down: (r) => r.down, up: (r) => r.up, total: (r) => r.total
+  };
+  // Speeds change all the time. While the mouse is on a list its rows keep their
+  // place, so the one you want to click does not move away.
+  let hold = '';
+  const order: Record<string, { keys: string[]; sort: Sort | null }> = {};
+  function arrange<T extends { key: string }>(list: string, rows: T[], sort: Sort | null, value: typeof DEV_VALUE | typeof IF_VALUE, held: string): T[] {
+    const was = order[list];
+    const at = (r: T) => { const i = was.keys.indexOf(r.key); return i < 0 ? was.keys.length : i; };
+    const out = held === list && was?.sort === sort ? [...rows].sort((a, b) => at(a) - at(b))
+      : sort ? sortRows(rows, sort.dir, value[sort.by] as unknown as (r: T) => string | number | null, (a, b) => a.key.localeCompare(b.key)) : rows;
+    order[list] = { keys: out.map((r) => r.key), sort };
+    return out;
+  }
+  $: devView = arrange('dev', shownDevs, devSort, DEV_VALUE, hold);
+  $: ifView = arrange('if', shownIfs, ifSort, IF_VALUE, hold);
+
+  // The same choice as clicking a row, next to the graph. In a fixed order: a
+  // list that changes while it is open is hard to use.
+  $: ifOptions = sortRows(ifRows, 1, (r) => (r.name === wanDev ? ' ' : r.name), () => 0);
+  $: devOptions = sortRows(devRows.filter((r) => r.total != null), 1, (r) => r.client.name, (a, b) => a.key.localeCompare(b.key));
+  $: listed = ifOptions.some((r) => r.key === selected) || devOptions.some((r) => r.key === selected);
+
   $: selDev = devRows.find((r) => r.key === selected);
   $: title = selected.startsWith('dev:') ? (selDev?.client.name ?? selected.slice(4)) : selected.slice(3);
   // `now` changes with every sample: read the selected flow again then.
@@ -144,7 +177,7 @@
   <div>
     <div class="breadcrumb">Overview</div>
     <h1>Traffic Monitor</h1>
-    <p>Live throughput per device and per interface. Click a row to show it in the graph.</p>
+    <p>Live throughput per device and per interface. Choose what the graph shows above it, or click a row.</p>
   </div>
 </div>
 
@@ -159,8 +192,14 @@
   </div>
 
   <div class="panel">
-    <div class="panel-h">
-      <h2>Throughput</h2><span class="sub" style="margin:0 auto 0 0">{title || '—'} · last 60 s · Mbps</span>
+    <div class="panel-h" style="flex-wrap:wrap">
+      <h2>Throughput</h2>
+      <select class="show" aria-label="Show in the graph" value={selected} on:change={(e) => select(e.currentTarget.value)}>
+        {#if !listed}<option value={selected}>{title || '—'}</option>{/if}
+        <optgroup label="Interfaces">{#each ifOptions as r (r.key)}<option value={r.key}>{r.name}{r.name === wanDev ? ' (internet)' : ''}</option>{/each}</optgroup>
+        {#if devOptions.length}<optgroup label="Devices">{#each devOptions as r (r.key)}<option value={r.key}>{r.client.name}</option>{/each}</optgroup>{/if}
+      </select>
+      <span class="sub" style="margin:0 auto 0 0">last 60 s · Mbps</span>
       <div class="lgd"><span><i style="--c:var(--ser-1)"></i>{names[0]}</span><span><i style="--c:var(--ser-2)"></i>{names[1]}</span></div>
     </div>
     <div class="chartwrap"><TimeChart {series} from={now - WINDOW} to={now} fmt={axis} height={240} label={`Live throughput of ${title}`} /></div>
@@ -175,15 +214,22 @@
     <div class="panel-h"><h2>Devices</h2><span class="sub">{q ? `${shownDevs.length} of ${devRows.length}` : `${devRows.length} online`} · totals since each device connected</span></div>
     <div style="overflow-x:auto">
       <table class="clients pick">
-        <thead><tr><th>Device</th><th>IP address</th><th>Connection</th><th>Download</th><th>Upload</th><th>Total transferred</th></tr></thead>
-        <tbody>
-          {#each shownDevs as r (r.key)}
+        <thead><tr>
+          <SortHead by="name" label="Device" bind:sort={devSort} />
+          <SortHead by="ip" label="IP address" bind:sort={devSort} />
+          <SortHead by="conn" label="Connection" bind:sort={devSort} />
+          <SortHead by="down" label="Download" first={-1} bind:sort={devSort} />
+          <SortHead by="up" label="Upload" first={-1} bind:sort={devSort} />
+          <SortHead by="total" label="Total transferred" first={-1} bind:sort={devSort} />
+        </tr></thead>
+        <tbody on:pointerenter={(e) => (hold = e.pointerType === 'mouse' ? 'dev' : '')} on:pointerleave={() => (hold = '')}>
+          {#each devView as r (r.key)}
             <!-- The whole row is clickable for the mouse; keyboard users reach the same action via the name button, whose click bubbles up here. -->
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
             <tr class:sel={r.key === selected} class:mute={r.total == null} on:click={() => r.total != null && select(r.key)}>
               <td><div class="cname"><span class="mi"><Icon name={r.client.kind} size={17} /></span><span><button class="ifname" disabled={r.total == null} aria-pressed={r.key === selected}>{r.client.name}</button><small class="mono">{r.client.mac}</small></span></div></td>
               <td class="mono">{r.client.ip || '—'}</td>
-              <td class="nw">{r.client.band === 'wired' ? `Wired · ${r.client.port}` : `${r.client.ssid || 'Wi-Fi'} · ${bandName[r.client.band]}`}</td>
+              <td class="nw">{where(r.client)}</td>
               {#if r.total == null}
                 <td colspan="3" class="hint">Not measurable: shares {r.client.port || 'its port'} with other devices</td>
               {:else}
@@ -205,9 +251,14 @@
     <div class="panel-h"><h2>Interfaces</h2><span class="sub">{q ? `${shownIfs.length} of ${ifRows.length} · ` : ''}totals since boot</span></div>
     <div style="overflow-x:auto">
       <table class="clients pick">
-        <thead><tr><th>Interface</th><th>Received</th><th>Sent</th><th>Total transferred</th></tr></thead>
-        <tbody>
-          {#each shownIfs as r (r.key)}
+        <thead><tr>
+          <SortHead by="name" label="Interface" bind:sort={ifSort} />
+          <SortHead by="down" label="Received" first={-1} bind:sort={ifSort} />
+          <SortHead by="up" label="Sent" first={-1} bind:sort={ifSort} />
+          <SortHead by="total" label="Total transferred" first={-1} bind:sort={ifSort} />
+        </tr></thead>
+        <tbody on:pointerenter={(e) => (hold = e.pointerType === 'mouse' ? 'if' : '')} on:pointerleave={() => (hold = '')}>
+          {#each ifView as r (r.key)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
             <tr class:sel={r.key === selected} on:click={() => select(r.key)}>
               <td><button class="ifname" aria-pressed={r.key === selected}>{r.name}</button>{#if r.name === wanDev} <span class="hint">{" · internet"}</span>{/if}</td>
@@ -230,6 +281,7 @@
   .ifname { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 500; cursor: pointer; text-align: left; }
   .ifname:disabled { cursor: default; }
   .sel.v { font-size: 16px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .show { max-width: min(280px, 100%); font-weight: 500; }
   .nw { white-space: nowrap; }
   tr.mute, tr.none { cursor: default !important; }
   tr.none td { color: var(--muted); padding: 22px; }
