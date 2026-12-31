@@ -16,7 +16,8 @@ add_all() { # install command, then packages
   [ -z "$missing" ] || echo "WARNING: could not install:$missing" >&2
 }
 # opkg on 23.05 / 24.10, apk on 25.12+ and snapshot
-if command -v apk >/dev/null 2>&1; then
+if [ "$PACKAGES" = no ]; then :
+elif command -v apk >/dev/null 2>&1; then
   apk update >/dev/null 2>&1
   add_all "apk add" uhttpd uhttpd-mod-ubus rpcd rpcd-mod-file rpcd-mod-luci wifi-scripts mwan3 samba4-server ddns-scripts ddns-scripts-noip cgi-io
   /etc/init.d/rpcd enable; /etc/init.d/uhttpd enable
