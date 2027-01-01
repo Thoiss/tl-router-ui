@@ -31,6 +31,14 @@ regeneration step.) Plugins load after login, in the app shell.
 
 `entry` is resolved relative to `plugins/`. A bare string (`"ping/ping.js"`) also works.
 
+The app adds its version to the address (`ping/ping.js?v=2027.1.1`), so a browser
+fetches the new file after an update instead of using the old one from its cache.
+A file that the plugin loads itself needs the same version:
+
+```js
+const extra = new URL('extra.js' + new URL(import.meta.url).search, import.meta.url);
+```
+
 ## The plugin module
 
 A self-contained ES module with a default export. **No bare imports** (no
