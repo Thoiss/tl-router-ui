@@ -106,6 +106,9 @@ function filesMatch(version) {
     ok('one set of page files', sh("ls /www/tl-router-ui/assets | sed 's/.*[.]//' | sort | xargs") === 'css js svg', sh('ls /www/tl-router-ui/assets'));
     ok('only the reference is left at the old address', sh('find /www/untangled -type f') === '/www/untangled/index.html', sh('find /www/untangled'));
     ok('the page runs the new version, still signed in', (await page.innerText('.nav-foot')).includes(version), await page.innerText('.nav-foot'));
+    // The names of the plugin files never change, so their address has to.
+    const plugins = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /\/plugins\/.*\.js/.test(u)));
+    ok('the plugin files are those of the new version, not from the cache', plugins.length > 0 && plugins.every((u) => u.endsWith(`?v=${version}`)), plugins.join('\n'));
     ok('the device service was restarted and answers', !!pid() && pid() !== oldPid && /"now"/.test(sh('ubus call untangled.devices list')), `pid ${oldPid} -> ${pid()}`);
     ok('the service starts at boot', !!sh('ls /etc/rc.d/S*tl-router-ui-devices'));
     ok('remembered devices are still there', /02:11:22:33:44:55/.test(sh('ubus call untangled.devices list')));

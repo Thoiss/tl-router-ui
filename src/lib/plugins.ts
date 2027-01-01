@@ -36,7 +36,9 @@ export async function loadPlugins(): Promise<void> {
     const entry = typeof e === 'string' ? e : e?.entry;
     if (!entry) continue;
     try {
-      const url = new URL(BASE + entry, document.baseURI).href;
+      // With the version: these names never change, so after an update a browser would
+      // go on with the old file from its cache, even on a forced reload.
+      const url = new URL(`${BASE}${entry}?v=${__APP_VERSION__}`, document.baseURI).href;
       const mod = await import(/* @vite-ignore */ url);
       const p: UntangledPlugin = mod.default ?? mod.plugin;
       if (p && typeof p.id === 'string' && typeof p.mount === 'function' && !seen.has(p.id)) {
