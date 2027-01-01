@@ -32,6 +32,11 @@ These internal names stay `untangled`. Renaming them loses settings or access on
 5. A check in `scripts/test/lib-checks.cjs` that reads the result back from the router.
 6. A line in the README under "What I changed".
 
+## Add a plugin
+
+- List it in `public/plugins/index.json`. `src/lib/plugins.ts` then loads it with the version behind its address (`deco.js?v=2027.1.1`), so browsers fetch the new file after an update. Never load a plugin another way without that version.
+- A plugin that loads files of its own has to pass the version on. See [docs/PLUGINS.md](docs/PLUGINS.md).
+
 ## Tests
 
 - Quick: `sh scripts/test/names-check.sh`, `npm run check`, `npm run build`, `node scripts/test/devices-service.mjs`.
